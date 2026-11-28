@@ -172,6 +172,15 @@ const P_=(x,y)=>({x,y}),add=(a,b)=>P_(a.x+b.x,a.y+b.y),sub=(a,b)=>P_(a.x-b.x,a.y
 const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
+// 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
+function posInfo(pane,s){
+ const[en,tp,sl]=s.pts.map(q=>q.p),dir=s.type==='long'?1:-1,account=s.account>0?s.account:1000,risk=s.risk>0?s.risk:account*(s.riskPct>0?s.riskPct:25)/100,qty=en!==sl?risk/Math.abs(en-sl):0;
+ const d=pane.view(),from=Math.max(0,Math.ceil(pane.toLogical(s.pts[0].t))),to=Math.min(d.length-1,Math.floor(pane.toLogical(s.pts[1].t)));
+ let price=d.length?(to>=from?d[to].close:d.at(-1).close):en,closed=false,filled=false;
+ for(let k=from;k<=to;k++){const c=d[k];if(!filled&&c.low<=en&&c.high>=en)filled=true;if(!filled)continue;
+  if(dir>0?c.low<=sl:c.high>=sl){price=sl;closed=true;break}if(dir>0?c.high>=tp:c.low<=tp){price=tp;closed=true;break}}
+ return{account,risk,qty,price,closed,pnl:(price-en)*dir};
+}
 function render(g,pane,s,z,pw,ph){
  // 指定位置時，忽略為了手動推位置而打的空格與空行
  if(s.tpos&&s.text&&s.type!=='table')s={...s,text:s.text.split('\n').map(x=>x.trim()).join('\n').trim()};
@@ -279,10 +288,18 @@ function render(g,pane,s,z,pw,ph){
  case'cyclic':{const d=Math.abs(b.x-a.x);if(d<4){line(a,b);break}for(let x=a.x,i=0;x<pw&&i<400;x+=d,i++)line(P_(x,0),P_(x,ph));break}
  case'timecycle':{const d=b.x-a.x;if(Math.abs(d)<6){line(a,b);break}for(let x=a.x,i=0;i<200&&x<pw&&x>-Math.abs(d);x+=d,i++)ell(x+d/2,a.y,Math.abs(d)/2,Math.abs(d)/2,Math.PI,Math.PI*2);break}
  case'sine':{const d=b.x-a.x||1,m=(a.y+b.y)/2,A=(a.y-b.y)/2,pts=[];for(let x=0;x<=pw;x+=3)pts.push(P_(x,m+A*Math.cos((x-a.x)/d*Math.PI)));path(pts);break}
- case'long':case'short':{const[en,tp,sl]=s.pts.map(q=>q.p),[ye,yt,ys]=P.map(p=>p.y),x=a.x,w=b.x-a.x,tx=Math.min(x,x+w)+4,pc=v=>((v/en-1)*100).toFixed(2)+'%',rr=Math.abs(tp-en)/(Math.abs(en-sl)||1);
-  box(x,ye,w,yt-ye,'#26a69a33');box(x,ye,w,ys-ye,'#ef535033');line(P_(x,ye),P_(x+w,ye));
-  text(`目標 ${f(tp)} (${pc(tp)})`,tx,yt+(yt<ye?size+2:-5),'#26a69a');text(`${t==='long'?'多':'空'} ${f(en)}  RR 1:${rr.toFixed(2)} ${POS?'':s.text}`,tx,ye-5,txtCol);text(`停損 ${f(sl)} (${pc(sl)})`,tx,ys+(ys<ye?size+2:-5),'#ef5350');
-  if(s.risk>0&&en!==sl)text(`風險 ${s.risk} → 數量 ${+(s.risk/Math.abs(en-sl)).toPrecision(5)}（幣）`,tx,ye+size+2,txtCol);break}
+ case'long':case'short':{const[en,tp,sl]=s.pts.map(q=>q.p),[ye,yt,ys]=P.map(p=>p.y),x=a.x,w=b.x-a.x,i=posInfo(pane,s);
+  box(x,ye,w,yt-ye,'#08998133');box(x,ye,w,ys-ye,'#f2364533');
+  const yc=pane.Y(i.price);if(Number.isFinite(yc))box(x,ye,w,yc-ye,i.pnl>=0?'#08998140':'#f2364540');
+  line(P_(x,ye),P_(x+w,ye),'#787b86');
+  const pill=(rows,cy,bg)=>{const tw=Math.max(...rows.map(r=>g.measureText(r).width))+16,th=rows.length*(size+4)+6,px=Math.max(2,Math.min(pw-tw-2,x+w/2-tw/2)),py=cy(th);
+   g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(px,py,tw,th,4):g.rect(px,py,tw,th);g.fill();g.fillStyle='#fff';g.textAlign='center';rows.forEach((r,k)=>g.fillText(r,px+tw/2,py+size+3+k*(size+4)));g.textAlign='left';z.box.push([px,py,tw,th])};
+  const leg=(name,v,amt)=>`${name}：${f(Math.abs(v-en))} (${(Math.abs(v/en-1)*100).toFixed(3)}%) ${Math.round(Math.abs(v-en)*10**pane.prec)}, 金額：${+amt.toFixed(2)}`;
+  const outside=yy=>th=>yy<ye?yy-th-9:yy+9;
+  pill([leg('停損',sl,i.account-i.risk)],outside(ys),'#f23645');
+  pill([leg('目標',tp,i.account+i.qty*Math.abs(tp-en))],outside(yt),'#089981');
+  pill([`${i.closed?'已':'未'}平倉盈虧：${f(i.pnl)}, 數量：${+i.qty.toFixed(3)}`,`風險/報酬比：${+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2)}`],th=>ys<ye?ye-th-14:ye+14,i.pnl>=0?'#089981':'#f23645');
+  break}
  case'forecast':g.setLineDash([6,4]);line(a,b);style();head(a,b);bubble(`起 ${f(q0.p)}`,a.x-30,a.y+8,hex(col,.9));bubble(`${f(q1.p)}\n${stats()} / ${dur()}`,b.x+8,b.y-10,hex(col,.9));break;
  case'barspattern':{box(a.x,Math.min(a.y,b.y),b.x-a.x,Math.abs(b.y-a.y),null,hex(col,.5));const d=pane.slice(q0.t,q1.t);if(!d.length||s.pts.length<3)break;const l0=pane.toLogical(q2.t),ts=pane.chart.timeScale(),off=q2.p-d[0].open,bw=Math.max(1,ts.options().barSpacing*.6);
   d.forEach((x,i)=>{const px=ts.logicalToCoordinate(Math.round(l0)+i);if(px==null)return;const o=pane.Y(x.open+off),cl=pane.Y(x.close+off);line(P_(px,pane.Y(x.high+off)),P_(px,pane.Y(x.low+off)));box(px-bw/2,Math.min(o,cl),bw,Math.max(1,Math.abs(cl-o)),hex(col,.6))});break}
@@ -347,6 +364,7 @@ function pineCompile(code){
   const toks=[],re=/\s*(?:(\/\/.*)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|(#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?)|(\d+\.?\d*(?:e-?\d+)?|\.\d+)|([A-Za-z_]\w*(?:\.[A-Za-z_]\w*)*)|(:=|\+=|-=|\*=|\/=|==|!=|<=|>=|=>|[-+*\/%<>=?:,()\[\]])|(\S))/y;
   let m;while((m=re.exec(raw))){if(m[1])break;if(m[7])throw Error(`第 ${n+1} 行：無法辨識的字元 ${m[7]}`);
    if(m[2])toks.push({k:'str',v:m[2].slice(1,-1).replace(/\\(.)/g,(_,c)=>c==='n'?'\n':c==='t'?'\t':c)});else if(m[3])toks.push({k:'str',v:m[3]});else if(m[4])toks.push({k:'num',v:+m[4],f:m[4].includes('.')});else if(m[5])toks.push({k:'id',v:m[5]});else toks.push({k:'op',v:m[6]})}
+  for(let k=0;k<toks.length-3;k++)if(toks[k].k==='id'&&(toks[k].v==='array'||toks[k].v==='array.new')&&toks[k+1].v==='<'&&toks[k+2].k==='id'&&toks[k+3].v==='>')toks.splice(k+1,3);
   if(!toks.length)return;
   const indent=raw.match(/^[ \t]*/)[0].replace(/\t/g,'    ').length;
   if(buf)buf.toks.push(...toks);else buf={indent,toks,no:n+1};
@@ -362,16 +380,18 @@ function pineCompile(code){
  const splitTop=toks=>{const out=[[]];let d=0;for(const t of toks){if(t.k==='op'){if('(['.includes(t.v))d++;if(')]'.includes(t.v))d--;if(t.v===','&&!d){out.push([]);continue}}out.at(-1).push(t)}return out};
  function parseLine(){
   const L=lines[li++],t=L.toks,w=t[0].k==='id'?t[0].v:'';
-  if(w==='import'||w==='method'||w==='export')fail(L,`不支援 ${w}`);
+  if(w==='import'||w==='export')fail(L,`不支援 ${w}`);
+  const isMethod=w==='method';
   if(w==='type'&&t.length===2){
    const fields=[];while(li<lines.length&&lines[li].indent>L.indent){const F=lines[li++],eq=F.toks.findIndex(x=>x.v==='='&&x.k==='op'),name=F.toks[(eq<0?F.toks.length:eq)-1].v;fields.push({name,def:eq<0?null:exprOf(F,F.toks.slice(eq+1))})}
    types.set(t[1].v,fields);return[];
   }
   const arrow=t.findIndex(x=>x.k==='op'&&x.v==='=>');
-  if(arrow>0&&!L.indent&&t[0].k==='id'&&t[1]?.v==='('&&t[arrow-1].v===')'){
-   const params=splitTop(t.slice(2,arrow-1)).filter(g=>g.length);
+  const at_=isMethod?1:0;
+  if(arrow>0&&!L.indent&&t[at_].k==='id'&&t[at_+1]?.v==='('&&t[arrow-1].v===')'){
+   const params=splitTop(t.slice(at_+2,arrow-1)).filter(g=>g.length);
    if(params.some(g=>g.some(x=>x.v==='=')))fail(L,'函式參數不支援預設值');
-   const node={o:'func',name:w,params:params.map(g=>g.at(-1).v),no:L.no};
+   const node={o:'func',method:isMethod,name:t[at_].v,params:params.map(g=>g.at(-1).v),no:L.no};
    node.body=arrow===t.length-1?body(L):[stmt(L,t.slice(arrow+1))];return[node];
   }
   if(['if','for','while','switch'].includes(w))return[stmt(L,t)];
@@ -437,8 +457,10 @@ function pineExpand(ast,types){
   if(Array.isArray(n))return n.map(x=>walk(x,map,depth));
   if(!n||typeof n!=='object')return n;
   const o={};for(const k in n)o[k]=k==='named'?Object.fromEntries(Object.entries(n[k]).map(([a,b])=>[a,walk(b,map,depth)])):k!=='names'&&typeof n[k]==='object'?walk(n[k],map,depth):n[k];
-  if(map){if(o.o==='id'||o.o==='set'||o.o==='for')o.name=rename(o.name,map);if(o.o==='destr'||o.o==='forin')o.names=o.names.map(x=>map.get(x)||x)}
-  const f=o.o==='call'&&funcs.get(o.name);if(!f)return o;
+  if(map){if(o.o==='id'||o.o==='set'||o.o==='for'||(o.o==='call'&&o.name.includes('.')))o.name=rename(o.name,map);if(o.o==='destr'||o.o==='forin')o.names=o.names.map(x=>map.get(x)||x)}
+  let f=o.o==='call'&&funcs.get(o.name);
+  if(!f&&o.o==='call'){const cut=o.name.lastIndexOf('.'),m=cut>0&&funcs.get(o.name.slice(cut+1));if(m&&m.method){f=m;o.args=[{o:'id',name:o.name.slice(0,cut),no:o.no},...o.args]}}
+  if(!f)return o;
   if(depth>8)throw Error(`第 ${o.no} 行：函式呼叫層數過多`);
   if(o.args.length!==f.params.length||Object.keys(o.named).length)throw Error(`第 ${o.no} 行：${o.name} 的參數數量不符`);
   const names=new Set(f.params);locals(f.body,names);const tag='@'+(++seq),m=new Map([...names].map(x=>[x,x+tag]));
@@ -493,6 +515,7 @@ function pineRun(ast,data,info){
   if(k==='syminfo.ticker'||k==='syminfo.tickerid')return info.sym;
   if(k==='syminfo.mintick')return 10**-prec;
   if(k==='timeframe.period')return tfp;
+  if(k==='timeframe.multiplier')return tfp==='D'||tfp==='W'||tfp==='M'?1:+tfp;
   if(k==='timeframe.isintraday')return tfSec(tfp)<86400;
   if(k==='barstate.islast')return i===N-1;
   if(k==='barstate.isfirst')return i===0;
@@ -530,7 +553,6 @@ function pineRun(ast,data,info){
   const set=out.objs[kind];
   if(method==='new'){
    const o={...DEFAULTS[kind],...argsOf(n,SIG[kind]),kind};
-   if(o.xloc==='xloc.bar_time')for(const k of['x','x1','x2','left','right'])if(has(o,k))o[k]=timeToIndex(o[k]);
    set.add(o);if(set.size>500)set.delete(set.values().next().value);return o}
   const o=ev(n.args[0]);if(na(o)||typeof o!=='object'||o.kind!==kind)return NaN;
   const v=n.args.slice(1).map(ev);
@@ -539,7 +561,7 @@ function pineRun(ast,data,info){
   if(method.startsWith('get_')&&has(get,method.slice(4)))return o[get[method.slice(4)]]??NaN;
   const pairs={set_xy:['x','y'],set_xy1:['x1','y1'],set_xy2:['x2','y2'],set_lefttop:['left','top'],set_rightbottom:['right','bottom']};
   if(has(pairs,method)){pairs[method].forEach((k,j)=>o[k]=v[j]);return}
-  if(/^set_(left|right|top|bottom|x1|x2|y1|y2|x|y|text|color|textcolor|bgcolor|border_color|border_width|border_style|extend|style|width|size)$/.test(method)){o[method.slice(4)]=v[0];return}
+  if(/^set_(left|right|top|bottom|x1|x2|y1|y2|x|y|text|text_color|text_size|text_halign|text_valign|color|textcolor|bgcolor|border_color|border_width|border_style|extend|style|width|size)$/.test(method)){o[method.slice(4)]=v[0];return}
   throw Error(`第 ${n.no} 行：不支援函式「${kind}.${method}」`);
  }
  function table(method,n){
@@ -602,6 +624,14 @@ function pineRun(ast,data,info){
   let f=n.fn;if(f===undefined){f=n.name;if(f==='study')f='indicator';else if(/^(sma|ema|rma|wma|vwma|rsi|atr|stdev|highest|lowest|change|crossover|crossunder|cross|pivothigh|pivotlow|macd|barssince|cum|valuewhen)$/.test(f))f='ta.'+f;else if(/^(abs|max|min|round|floor|ceil|sqrt|pow|log|exp|sign|avg|sum)$/.test(f))f='math.'+f;else if(f==='security')f='request.security';else if(f==='tostring')f='str.tostring';n.fn=f}
   const arg=(k,name,def)=>n.named[name]?ev(n.named[name]):n.args[k]?ev(n.args[k]):def;
   const dot=f.indexOf('.'),ns=f.slice(0,dot),method=f.slice(dot+1);
+  if(dot>0){const cut=f.lastIndexOf('.'),parts=f.slice(0,cut).split('.');let v=read(parts[0]);
+   if(v!==undefined){for(const p of parts.slice(1))v=field(v,p,n);const m=f.slice(cut+1);
+    n.recv??={...n,args:[{o:'lit'},...n.args]};n.recv.args[0].v=v;
+    if(Array.isArray(v))return array(m,n.recv);
+    if(v&&v.kind==='table')return table(m,n.recv);
+    if(v&&has(SIG,v.kind))return drawing(v.kind,m,n.recv);
+    if(na(v)){n.args.forEach(ev);return NaN}
+    throw Error(`第 ${n.no} 行：不支援函式「${f}」`)}}
   if(dot>0&&method==='new'&&types.has(ns)){const o={kind:'udt'};types.get(ns).forEach((fd,k)=>o[fd.name]=has(n.named,fd.name)?ev(n.named[fd.name]):n.args[k]?ev(n.args[k]):fd.def?ev(fd.def):NaN);return o}
   if(ns==='box'||ns==='line'||ns==='label')return drawing(ns,method,n);
   if(ns==='table')return table(method,n);
@@ -610,7 +640,7 @@ function pineRun(ast,data,info){
   if(f==='input'||/^input\.(int|float|bool|string|source|color|timeframe|session|price|time|symbol|text_area)$/.test(f)){
    const st=state(n);if(st.done)return st.value;
    const dn=n.named.defval||n.args[0],def=ev(dn);
-   if(!st.key){const title=String(arg(1,'title',`參數（第 ${n.no} 行）`)),group=n.named.group?ev(n.named.group)+'｜':'';let k=group+title;for(let c=2;out.inputs.has(k);c++)k=`${group}${title} (${c})`;st.key=k}
+   if(!st.key){const inline=n.named.inline?ev(n.named.inline):'',title=String(arg(1,'title',''))||(inline?`${inline} ${({'input.string':'名稱','input.session':'時段','input.color':'顏色'})[f]||(/color\./.test(String((n.named.defval||n.args[0])?.name))?'顏色':'開關')}`:`參數（第 ${n.no} 行）`),group=n.named.group?ev(n.named.group)+'｜':'';let k=group+title;for(let c=2;out.inputs.has(k);c++)k=`${group}${title} (${c})`;st.key=k}
    const key=st.key;
    const isSrc=f==='input.source'||(f==='input'&&dn.o==='id'&&['open','high','low','close','hl2','hlc3','ohlc4'].includes(dn.name));
    const type=isSrc?'source':f==='input'?(typeof def==='boolean'?'bool':typeof def==='number'?(Number.isInteger(def)&&!dn.f?'int':'float'):/^#/.test(def)?'color':'string'):f==='input.price'?'float':['int','float','bool','color'].includes(f.slice(6))?f.slice(6):'string';
@@ -638,6 +668,7 @@ function pineRun(ast,data,info){
   if(/^(alert|alertcondition|barcolor|bgcolor|plotcandle|plotbar|plotarrow)$/.test(f)){out.warn.add(f);return}
   if(f==='request.security')return security(n);
   if(f==='time')return inSession(n);
+  if(f==='timeframe.change'){const tf=String(ev(n.args[0])),key=j=>{const t=data[j].time-28800;return /M$/.test(tf)?new Date(t*1000).getUTCFullYear()*12+new Date(t*1000).getUTCMonth():/W$/.test(tf)?Math.floor((t+259200)/604800):Math.floor(t/tfSec(tf))};return i>0&&key(i)!==key(i-1)}
   if(f==='runtime.error'){throw Error(String(ev(n.args[0])))}
   if(f==='na')return na(ev(n.args[0]));
   if(f==='nz'){const v=ev(n.args[0]);return na(v)?arg(1,'replacement',0):v}
@@ -711,6 +742,7 @@ function pineRun(ast,data,info){
  const persistent=new Set(),scan=n=>{if(!n||typeof n!=='object')return;if(n.o==='set'&&n.isVar)persistent.add(n.name);Object.values(n).forEach(scan)};ast.forEach(scan);
  const t0=Date.now();
  for(i=0;i<N;i++){loops=0;for(const k of persistent){const h=vars.get(k);if(h&&i&&h[i-1]!==undefined)h[i]=h[i-1]}run(ast);if(!(i&31)&&Date.now()-t0>8000)throw Error('執行超過 8 秒，已停止')}
+ for(const set of Object.values(out.objs))for(const o of set)if(o.xloc==='xloc.bar_time')for(const k of['x','x1','x2','left','right'])if(has(o,k)&&Number.isFinite(o[k]))o[k]=timeToIndex(o[k]);
  return out;
 }
 class Pane{
@@ -879,7 +911,9 @@ class Pane{
  list(){return drawings[this.sym]||[]}
  bar(t){return Math.max(0,Math.min(this.view().length-1,Math.round(this.toLogical(t))))}
  slice(t1,t2){const a=this.bar(Math.min(t1,t2)),b=this.bar(Math.max(t1,t2));return this.view().slice(a,b+1)}
- anchors(s){const d=DEFS[s.type];if(d.n===0)return[];return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;if((s.type==='long'||s.type==='short')&&i===2)x=this.X(s.pts[1].t);return{x,y,i}})}
+ anchors(s){const d=DEFS[s.type];if(d.n===0)return[];
+  if(s.type==='long'||s.type==='short'){const x=this.X(s.pts[0].t),y=this.Y(s.pts[0].p);return[{x,y,i:0,round:true},{x,y:this.Y(s.pts[1].p),i:1},{x,y:this.Y(s.pts[2].p),i:2},{x:this.X(s.pts[1].t),y,i:3}]}
+  return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;return{x,y,i}})}
  hit(m){
   if(hidden)return null;const l=this.list();
   if(sel?.pane===this&&this.visible(sel.s)){const h=this.anchors(sel.s).find(q=>Math.hypot(q.x-m.x,q.y-m.y)<10);if(h)return{s:sel.s,handle:h.i}}
@@ -959,7 +993,11 @@ class Pane{
     const n=this.pos(ev),a=this.pointAt(n,handle!=null&&magnet);if(!a)return;
     if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.sym);if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}}
     if(handle!=null){
-     if(s.type==='long'||s.type==='short'){if(handle){s.pts[handle].p=a.p;s.pts[1].t=s.pts[2].t=a.t}else s.pts[0]=a}else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
+     if(s.type==='long'||s.type==='short'){const k=s.type==='long'?1:-1,[e,tp,sl]=s.pts,inner=(p,q)=>k*(p-q)>0?p:q;
+      if(handle===1)tp.p=inner(a.p,e.p);else if(handle===2)sl.p=k*(a.p-e.p)<0?a.p:e.p;
+      else if(handle===3)tp.t=sl.t=this.toTime(Math.max(this.toLogical(e.t)+1,this.toLogical(a.t)));
+      else s.pts[0]={t:this.toTime(Math.min(this.toLogical(tp.t)-1,this.toLogical(a.t))),p:k*(tp.p-a.p)<0?tp.p:k*(a.p-sl.p)<0?sl.p:a.p}}
+     else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.chart.applyOptions({handleScroll:true,handleScale:true});if(moved){save();select(s,this)}};
@@ -979,7 +1017,7 @@ class Pane{
   if(!hidden)this.list().filter(s=>this.visible(s)).forEach(one);
   if(this.draft)one(this.draft);
   if(this.measure)one(this.measure);
-  if(sel?.pane===this&&!hidden&&this.visible(sel.s))for(const q of this.anchors(sel.s)){g.beginPath();g.arc(q.x,q.y,4.5,0,7);g.fillStyle=cfg.bg;g.fill();g.strokeStyle='#2962ff';g.lineWidth=1.5;g.stroke()}
+  if(sel?.pane===this&&!hidden&&this.visible(sel.s))for(const q of this.anchors(sel.s)){g.beginPath();if(sel.s.type==='long'||sel.s.type==='short'){if(q.round)g.arc(q.x,q.y,6.5,0,7);else g.roundRect?g.roundRect(q.x-6.5,q.y-6.5,13,13,3):g.rect(q.x-6,q.y-6,12,12)}else g.arc(q.x,q.y,4.5,0,7);g.fillStyle=cfg.bg;g.fill();g.strokeStyle='#2962ff';g.lineWidth=1.5;g.stroke()}
   if(tool&&this.mouse&&this.wrap.matches(':hover')){
    let{x,y}=this.mouse;const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
    g.strokeStyle='#787b86';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
@@ -1256,7 +1294,7 @@ function openProps(pane,s,keep){
  const mark=()=>[...grid.children].forEach(x=>x.classList.toggle('on',(x.dataset.v||'')===(s.tpos||'')));
  for(const[v,n]of[...TPOS,['','原本位置']]){const bt=el('button',{type:'button',textContent:n,onclick:()=>{if(v)s.tpos=v;else delete s.tpos;mark()}});bt.dataset.v=v;grid.append(bt)}
  mark();row('文字位置',grid);
- if(s.type==='long'||s.type==='short')row('風險金額(USDT)',num(s.risk||'',v=>s.risk=v));
+ if(s.type==='long'||s.type==='short'){row('帳戶資金(USDT)',num(s.account||1000,v=>s.account=v));row('風險 %',num(s.riskPct||25,v=>{s.riskPct=v;delete s.risk}));row('風險金額(填了就優先)',num(s.risk||'',v=>s.risk=v))}
  if(s.type==='frvp'||s.type==='avp')row('分層數',num(s.bins||24,v=>s.bins=Math.max(5,Math.min(100,Math.round(v)))));
  if(s.type==='rect')row('向右延伸',check(!!s.extR,v=>s.extR=v));
  if(s.type==='fib'||s.type==='fibext'){
