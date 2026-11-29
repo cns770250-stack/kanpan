@@ -44,8 +44,9 @@ dialog h4{margin:12px 0 4px}
 .menu button:hover{background:#2a303d}.menu button:disabled{opacity:.35}.menu small{color:#787b86}
 .menu hr{border:0;border-top:1px solid #2d3340;margin:4px 0}.menu h5{color:#787b86;font-weight:400;padding:8px 10px 4px}
 .menu .row{display:flex}.menu .item{flex:1}.menu .item.on{background:#2962ff}.menu .star{width:auto;color:#ffca28}
-#fav{position:fixed;z-index:20;gap:3px;align-items:center;max-width:96vw;overflow-x:auto;padding:4px;background:#161a23;border:1px solid #2d3340;border-radius:8px;box-shadow:0 4px 16px #0008}
-#fav button{white-space:nowrap;font-size:12px;border-color:transparent;padding:5px 6px}#fav .grip{cursor:move;touch-action:none;padding:0 6px}
+#fav{position:fixed;z-index:20;gap:1px;align-items:center;flex-wrap:wrap;width:max-content;max-width:96vw;padding:3px 5px;background:#14171f;border:1px solid #2d3340;border-radius:9px;box-shadow:0 4px 16px #0008}
+#fav button{width:32px;height:32px;padding:4px;display:grid;place-items:center;font-size:11px;border-color:transparent}#fav .grip{cursor:move;touch-action:none;padding:0 5px;color:#787b86}
+#fav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#fav svg .o{fill:#14171f}#fav svg text{fill:currentColor;stroke:none;text-anchor:middle;font-family:system-ui}
 #toasts{position:fixed;right:12px;top:52px;z-index:40}.toast{background:#2962ff;color:#fff;padding:10px 14px;border-radius:6px;margin-top:6px;cursor:pointer}
 dialog{max-height:90vh;overflow:auto}dialog textarea{background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:4px;width:190px;font:inherit}
 dialog input[type=datetime-local]{width:190px}dialog input[type=checkbox]{width:16px;height:16px}
@@ -163,7 +164,7 @@ const GROUPS=[
   ['通道',[['channel','平行通道',3],['regression','迴歸趨勢',2],['flat','平頂/平底',3],['disjoint','不相交通道',3]]],['分叉線',[['pitchfork','分叉線',3],['schiff','希夫分叉線',3]]]]],
  ['斐波那契/江恩','≡',[['斐波那契',[['fib','斐波那契回撤',2],['fibext','斐波那契趨勢擴展',3],['fibchannel','斐波那契通道',3],['fibtime','斐波那契時區',2],['fibfan','斐波那契速度阻力扇',2],['fibtrendtime','斐波那契趨勢時間',3],['fibcircle','斐波那契圈',2],['fibspiral','斐波那契螺旋',2],['fibarc','斐波那契速度阻力弧',2],['fibwedge','斐波那契楔形',3],['pitchfan','傾斜扇形',3]]],
   ['江恩',[['gannbox','江恩箱',2],['gannfixed','固定江恩正方',2],['gannsquare','江恩正方',2],['gannfan','江恩扇',2]]]]],
- ['形態/波浪/循環','⋀',[['圖表形態',[['xabcd','XABCD形態',5],['cypher','賽福形態',5],['hs','頭肩形態',7],['abcd','ABCD形態',4],['tripattern','三角形態',4],['threedrives','三驅形態',7]]],
+ ['形態/波浪/循環','⋀',[['圖表形態',[['xabcd','XABCD形態',5],['cypher','賽福形態',5],['hs','頭肩形態',7,{color:'#089981'}],['abcd','ABCD形態',4],['tripattern','三角形態',4],['threedrives','三驅形態',7]]],
   ['艾略特波浪',[['ew5','脈衝波(1·2·3·4·5)',6],['ewabc','修正浪(A·B·C)',4],['ewtri','三角波(A·B·C·D·E)',6],['ewwxy','雙重組合浪(W·X·Y)',4],['ewwxyxz','三重組合浪(W·X·Y·X·Z)',6]]],
   ['循環',[['cyclic','循環線',2],['timecycle','時間循環',2],['sine','正弦曲線',2]]]]],
  ['預測/測量','⇅',[['預測',[['long','多頭倉位',1,{color:'#26a69a'}],['short','空頭倉位',1,{color:'#ef5350'}],['forecast','倉位預測',2],['barspattern','K線形態',3],['ghost','模擬K線',-1],['sector','扇形',3]]],
@@ -171,7 +172,7 @@ const GROUPS=[
   ['測量',[['pricerange','價格範圍',2],['daterange','日期範圍',2],['dprange','日期和價格範圍',2],['measure','量尺（暫時）',2]]]]],
  ['筆刷/形狀','▭',[['筆刷',[['brush','筆刷',0],['highlighter','螢光筆',0,{color:'#ffeb3b'}]]],['箭頭',[['arrowmark','箭頭標記',2],['arrow','箭頭',2],['arrowup','上箭頭',1,{color:'#26a69a'}],['arrowdown','下箭頭',1,{color:'#ef5350'}]]],
   ['形狀',[['rect','矩形',2,{color:'#7e57c2'}],['rotrect','旋轉矩形',3],['path','路徑',-1],['circle','圓',2],['ellipse','橢圓',2],['polyline','折線',-1],['triangle','三角形',3],['arc','弧形',3],['curve','曲線',3]]]]],
- ['文字和筆記','T',[['文字和筆記',[['text','文字',1,{text:'文字'}],['note','筆記',1,{text:'筆記'}],['pricenote','價格筆記',2,{text:''}],['pin','固定',1,{text:'固定'}],['table','表格',1,{text:'欄1|欄2\n值1|值2'}],['callout','標註',2,{text:'標註'}],['comment','評論',1,{text:'評論'}],['pricelabel','價格標籤',1],['signpost','指示牌',1,{text:'指示牌'}],['flag','旗標',1,{color:'#ef5350'}]]]]]];
+ ['文字和筆記','T',[['文字和筆記',[['text','文字',1,{text:'文字'}],['note','筆記',1,{text:'筆記'}],['pricenote','價格筆記',2,{text:''}],['pin','固定',1,{text:'固定'}],['table','表格',1,{text:'欄1|欄2\n值1|值2'}],['callout','標註',2,{text:'標註',color:'#0097a7'}],['comment','評論',1,{text:'評論'}],['pricelabel','價格標籤',1],['signpost','指示牌',1,{text:'指示牌'}],['flag','旗標',1,{color:'#ef5350'}]]]]]];
 const DEFS={};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
 const FIBC=['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86','#2962ff','#f23645','#9c27b0','#e91e63'];
 const lv=a=>a.map((v,i)=>({v,c:FIBC[i%FIBC.length],on:true}));
@@ -290,7 +291,23 @@ function render(g,pane,s,z,pw,ph){
  case'xabcd':case'cypher':{if(P.length>2)path(P.slice(0,3),true,hex(col,fa),col,false);if(P.length>4)path(P.slice(2,5),true,hex(col,fa),col,false);waves(['X','A','B','C','D']);
   dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));dashed(2,4,t==='xabcd'?ratio(2,1,2,3)&&ratio(1,2,3,4):ratio(1,2,3,4));dashed(0,4,t==='xabcd'?ratio(0,1,1,4):ratio(0,3,3,4));break}
  case'abcd':waves(['A','B','C','D']);dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));break;
- case'hs':{if(P.length>4)path([P[1],P[2],P[3]],true,hex(col,fa),col,false);waves(['','左肩','','頭','','右肩','']);if(P[4])both(P[2],P[4]);break}
+ case'hs':{
+  // 頸線：過兩個谷點，兩端截到第一腿與最後一腿的交點
+  const cut=(p,q)=>{const n1=P[2],n2=P[4],dx=n2.x-n1.x,dy=n2.y-n1.y,ex=q.x-p.x,ey=q.y-p.y,d=dx*ey-dy*ex;if(Math.abs(d)<1e-6)return null;const u=((p.x-n1.x)*ey-(p.y-n1.y)*ex)/d,v=((p.x-n1.x)*dy-(p.y-n1.y)*dx)/d;return v>=-.05&&v<=1.05?P_(n1.x+dx*u,n1.y+dy*u):null};
+  let L=null,R=null;
+  if(P.length>4&&Math.abs(P[4].x-P[2].x)>1){
+   const k=(P[4].y-P[2].y)/(P[4].x-P[2].x),on=x=>P_(x,P[2].y+k*(x-P[2].x));
+   L=cut(P[0],P[1])||on(P[0].x);R=P[6]?cut(P[5],P[6])||on(P[6].x):P[4];
+   [[L,P[1],P[2]],[P[2],P[3],P[4]],P[6]?[P[4],P[5],R]:null].forEach(tri=>tri&&path(tri,true,hex(col,fa),col,false));
+  }
+  style();path(P);
+  if(L){g.setLineDash([2,4]);line(L,R);style()}
+  [[1,'左肩'],[3,'頭'],[5,'右肩']].forEach(([i,str])=>{const p=P[i];if(!p)return;
+   const up=p.y<=(P[i-1].y+(P[i+1]||P[i-1]).y)/2,fs=Math.max(11,size-1);g.save();g.setLineDash([]);g.font='bold '+fs+'px system-ui';
+   const w=g.measureText(str).width+10,h=fs+9,x=p.x-w/2,y=up?p.y-h-7:p.y+7;
+   g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,4):g.rect(x,y,w,h);g.fill();
+   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(str,p.x,y+h/2+.5);g.restore();z.box.push([x,y,w,h])});
+  break}
  case'tripattern':waves(['A','B','C','D']);if(P[2])ray(a,P[2]);if(P[3])ray(P[1],P[3]);break;
  case'threedrives':waves(['','1','A','2','B','3','']);dashed(1,3,ratio(0,1,2,3));dashed(3,5,ratio(2,3,4,5));break;
  case'ew5':waves(['(0)','(1)','(2)','(3)','(4)','(5)']);break;
@@ -355,7 +372,17 @@ function render(g,pane,s,z,pw,ph){
  case'pin':ell(a.x,a.y-18,8,8,0,Math.PI*2,col,col);line(P_(a.x,a.y-10),a);if(!POS)text(s.text,a.x,a.y-32,col,'center');else if(s.text){const d=dim(s.text),o=at(P_(a.x,a.y-16),d.w,d.h,14);put(s.text,o.x,o.y)}break;
  case'table':{const rows=(s.text||'').split('\n').map(r=>r.split('|')),n=Math.max(...rows.map(r=>r.length)),ws=Array.from({length:n},(_,i)=>Math.max(40,...rows.map(r=>g.measureText(r[i]||'').width+14))),hh=size+10;const o=POS?at(a,ws.reduce((p,w)=>p+w,0),rows.length*hh,6):a;let y=o.y;
   for(const r of rows){let x=o.x;ws.forEach((w,i)=>{box(x,y,w,hh,cfg.bg,col);text(r[i]||'',x+7,y+size+3,txtCol);x+=w});y+=hh}break}
- case'callout':line(a,b);POS?note(s.text||'標註',b,hex(col,.95)):bubble(s.text||'標註',b.x,b.y-14,hex(col,.95));break;
+ case'callout':{
+  const str=s.text||'標註',{w:tw,h:th}=dim(str),w=Math.max(40,tw+24),h=th+16,o=POS?at(b,w,h,10):P_(b.x,b.y-h/2),m=P_(o.x+w/2,o.y+h/2);
+  const len=Math.hypot(a.x-m.x,a.y-m.y)||1,half=Math.max(4,Math.min(9,h/2-5)),nx=-(a.y-m.y)/len*half,ny=(a.x-m.x)/len*half;
+  const tail=()=>{g.beginPath();g.moveTo(a.x,a.y);g.lineTo(m.x+nx,m.y+ny);g.lineTo(m.x-nx,m.y-ny);g.closePath()},body=()=>{g.beginPath();g.roundRect?g.roundRect(o.x,o.y,w,h,9):g.rect(o.x,o.y,w,h)};
+  // 先描外框再蓋底色，尖角與氣泡就連成一體；底色與白色混合得到較淺的色調
+  const rgb=[1,3,5].map(i=>Math.round(parseInt(col.slice(i,i+2),16)*.75+64));
+  g.save();g.setLineDash([]);g.lineJoin='round';g.strokeStyle=col;g.lineWidth=Math.max(2,s.width*2);tail();g.stroke();body();g.stroke();
+  g.fillStyle=/^#[0-9a-f]{6}/i.test(col)?`rgb(${rgb})`:col;tail();g.fill();body();g.fill();
+  g.font='bold '+size+'px system-ui';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  str.split('\n').forEach((l,i,all)=>g.fillText(l,m.x,m.y+(i-(all.length-1)/2)*(size+3)+.5));g.restore();
+  z.box.push([o.x,o.y,w,h]);z.seg.push([a,m]);break}
  case'comment':{if(POS){line(a,note(s.text||'評論',a,col));break}const r=bubble(s.text||'評論',a.x+8,a.y-size-22,hex(col,.95));path([a,P_(a.x+10,a.y-size-22+r.h),P_(a.x+22,a.y-size-22+r.h)],true,col,col,false);break}
  case'pricelabel':{path([a,P_(a.x+12,a.y-14),P_(a.x+24,a.y-14)],true,col,col,false);bubble(f(q0.p),a.x+6,a.y-size-24,col);break}
  case'signpost':if(POS){line(a,note(s.text||'指示牌',a,hex(col,.95)));break}line(a,P_(a.x,a.y-34));bubble(s.text||'指示牌',a.x-g.measureText(s.text||'指示牌').width/2-7,a.y-34-size-11,hex(col,.95));break;
@@ -775,6 +802,7 @@ class Pane{
   this.chart=L.createChart(el.querySelector('.chart'),{autoSize:true,layout:{background:{color:'#0e1116'},textColor:'#9598a1'},grid:{vertLines:{color:'#1b202a'},horzLines:{color:'#1b202a'}},crosshair:{mode:L.CrosshairMode.Normal},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8,minBarSpacing:.05},localization:{locale:'zh-TW',dateFormat:'yyyy-MM-dd'}});
   this.candle=this.chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
   this.vol=this.chart.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
+  this.volMa=this.chart.addLineSeries({priceScaleId:'v',color:'#2962ff',lineWidth:1,priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});
   this.chart.priceScale('right').applyOptions({minimumWidth:80});
   this.chart.priceScale('v').applyOptions({scaleMargins:{top:.82,bottom:0}});
   const line=(color,w=1)=>this.chart.addLineSeries({color,lineWidth:w,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
@@ -876,6 +904,7 @@ class Pane{
   this.candle.setData(d);
   if(this.alt){const pr=this.prec??2;this.alt.applyOptions({priceFormat:{type:'price',precision:pr,minMove:10**-pr}});this.alt.setData(ctype==='bar'?d:d.map(x=>({time:x.time,value:x.close})))}
   this.vol.setData(I.vol?d.map(x=>({time:x.time,value:x.vol,color:(x.close>=x.open?cfg.up:cfg.dn)+'66'})):[]);
+  {const n=20;let sum=0;const ma=[];if(I.vol)d.forEach((x,i)=>{sum+=x.vol;if(i>=n)sum-=d[i-n].vol;if(i>=n-1)ma.push({time:x.time,value:sum/n})});this.volMa.setData(ma)}
   for(const k in MA)this.ma[k].setData(I[k]?sma(d,MA[k][0]):[]);
   this.ema.forEach((s,i)=>s.setData(I.ema?al(d,ema(close,cfg['e'+(i+1)])):[]));
   const b=I.bb?boll(d,cfg.bn,cfg.bk):[[],[],[]];this.bb.forEach((s,i)=>s.setData(b[i]));
@@ -1366,11 +1395,36 @@ function flyout(i,btn){
    const b=el('button',{type:'button',className:'item',textContent:name,onclick:()=>pick(id)});b.dataset.tool=id;m.append(el('div',{className:'row'},b,star))}}
  document.body.append(m);const r=btn.getBoundingClientRect();m.style.left=r.right+4+'px';m.style.top=Math.max(4,Math.min(r.top,innerHeight-m.offsetHeight-4))+'px';
 }
+// 常用列圖示：P 折線、O 控制點、R 方框、C 圓、D 路徑、T 字母
+const TICO=(()=>{
+ const P=p=>`<polyline points="${p}"/>`,D=d=>`<path d="${d}"/>`,R=(x,y,w,h)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}"/>`,C=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`,O=(...a)=>a.map(p=>`<circle class="o" cx="${p[0]}" cy="${p[1]}" r="1.8"/>`).join(''),T=(t,x=12,y=15,z=9)=>`<text x="${x}" y="${y}" font-size="${z}">${t}</text>`;
+ const H=y=>P(`3,${y} 21,${y}`),dash=d=>`<path stroke-dasharray="2 2" d="${d}"/>`;
+ const wave=t=>P('2,19 7,9 11,15 16,5 22,13')+T(t,6,23,8),seg=P('5,19 19,5'),zig='3,19 8,7 12,15 17,5 21,17';
+ return{
+ trend:seg+O([5,19],[19,5]),ray:P('5,19 22,2')+O([5,19],[14,10]),extended:P('2,22 22,2')+O([8,16],[16,8]),info:seg+O([5,19],[19,5])+T('i',17,20,11),
+ angle:P('4,18 21,18')+P('4,18 18,5')+D('M13 18a9 9 0 00-2.500-6')+O([4,18]),hline:H(12)+O([12,12]),hray:P('6,12 22,12')+O([6,12]),vline:P('12,2 12,22')+O([12,12]),cross:H(12)+P('12,2 12,22')+O([12,12]),
+ channel:P('3,15 15,3')+P('9,21 21,9')+O([3,15],[15,3],[9,21]),regression:P('3,14 17,3')+P('7,21 21,10')+dash('M5 17.500L19 6.500')+O([5,17.500],[19,6.500]),flat:H(6)+P('3,19 21,12')+O([3,6],[21,12],[3,19]),disjoint:P('3,5 21,10')+P('3,19 21,14')+O([3,5],[21,10],[3,19]),
+ pitchfork:P('3,12 21,12')+P('21,5 10,5 10,19 21,19')+O([3,12],[10,5],[10,19]),schiff:P('3,18 21,9')+P('9,5 21,5')+P('9,5 9,19 21,19')+O([3,18],[9,5],[9,19]),
+ fib:H(5)+H(10)+H(14)+H(19)+O([6,19],[18,5]),fibext:H(13)+H(17)+H(21)+P('4,10 10,3 15,8')+O([4,10],[10,3],[15,8]),fibchannel:P('3,13 15,3')+P('6,17 18,7')+P('10,21 22,11')+O([3,13],[15,3],[10,21]),
+ fibtime:P('4,3 4,21')+P('8,3 8,21')+P('13,3 13,21')+P('21,3 21,21')+O([4,12],[8,12]),fibfan:P('3,20 21,20')+P('3,20 21,12')+P('3,20 21,4')+P('3,20 14,3')+O([3,20]),fibtrendtime:P('3,16 8,6')+P('12,3 12,21')+P('16,3 16,21')+P('21,3 21,21')+O([3,16],[8,6]),
+ fibcircle:C(12,12,3)+C(12,12,6.500)+C(12,12,10),fibspiral:D('M12 12a2 2 0 114 0a4 4 0 11-8 0a6.500 6.500 0 1113 0a9 9 0 11-18 0'),fibarc:D('M4 12a8 8 0 0116 0M7 14a5 5 0 0110 0')+P('3,20 21,20')+O([12,20]),fibwedge:P('3,20 21,16')+P('3,20 12,3')+D('M10 18.500a8 8 0 00-3-7M16 17a13 13 0 00-6-10')+O([3,20]),pitchfan:P('3,19 21,4')+P('3,19 21,11')+P('3,19 21,19')+P('17,6 17,19')+O([3,19]),
+ gannbox:R(4,4,16,16)+P('12,4 12,20')+P('4,12 20,12'),gannfixed:R(4,4,16,16)+P('4,20 20,4')+D('M4 10a10 10 0 0110 10'),gannsquare:R(4,4,16,16)+P('4,4 20,20')+P('4,20 20,4'),gannfan:P('3,21 21,3')+P('3,21 21,12')+P('3,21 12,3')+O([3,21]),
+ xabcd:P(zig)+P('3,19 12,15 21,17')+O([3,19],[8,7],[12,15],[17,5],[21,17]),cypher:P('3,18 7,9 12,14 18,3 21,19')+P('3,18 18,3')+O([3,18],[18,3],[21,19]),hs:P('2,20 6,11 9,16 12,4 15,16 18,11 22,20')+H(16),abcd:P('3,19 9,7 14,15 21,4')+O([3,19],[9,7],[14,15],[21,4]),tripattern:P('3,4 7,20 12,8 17,15')+P('3,4 21,13')+P('7,20 21,13'),threedrives:P('2,21 6,12 9,16 13,8 16,12 21,3')+O([6,12],[13,8],[21,3]),
+ ew5:wave('12345'),ewabc:wave('ABC'),ewtri:wave('ABCDE'),ewwxy:wave('WXY'),ewwxyxz:wave('WXYXZ'),
+ cyclic:D('M2 18a5 8 0 0110 0a5 8 0 0110 0')+H(18),timecycle:D('M2 18a5 5 0 0110 0a5 5 0 0110 0'),sine:D('M2 12c3-9 7-9 10 0s7 9 10 0'),
+ long:H(5)+H(19)+dash('M3 12H21')+T('L',12,10.500,8)+O([4,19],[4,5]),short:H(5)+H(19)+dash('M3 12H21')+T('S',12,17.500,8)+O([4,19],[4,5]),forecast:P('3,18 10,10')+dash('M10 10L20 5')+O([3,18],[10,10],[20,5]),barspattern:P('6,6 6,19')+P('12,3 12,15')+P('18,8 18,21')+R(4.500,9,3,6)+R(10.500,6,3,6)+R(16.500,12,3,6),ghost:dash('M6 4V20M12 3V17M18 7V21')+R(4,8,4,7)+R(16,11,4,7),sector:D('M3 19L20 8A20 20 0 0121 19Z')+O([3,19]),
+ avwap:D('M5 17c4-10 8 2 15-10')+O([5,17])+T('V',17,21),frvp:P('4,3 4,21')+R(4,5,8,3)+R(4,10,14,3)+R(4,15,10,3)+P('21,3 21,21'),avp:P('4,3 4,21')+R(4,5,8,3)+R(4,10,14,3)+R(4,15,10,3)+O([4,21]),
+ pricerange:H(4)+H(20)+P('12,5 12,19')+P('9,9 12,5 15,9'),daterange:P('4,3 4,21')+P('20,3 20,21')+P('5,12 19,12')+P('15,9 19,12 15,15'),dprange:R(4,4,16,16)+P('12,7 12,17')+P('7,12 17,12'),measure:D('M3 16L16 3l5 5L8 21zM7 12l2 2M10 9l3 3M13 6l2 2'),
+ brush:D('M3 19c5 3 4-5 9-4M12 15l8-11 1.500 1.500-7 11z'),highlighter:D('M4 20h8M8 15l9-11 4 3-9 11H8z'),arrowmark:D('M4 20L11 9l1 3 8-8-4 11-1-3z'),arrow:seg+P('11,5 19,5 19,13'),arrowup:D('M12 3l7 8h-4v10H9V11H5z'),arrowdown:D('M12 21l7-8h-4V3H9v10H5z'),
+ rect:R(5,6,14,12)+O([5,6],[19,6],[5,18],[19,18]),rotrect:D('M3 14L14 3l7 7-11 11z')+O([3,14],[14,3],[21,10]),path:P('3,18 9,11 14,15 20,6')+P('15,6 20,6 20,11')+O([3,18],[9,11],[14,15]),circle:C(12,12,8)+O([12,12],[20,12]),ellipse:`<ellipse cx="12" cy="12" rx="10" ry="6"/>`+O([2,12],[22,12]),polyline:P('4,18 7,6 18,4 20,15 4,18')+O([4,18],[7,6],[18,4],[20,15]),triangle:D('M4 19L12 4l8 15z')+O([4,19],[12,4],[20,19]),arc:D('M4 18C6 4 18 4 20 18')+O([4,18],[20,18]),curve:D('M4 18C10 18 12 6 20 6')+O([4,18],[20,6]),
+ text:P('5,7 5,4 19,4 19,7')+P('12,4 12,20')+P('9,20 15,20'),note:D('M5 3h14v12l-6 6H5zM13 21v-6h6M8 8h8M8 11h6'),pricenote:P('4,19 11,11')+R(11,4,11,7)+O([4,19]),pin:D('M12 21s-7-7-7-12a7 7 0 0114 0c0 5-7 12-7 12z')+C(12,9,2.500),table:R(3,5,18,14)+P('3,10 21,10')+P('3,14.500 21,14.500')+P('10,5 10,19'),callout:D('M4 4h16v12h-9l-6 5 2-5H4z'),comment:D('M12 4a9 7 0 11-4 13.300L4 20l1-5a9 7 0 017-11z'),pricelabel:D('M3 12l5-6h13v12H8z')+O([3,12]),signpost:P('12,12 12,21')+R(4,4,16,8),flag:P('6,3 6,21')+D('M6 4h13l-3 4 3 4H6')
+ };
+})();
 function favBar(){
  const bar=$('#fav');bar.textContent='';bar.style.display=favs.length&&store.get('showFav',true)?'flex':'none';
  const grip=el('span',{className:'grip',textContent:'⠿',title:'拖曳移動'});
  grip.onpointerdown=e=>{grip.setPointerCapture(e.pointerId);const r=bar.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;grip.onpointermove=ev=>place(ev.clientX-dx,ev.clientY-dy);grip.onpointerup=()=>grip.onpointermove=null};
- bar.append(grip,...favs.map(id=>{const b=el('button',{textContent:DEFS[id].name.replace(/\(.*\)|斐波那契(?=.)|形態$/g,'').slice(0,4),title:DEFS[id].name,onclick:()=>pick(id)});b.dataset.tool=id;b.classList.toggle('on',tool===id);return b}));
+ bar.append(grip,...favs.map(id=>{const b=el('button',{innerHTML:TICO[id]?ico(TICO[id]):DEFS[id].name.slice(0,2),title:DEFS[id].name,onclick:()=>pick(id)});b.setAttribute('aria-label',DEFS[id].name);b.dataset.tool=id;b.classList.toggle('on',tool===id);return b}));
  const p=store.get('float',null)||[56,innerHeight-90];place(...p);
 }
 function place(x,y){const bar=$('#fav');x=Math.max(0,Math.min(innerWidth-bar.offsetWidth,x));y=Math.max(0,Math.min(innerHeight-bar.offsetHeight,y));bar.style.left=x+'px';bar.style.top=y+'px';store.set('float',[x,y])}
