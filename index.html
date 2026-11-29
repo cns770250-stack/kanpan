@@ -143,7 +143,7 @@ let drawings=store.get('draw',{}), tool='', history_=[], redo_=[], magnet=false,
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
-const DEF={...DARK,showGrid:true,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,mf:12,ms:26,mg:9};
+const DEF={...DARK,showGrid:true,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,...store.get('cfg',{})};
 const save=()=>store.set('draw',drawings);
 const snapshot=sym=>{history_.push([sym,JSON.stringify(drawings[sym]||[])]);redo_.length=0;if(history_.length>100)history_.shift()};
@@ -894,9 +894,12 @@ class Pane{
   const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},handleScroll:false,handleScale:false});
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
   const series=k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
-  if(k==='rsi')[30,70].forEach(price=>series[0].createPriceLine({price,color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:false}));
+  const levels=k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true})):null;
+  // 超買、超賣線一定要留在畫面內
+  if(k==='rsi')series[0].applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(r?.priceRange){r.priceRange.minValue=Math.min(r.priceRange.minValue,cfg.rl,cfg.rh);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,cfg.rl,cfg.rh)}return r}});
+  const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=openSettings;
   el.querySelector('span').textContent=k==='rsi'?`RSI(${cfg.rn})`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg})`;
-  return this.subs[k]={el,chart,series};
+  return this.subs[k]={el,chart,series,levels};
  }
  render(){
   const I=hideInd?{}:ind;
@@ -904,14 +907,15 @@ class Pane{
   this.candle.setData(d);
   if(this.alt){const pr=this.prec??2;this.alt.applyOptions({priceFormat:{type:'price',precision:pr,minMove:10**-pr}});this.alt.setData(ctype==='bar'?d:d.map(x=>({time:x.time,value:x.close})))}
   this.vol.setData(I.vol?d.map(x=>({time:x.time,value:x.vol,color:(x.close>=x.open?cfg.up:cfg.dn)+'66'})):[]);
-  {const n=20;let sum=0;const ma=[];if(I.vol)d.forEach((x,i)=>{sum+=x.vol;if(i>=n)sum-=d[i-n].vol;if(i>=n-1)ma.push({time:x.time,value:sum/n})});this.volMa.setData(ma)}
+  {const n=cfg.vn;let sum=0;const ma=[];if(I.vol)d.forEach((x,i)=>{sum+=x.vol;if(i>=n)sum-=d[i-n].vol;if(i>=n-1)ma.push({time:x.time,value:sum/n})});this.volMa.setData(ma)}
   for(const k in MA)this.ma[k].setData(I[k]?sma(d,MA[k][0]):[]);
   this.ema.forEach((s,i)=>s.setData(I.ema?al(d,ema(close,cfg['e'+(i+1)])):[]));
   const b=I.bb?boll(d,cfg.bn,cfg.bk):[[],[],[]];this.bb.forEach((s,i)=>s.setData(b[i]));
   for(const k of['rsi','macd']){
    if(!I[k]){this.dropSub(k);continue}
    const s=this.subs[k]||this.makeSub(k);
-   if(k==='rsi')s.series[0].setData(al(d,rsi(d,cfg.rn)));
+   s.el.querySelector('span').textContent=k==='rsi'?`RSI(${cfg.rn}) ${cfg.rh}/${cfg.rl} ⚙`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg}) ⚙`;
+   if(k==='rsi'){s.levels[0].applyOptions({price:cfg.rl});s.levels[1].applyOptions({price:cfg.rh});s.series[0].setData(al(d,rsi(d,cfg.rn)))}
    else{const f=ema(close,cfg.mf),sl=ema(close,cfg.ms),m=f.map((v,i)=>v==null||sl[i]==null?null:v-sl[i]),sg=ema(m,cfg.mg),h=m.map((v,i)=>v==null||sg[i]==null?null:v-sg[i]);
     s.series[0].setData(al(d,h,v=>({color:v>=0?cfg.up:cfg.dn})));s.series[1].setData(al(d,m));s.series[2].setData(al(d,sg))}
    const r=this.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
@@ -1492,9 +1496,9 @@ function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle
 function openSettings(){
  const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
  d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
- <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI')}${num(['mf','ms','mg'],'MACD')}
+ <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
- const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.round(v))}});applyCfg()};
+ const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
  d.querySelectorAll('input').forEach(i=>i.onchange=read);
  d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{cfg=b.dataset.th==='r'?{...DEF}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
  d.oncancel=null;if(!d.open)d.showModal();
@@ -1719,7 +1723,7 @@ function openLayouts(){
 }
 // ───────── 指標範本 ─────────
 let indtpl=store.get('indtpl',{});
-const PER=['p1','p2','p3','p4','e1','e2','bn','bk','rn','mf','ms','mg'];
+const PER=['p1','p2','p3','p4','e1','e2','bn','bk','rn','rh','rl','vn','mf','ms','mg'];
 const saveIT=()=>{store.set('indtpl',indtpl);quickBar()};
 const hasIT=n=>Object.prototype.hasOwnProperty.call(indtpl,n);
 const snapIT=()=>clone({ind,per:Object.fromEntries(PER.map(k=>[k,cfg[k]])),onchart,params:Object.fromEntries(Object.keys(onchart).filter(n=>params[n]).map(n=>[n,params[n]]))});
