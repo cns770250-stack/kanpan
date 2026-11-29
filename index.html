@@ -25,6 +25,14 @@ main.one .pane:nth-child(2){display:none}
 #tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #tools hr{border:0;border-top:1px solid #2d3340;margin:3px 0}
 .wrap.draw>canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
+.wrap[data-cur=pointer],.wrap[data-cur=pointer] *,.sub[data-cur=pointer],.sub[data-cur=pointer] *{cursor:pointer!important}
+.wrap[data-cur=move],.wrap[data-cur=move] *,.sub[data-cur=move],.sub[data-cur=move] *{cursor:move!important}
+.wrap[data-cur=grabbing],.wrap[data-cur=grabbing] *,.sub[data-cur=grabbing],.sub[data-cur=grabbing] *{cursor:grabbing!important}
+.wrap[data-cur=ew-resize],.wrap[data-cur=ew-resize] *,.sub[data-cur=ew-resize],.sub[data-cur=ew-resize] *{cursor:ew-resize!important}
+.wrap[data-cur=ns-resize],.wrap[data-cur=ns-resize] *,.sub[data-cur=ns-resize],.sub[data-cur=ns-resize] *{cursor:ns-resize!important}
+.wrap[data-cur=nwse-resize],.wrap[data-cur=nwse-resize] *,.sub[data-cur=nwse-resize],.sub[data-cur=nwse-resize] *{cursor:nwse-resize!important}
+.wrap[data-cur=nesw-resize],.wrap[data-cur=nesw-resize] *,.sub[data-cur=nesw-resize],.sub[data-cur=nesw-resize] *{cursor:nesw-resize!important}
+.wrap[data-cur=text],.wrap[data-cur=text] *,.sub[data-cur=text],.sub[data-cur=text] *{cursor:text!important}
 .sub>canvas{position:absolute;inset:0;pointer-events:none;z-index:3}
 .sub.draw>canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
 .sub{height:110px;position:relative;border-top:1px solid #252a34}.sub>div{position:absolute;inset:0}.sub span{position:absolute;left:8px;top:2px;z-index:4;font-size:11px;color:#787b86}
@@ -222,6 +230,18 @@ function posInfo(pane,s){
  for(let k=from;k<=to;k++){const c=d[k];if(!filled&&c.low<=en&&c.high>=en)filled=true;if(!filled)continue;
   if(dir>0?c.low<=sl:c.high>=sl){price=sl;closed=true;break}if(dir>0?c.high>=tp:c.low<=tp){price=tp;closed=true;break}}
  return{account,risk,qty,units,price,closed,pnl:(price-en)*dir};
+}
+const inRect=(m,[x,y,w,h])=>m.x>=x&&m.x<=x+w&&m.y>=y&&m.y<=y+h;
+const nearest=(list,m,r)=>list.reduce((best,q)=>{const d=Math.hypot(q.x-m.x,q.y-m.y);return d<r&&(!best||d<best.d)?{...q,d}:best},null);
+// 游標移到圖形上要顯示的樣式（i 是控制點編號，null 是圖形本身）
+function cursorFor(pane,s,i){
+ if(locked||s.lock||i==null)return'pointer';
+ if(isPos(s))return i===3?'ew-resize':i===0?'move':'ns-resize';
+ if(s.type==='hline')return'ns-resize';
+ if(s.type==='vline')return'ew-resize';
+ if(s.type==='rect'){if(i===4||i===5)return'ns-resize';if(i===6||i===7)return'ew-resize';
+  const a=pane.anchors(s),q=a[i],cx=(a[0].x+a[1].x)/2,cy=(a[0].y+a[1].y)/2;return(q.x<cx)===(q.y<cy)?'nwse-resize':'nesw-resize'}
+ return'pointer';
 }
 function render(g,pane,s,z,pw,ph){
  // 指定位置時，忽略為了手動推位置而打的空格與空行
@@ -1012,9 +1032,9 @@ class Pane{
   return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;return{x,y,i}})}
  hit(m){
   if(hidden)return null;const l=this.list();
-  if(sel?.pane===this&&this.visible(sel.s)){const h=this.anchors(sel.s).find(q=>Math.hypot(q.x-m.x,q.y-m.y)<10);if(h)return{s:sel.s,handle:h.i}}
+  if(sel?.pane===this&&this.visible(sel.s)){const h=nearest(this.anchors(sel.s),m,10);if(h)return{s:sel.s,handle:h.i}}
   for(let k=l.length-1;k>=0;k--){const s=l[k];if(!this.visible(s))continue;
-   const h=this.anchors(s).find(q=>Math.hypot(q.x-m.x,q.y-m.y)<9);if(h)return{s,handle:h.i};
+   const h=nearest(this.anchors(s),m,9);if(h)return{s,handle:h.i};
    const z=this.zones.get(s);if(!z)continue;
    if(z.seg.some(([a,b])=>segDist(m,a,b)<6)||z.box.some(([x,y,w,h])=>m.x>=Math.min(x,x+w)&&m.x<=Math.max(x,x+w)&&m.y>=Math.min(y,y+h)&&m.y<=Math.max(y,y+h)))return{s,handle:null};
   }
@@ -1087,12 +1107,13 @@ class Pane{
     addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
    if(e.pointerType==='touch'){clearTimeout(this.hold);const x=e.clientX,y=e.clientY;this.hold=setTimeout(()=>{if(h||!this.sk)openMenu(x,y,this,h?.s,m)},600);const stop=ev=>{if(ev.type==='pointermove'&&Math.hypot(ev.clientX-x,ev.clientY-y)<8)return;clearTimeout(this.hold);['pointermove','pointerup','pointercancel'].forEach(t=>removeEventListener(t,stop))};['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t,stop))}
    if(!h){if(sel?.pane===this)select(null);return}
-   let s=h.s,handle=h.handle;select(s,this);if(locked||s.lock)return;
+   const addText=h.handle==null&&this.addBox&&sel?.s===h.s&&inRect(m,this.addBox);
+   let s=h.s,handle=h.handle;select(s,this);if(locked||s.lock)return;this.drag={s,handle};
    e.preventDefault();this.scrollLock(true);
    const orig=JSON.parse(JSON.stringify(s.pts)),from=this.pointAt(m,false),clone=e.ctrlKey||e.metaKey;let moved=false;
    const move=ev=>{
     const n=this.pos(ev),a=this.pointAt(n,handle!=null&&magnet);if(!a)return;
-    if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.key());if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}}
+    if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.key());if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}this.drag={s,handle}}
     if(handle!=null){
      if(s.type==='long'||s.type==='short'){const k=s.type==='long'?1:-1,[e,tp,sl]=s.pts,inner=(p,q)=>k*(p-q)>0?p:q;
       if(handle===1)tp.p=inner(a.p,e.p);else if(handle===2)sl.p=k*(a.p-e.p)<0?a.p:e.p;
@@ -1103,7 +1124,8 @@ class Pane{
      else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
-   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.scrollLock(false);if(moved){save();select(s,this)}};
+   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.scrollLock(false);this.drag=null;if(moved){save();select(s,this)}
+    else if(addText){if(!s.tpos)s.tpos='mc';openProps(this,s);const t=$('#dlg textarea');t?.focus();t?.scrollIntoView({block:'center'})}};
    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
   },true);
  }
@@ -1116,13 +1138,27 @@ class Pane{
   const ts=this.chart.timeScale(),pw=ts.width(),ph=h-ts.height();
   g.save();g.translate(this.offX(),0);g.beginPath();g.rect(0,0,pw,ph);g.clip();
   if(lockT!=null){const x=this.X(lockT);if(Number.isFinite(x)){g.save();g.strokeStyle='#2962ff';g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke();g.restore()}}
-  this.hoverS=this.mouse&&this.wrap.matches(':hover')&&!tool?this.hit(this.mouse)?.s:null;
+  const over=this.mouse&&this.wrap.matches(':hover')&&!tool&&!this.picking?this.hit(this.mouse):null;this.hoverS=over?.s??null;
   const one=s=>{const z={seg:[],box:[]};this.zones.set(s,z);g.save();try{render(g,this,s,z,pw,ph)}catch(e){this.drawError=s.type+': '+e.message}g.restore()};
   if(!hidden)this.list().filter(s=>this.visible(s)).forEach(one);
   if(this.draft)one(this.draft);
   if(this.measure)one(this.measure);
   const marked=[sel?.pane===this?sel.s:null,this.hoverS].filter((x,i,a)=>x&&a.indexOf(x)===i);
   if(!hidden)for(const m of marked)if(this.visible(m))for(const q of this.anchors(m)){g.beginPath();if(isPos(m)){if(q.round)g.arc(q.x,q.y,6.5,0,7);else g.roundRect?g.roundRect(q.x-6.5,q.y-6.5,13,13,3):g.rect(q.x-6,q.y-6,12,12)}else if(q.sq)g.rect(q.x-4,q.y-4,8,8);else g.arc(q.x,q.y,4.5,0,7);g.fillStyle=cfg.bg;g.fill();g.strokeStyle='#2962ff';g.lineWidth=1.5;g.stroke()}
+  // 正在拖或游標指著的控制點發亮
+  const hi=this.drag?this.drag.handle:over?.handle,hs=this.drag?this.drag.s:over?.s;
+  if(!hidden&&hi!=null&&hs){const q=this.anchors(hs).find(q=>q.i===hi);if(q){g.fillStyle='rgba(41,98,255,.28)';g.beginPath();g.arc(q.x,q.y,11,0,7);g.fill()}}
+  const cur=this.drag?(this.drag.handle==null?'grabbing':cursorFor(this,this.drag.s,this.drag.handle)):over?cursorFor(this,over.s,over.handle):'';
+  // 選取中的空白矩形，中間顯示「新增文字」
+  this.addBox=null;
+  const r0=sel?.pane===this?sel.s:null;
+  if(r0&&r0.type==='rect'&&!r0.text&&!hidden&&!locked&&!r0.lock&&!this.drag&&this.visible(r0)){
+   const a=this.anchors(r0),x=(a[0].x+a[1].x)/2,y=(a[0].y+a[1].y)/2;
+   if(Math.abs(a[1].x-a[0].x)>80&&Math.abs(a[1].y-a[0].y)>22){g.font='13px system-ui';g.textAlign='center';g.textBaseline='middle';
+    const w=g.measureText('＋ 新增文字').width+10;g.fillStyle=cfg.bg;g.globalAlpha=.85;g.fillRect(x-w/2,y-9,w,18);g.globalAlpha=1;g.fillStyle='#2962ff';g.fillText('＋ 新增文字',x,y);g.textAlign='left';g.textBaseline='alphabetic';this.addBox=[x-w/2,y-9,w,18]}
+  }
+  const inAdd=this.mouse&&this.addBox&&inRect(this.mouse,this.addBox)&&over?.handle==null&&this.wrap.matches(':hover');
+  const want=inAdd?'text':cur;if((this.wrap.dataset.cur||'')!==want){if(want)this.wrap.dataset.cur=want;else delete this.wrap.dataset.cur}
   if(tool&&this.mouse&&this.wrap.matches(':hover')){
    let{x,y}=this.mouse;const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
    g.strokeStyle='#787b86';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
@@ -2328,7 +2364,7 @@ function subView(pane,sk,el,chart,series){
   const ts=chart.timeScale(),shown=chart.options().timeScale.visible;
   return{width:()=>{if(shown)return ts.width();let w=0;try{w=chart.priceScale(chart.kbSide||'right').width()}catch{}return el.clientWidth-(w||80)},height:()=>shown?ts.height():0,
    logicalToCoordinate:l=>ts.logicalToCoordinate(l),coordinateToLogical:x=>ts.coordinateToLogical(x),options:()=>ts.options(),getVisibleLogicalRange:()=>ts.getVisibleLogicalRange()}}};
- const v=Object.create(pane),own={sk,wrap:el,cv,chart:proxy,zones:new pane.zones.constructor(),draft:null,measure:null,mouse:null,step_:0,last:null,down:null,hold:null,picking:false,aiSel:null,aiCard:null,hoverS:null,drawError:null};
+ const v=Object.create(pane),own={sk,wrap:el,cv,chart:proxy,zones:new pane.zones.constructor(),draft:null,measure:null,mouse:null,step_:0,last:null,down:null,hold:null,picking:false,aiSel:null,aiCard:null,hoverS:null,drawError:null,drag:null,addBox:null};
  for(const k in own)Object.defineProperty(v,k,{value:own[k],writable:true,configurable:true});
  Object.defineProperties(v,{candle:{get:series},
   prec:{get(){const s=series(),a=s?.coordinateToPrice(0),b=s?.coordinateToPrice(el.clientHeight),r=Math.abs(a-b);return r<.01?6:r<1?4:2}}});
