@@ -129,6 +129,7 @@ header #setBtn{position:sticky;right:0;z-index:2;background:#0e1116}header #setB
 .fibdlg input[type=color]{width:38px;height:32px;padding:2px;background:#1a1f29;border:1px solid #2d3340;border-radius:6px;flex:none}
 .fibgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:12px 0 6px}.fibgrid>div{display:flex;align-items:center;gap:8px;min-width:0}.fibgrid input[type=number]{flex:1;width:0;min-width:0}.fibgrid .off input[type=number],.fibgrid .off input[type=color]{opacity:.45}
 .fibdlg .foot{margin-top:10px}.fibdlg .foot select{background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;padding:6px}
+#dlg>h4:first-child,#dlg>.dh{cursor:move;touch-action:none;user-select:none}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入自選清單" aria-label="加入自選清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）">下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）">賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
@@ -1346,10 +1347,10 @@ function openMenu(x,y,pane,s,at){
   ['設定…',()=>openProps(pane,s)]],x,y);
 }
 let fibsets=store.get('fibsets',{});
-const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis'];
+const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
-const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,s[k]]))));
+const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,k==='text'&&!s[k]?undefined:s[k]]))));
 const setsOf=t=>Object.keys(fibsets[t]||{});
 const saveSets=()=>store.set('fibsets',fibsets);
 function saveFibSet(s,name){
@@ -1357,7 +1358,7 @@ function saveFibSet(s,name){
  if(setsOf(s.type).includes(n)&&!confirm(`覆蓋「${n}」？`))return false;
  (fibsets[s.type]??={})[n]=pickSet(s);saveSets();return true;
 }
-function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
+function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(k==='text'&&p[k]===undefined)continue;if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
 function openTree(pane){
  const d=$('#dlg');d.oncancel=null;d.textContent='';const sym=pane.sym,l=drawings[sym]||[];
  d.append(el('h4',{textContent:sym+' 物件樹'}));
@@ -1498,12 +1499,29 @@ function openFibProps(pane,s,keep){
   if(v.startsWith('d:')&&confirm(`刪除範本「${v.slice(2)}」？`)){delete fibsets[s.type][v.slice(2)];saveSets()}
   if(v==='55688')s.levels=[[-.25,'#f23645'],[0,'#787b86'],[.55688,'#ff9800'],[1,'#787b86']].map(([v,c])=>({v,c,on:true}));
   if(v==='save'){templates[s.type]=pickSet(s);store.set('tpl',templates);alert('已儲存，之後新畫的會套用')}
-  if(v==='load'||v==='reset'){const t=v==='load'?templates[s.type]||{}:{};for(const k of setKeys(s.type))delete s[k];Object.assign(s,{color:DEFS[s.type].color||'#2962ff',width:1.5,dash:0,alpha:.15,size:13,levels:defLevels(s.type)},JSON.parse(JSON.stringify(t)))}
+  if(v==='load'||v==='reset'){const t=v==='load'?templates[s.type]||{}:{};for(const k of setKeys(s.type))if(k!=='text')delete s[k];Object.assign(s,{color:DEFS[s.type].color||'#2962ff',width:1.5,dash:0,alpha:.15,size:13,levels:defLevels(s.type)},JSON.parse(JSON.stringify(t)))}
   tpl.replaceChildren(...tplOpts().map(([v,t])=>el('option',{value:v,textContent:t})));tpl.value='';draw()});
  d.oncancel=ev=>{ev.preventDefault();cancel()};
  d.append(el('div',{className:'dh'},el('b',{textContent:DEFS[s.type].name}),el('button',{type:'button',textContent:'✕',onclick:cancel})),tabs,body,
   el('div',{className:'foot'},tpl,el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'確認',className:'on',onclick:ok})));
  draw();d.showModal();d.scrollTop=0;body.scrollTop=0;
+}
+
+// ───────── 設定視窗可拖動（抓標題列） ─────────
+{const d=$('#dlg');let x=0,y=0;
+ const move=(nx,ny)=>{x=nx;y=ny;d.style.translate=x||y?`${x}px ${y}px`:''};
+ d.addEventListener('pointerdown',e=>{
+  const r=d.getBoundingClientRect(),inside=e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
+  if(e.button||!inside||e.clientY-r.top>56||e.target.closest('button,input,select,textarea,label,a,summary'))return;
+  e.preventDefault();
+  // 原本置中的位置；拖曳時至少留一截在畫面內，才抓得回來
+  const left=r.left-x,top=r.top-y,sx=e.clientX-x,sy=e.clientY-y;
+  const go=ev=>move(Math.max(80-r.width-left,Math.min(innerWidth-80-left,ev.clientX-sx)),Math.max(-top,Math.min(innerHeight-44-top,ev.clientY-sy)));
+  const up=()=>{removeEventListener('pointermove',go);removeEventListener('pointerup',up);removeEventListener('pointercancel',up)};
+  addEventListener('pointermove',go);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+ });
+ d.addEventListener('close',()=>{if(!d.open)move(0,0)});
+ addEventListener('resize',()=>move(0,0));
 }
 
 // 左側工具列：分類彈出，★ 加入浮動常用列
