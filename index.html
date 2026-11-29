@@ -199,7 +199,7 @@ const GROUPS=[
   ['基於成交量',[['avwap','錨定VWAP',1,{color:'#ff9800'}],['frvp','固定範圍成交量分佈圖',2],['avp','錨定成交量分佈圖',1]]],
   ['測量',[['pricerange','價格範圍',2],['daterange','日期範圍',2],['dprange','日期和價格範圍',2],['measure','量尺（暫時）',2]]]]],
  ['筆刷/形狀','▭',[['筆刷',[['brush','筆刷',0],['highlighter','螢光筆',0,{color:'#ffeb3b'}]]],['箭頭',[['arrowmark','箭頭標記',2],['arrow','箭頭',2],['arrowup','上箭頭',1,{color:'#26a69a'}],['arrowdown','下箭頭',1,{color:'#ef5350'}]]],
-  ['形狀',[['rect','矩形',2,{color:'#7e57c2'}],['rotrect','旋轉矩形',3],['path','路徑',-1],['circle','圓',2],['ellipse','橢圓',2],['polyline','折線',-1],['triangle','三角形',3],['arc','弧形',3],['curve','曲線',3]]]]],
+  ['形狀',[['rect','矩形',2,{color:'#b2b5be',init:{width:4,fillColor:'#089981',alpha:.25,mid:true}}],['rotrect','旋轉矩形',3],['path','路徑',-1],['circle','圓',2],['ellipse','橢圓',2],['polyline','折線',-1],['triangle','三角形',3],['arc','弧形',3],['curve','曲線',3]]]]],
  ['文字和筆記','T',[['文字和筆記',[['text','文字',1,{text:'文字'}],['note','筆記',1,{text:'筆記'}],['pricenote','價格筆記',2,{text:''}],['pin','固定',1,{text:'固定'}],['table','表格',1,{text:'欄1|欄2\n值1|值2'}],['callout','標註',2,{text:'標註',color:'#0097a7'}],['comment','評論',1,{text:'評論'}],['pricelabel','價格標籤',1],['signpost','指示牌',1,{text:'指示牌'}],['flag','旗標',1,{color:'#ef5350'}]]]]]];
 const DEFS={airange:{id:'airange',name:'AI 範圍',n:2}};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
 const FIBC=['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86','#2962ff','#f23645','#9c27b0','#e91e63'];
@@ -389,7 +389,8 @@ function render(g,pane,s,z,pw,ph){
  case'arrow':line(a,b);head(a,b);break;
  case'arrowmark':{const d=sub(b,a),l=len(d)||1,u=mul(d,1/l),n=P_(-u.y,u.x),hl=Math.min(l*.5,28),w=Math.max(6,hl*.5),base=sub(b,mul(u,hl)),at=(p,k)=>add(p,mul(n,k));path([a,at(base,w*.4),at(base,w),b,at(base,-w),at(base,-w*.4)],true,hex(col,.8));z.seg.push([a,b]);break}
  case'arrowup':case'arrowdown':{const k=t==='arrowup'?1:-1,p=(x,y)=>P_(a.x+x,a.y+y*k);path([p(0,0),p(10,12),p(4,12),p(4,26),p(-4,26),p(-4,12),p(-10,12)],true,col);box(a.x-10,Math.min(a.y,a.y+26*k),20,26);break}
- case'rect':{let x=a.x,w=b.x-a.x;if(s.extR)w=pw-x;box(x,a.y,w,b.y-a.y,hex(col,fa),col);break}
+ case'rect':{let x=Math.min(a.x,b.x),r=Math.max(a.x,b.x);if(s.extL)x=0;if(s.extR)r=pw;box(x,a.y,r-x,b.y-a.y,hex(s.fillColor||col,fa),col);
+  if(s.mid){const y=(a.y+b.y)/2;g.save();g.lineWidth=1;g.setLineDash([5,4]);g.strokeStyle=col;g.beginPath();g.moveTo(x,y);g.lineTo(r,y);g.stroke();g.restore()}break}
  case'rotrect':{if(s.pts.length<3){line(a,b);break}const d=sub(b,a),l=len(d)||1,n=P_(-d.y/l,d.x/l),k=(c.x-a.x)*n.x+(c.y-a.y)*n.y,o=mul(n,k);path([a,b,add(b,o),add(a,o)],true,hex(col,fa));break}
  case'circle':{const r=len(sub(b,a));ell(a.x,a.y,r,r,0,Math.PI*2,col,hex(col,fa));break}
  case'ellipse':ell((a.x+b.x)/2,(a.y+b.y)/2,Math.abs(b.x-a.x)/2,Math.abs(b.y-a.y)/2,0,Math.PI*2,col,hex(col,fa));break;
@@ -671,7 +672,8 @@ function pineRun(ast,data,info){
   throw Error(`第 ${n.no} 行：不支援函式「array.${method}」`);
  }
  function inSession(n){
-  const[,sess,tz]=n.args.map(ev);if(sess===undefined)return bi.time(i);
+  let[,sess,tz]=n.args.map(ev);if(sess===undefined)return bi.time(i);
+  tz=info.params?.tz||tz;   // 參數設定裡指定的時區，蓋過代碼寫死的時區
   const m=/^(\d{2})(\d{2})-(\d{2})(\d{2})/.exec(sess);if(!m)return NaN;
   let off=0;const utc=data[i].time-28800;
   if(tz==='Asia/Taipei'||tz==='Asia/Hong_Kong'||tz==='Asia/Shanghai'||tz==='Asia/Singapore')off=28800;
@@ -991,7 +993,9 @@ class Pane{
  pointAt(pt,snap=magnet&&!(tool&&DEFS[tool].n===0)){
   let price=this.candle.coordinateToPrice(pt.y);const l=this.chart.timeScale().coordinateToLogical(pt.x);if(price==null||l==null)return null;
   const t=this.toTime(l);
-  if(snap){const d=this.view(),x=d[Math.round(l)];if(x)price=[x.open,x.high,x.low,x.close].reduce((a,b)=>Math.abs(b-price)<Math.abs(a-price)?b:a)}
+  if(snap){const d=this.view(),x=d[Math.round(l)];if(x){const v=[x.open,x.high,x.low,x.close].reduce((a,b)=>Math.abs(b-price)<Math.abs(a-price)?b:a),y=this.candle.priceToCoordinate(v);
+   // 弱磁鐵只在游標靠近開高低收時才吸附
+   if(magnet!=='weak'||Math.abs(y-pt.y)<=20)price=v}}
   return{t,p:price};
  }
  lineAt(s,t){const[a,b]=s.pts,la=this.toLogical(a.t),lb=this.toLogical(b.t);return la===lb?a.p:a.p+(b.p-a.p)*(this.toLogical(t)-la)/(lb-la)}
@@ -1003,6 +1007,8 @@ class Pane{
  slice(t1,t2){const a=this.bar(Math.min(t1,t2)),b=this.bar(Math.max(t1,t2));return this.view().slice(a,b+1)}
  anchors(s){const d=DEFS[s.type];if(d.n===0)return[];
   if(s.type==='long'||s.type==='short'){const x=this.X(s.pts[0].t),y=this.Y(s.pts[0].p);return[{x,y,i:0,round:true},{x,y:this.Y(s.pts[1].p),i:1},{x,y:this.Y(s.pts[2].p),i:2},{x:this.X(s.pts[1].t),y,i:3}]}
+  if(s.type==='rect'&&s.pts.length>1){const x0=this.X(s.pts[0].t),x1=this.X(s.pts[1].t),y0=this.Y(s.pts[0].p),y1=this.Y(s.pts[1].p),mx=(x0+x1)/2,my=(y0+y1)/2;
+   return[[x0,y0],[x1,y1],[x0,y1],[x1,y0],[mx,y0,1],[mx,y1,1],[x0,my,1],[x1,my,1]].map(([x,y,sq],i)=>({x,y,i,sq}))}
   return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;return{x,y,i}})}
  hit(m){
   if(hidden)return null;const l=this.list();
@@ -1016,7 +1022,7 @@ class Pane{
  }
  make(type,a){
   const d=DEFS[type];
-  const s={id:uid(),type,color:d.color||'#2962ff',width:type==='highlighter'?14:1.5,dash:0,alpha:.15,size:13,text:d.text||'',...JSON.parse(JSON.stringify(templates[type]||{}))};
+  const s={id:uid(),type,color:d.color||'#2962ff',width:type==='highlighter'?14:1.5,dash:0,alpha:.15,size:13,text:d.text||'',...JSON.parse(JSON.stringify(templates[type]||d.init||{}))};
   if(type==='long'||type==='short'){const k=type==='long'?1:-1,t=this.toTime(this.toLogical(a.t)+20),h=this.wrap.clientHeight,u=Math.abs(this.candle.coordinateToPrice(h*.4)-this.candle.coordinateToPrice(h*.5));s.pts=[a,{t,p:a.p+k*u*2},{t,p:a.p-k*u}]}
   else s.pts=Array.from({length:Math.max(1,d.n)},()=>({...a}));
   if(type.startsWith('fib')&&!s.levels)s.levels=defLevels(type);
@@ -1040,6 +1046,8 @@ class Pane{
  }
  scrollLock(on){this.chart.applyOptions(on?{handleScroll:false,handleScale:false}:this.sk?SUB_OPTS:{handleScroll:true,handleScale:true})}
  bindPointer(){
+  // 沒在畫圖時也要記游標位置，滑到圖形上才能顯示數據
+  this.wrap.addEventListener('pointermove',e=>this.mouse=this.pos(e));
   const w=this.wrap,cv=this.cv;
   cv.addEventListener('pointerdown',e=>{
    if(e.button)return;const m=this.pos(e);
@@ -1090,6 +1098,8 @@ class Pane{
       if(handle===1)tp.p=inner(a.p,e.p);else if(handle===2)sl.p=k*(a.p-e.p)<0?a.p:e.p;
       else if(handle===3)tp.t=sl.t=this.toTime(Math.max(this.toLogical(e.t)+1,this.toLogical(a.t)));
       else s.pts[0]={t:this.toTime(Math.min(this.toLogical(tp.t)-1,this.toLogical(a.t))),p:k*(tp.p-a.p)<0?tp.p:k*(a.p-sl.p)<0?sl.p:a.p}}
+     // 矩形：控制點各自只改它碰到的邊；0、1 是原本的兩個角
+     else if(s.type==='rect'&&handle>1){const[p0,p1]=s.pts,[tk,pk]=[[0,1],[1,0],[null,0],[null,1],[0,null],[1,null]][handle-2];if(tk!=null)[p0,p1][tk].t=a.t;if(pk!=null)[p0,p1][pk].p=a.p}
      else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
@@ -1111,7 +1121,8 @@ class Pane{
   if(!hidden)this.list().filter(s=>this.visible(s)).forEach(one);
   if(this.draft)one(this.draft);
   if(this.measure)one(this.measure);
-  if(sel?.pane===this&&!hidden&&this.visible(sel.s))for(const q of this.anchors(sel.s)){g.beginPath();if(sel.s.type==='long'||sel.s.type==='short'){if(q.round)g.arc(q.x,q.y,6.5,0,7);else g.roundRect?g.roundRect(q.x-6.5,q.y-6.5,13,13,3):g.rect(q.x-6,q.y-6,12,12)}else g.arc(q.x,q.y,4.5,0,7);g.fillStyle=cfg.bg;g.fill();g.strokeStyle='#2962ff';g.lineWidth=1.5;g.stroke()}
+  const marked=[sel?.pane===this?sel.s:null,this.hoverS].filter((x,i,a)=>x&&a.indexOf(x)===i);
+  if(!hidden)for(const m of marked)if(this.visible(m))for(const q of this.anchors(m)){g.beginPath();if(isPos(m)){if(q.round)g.arc(q.x,q.y,6.5,0,7);else g.roundRect?g.roundRect(q.x-6.5,q.y-6.5,13,13,3):g.rect(q.x-6,q.y-6,12,12)}else if(q.sq)g.rect(q.x-4,q.y-4,8,8);else g.arc(q.x,q.y,4.5,0,7);g.fillStyle=cfg.bg;g.fill();g.strokeStyle='#2962ff';g.lineWidth=1.5;g.stroke()}
   if(tool&&this.mouse&&this.wrap.matches(':hover')){
    let{x,y}=this.mouse;const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
    g.strokeStyle='#787b86';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
@@ -1120,7 +1131,7 @@ class Pane{
   g.restore();
   if(this.aiSel&&this.aiSel.sym!==this.sym){this.aiSel=null;this.aiCard?.remove();this.aiCard=null}
   paintAiRange(this,g,ph);
-  if(!hidden)for(const s of this.list()){if(!isPos(s)||!this.visible(s))continue;const o=posCfg(s);if(!o.priceLabels)continue;
+  if(!hidden)for(const s of this.list()){if(!isPos(s)||!this.visible(s))continue;const o=posCfg(s);if(!o.priceLabels||!(o.always||sel?.s===s||this.hoverS===s))continue;
    const left=this.side==='left'||this.offX()>0,x0=left?0:this.offX()+pw,wd=left?this.offX():w-x0,dec=decimals(posTick(this));
    s.pts.forEach((q,k)=>{const y=this.Y(q.p);if(!(y>0&&y<ph))return;g.fillStyle=[o.lineColor,o.tpColor,o.slColor][k].slice(0,7);g.fillRect(x0,y-9,wd,18);g.fillStyle='#fff';g.font='12px system-ui';g.fillText(q.p.toFixed(dec),x0+6,y+4)})}
  }
@@ -1362,7 +1373,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
+const FIBKEYS=['fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
 const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,k==='text'&&!s[k]?undefined:s[k]]))));
@@ -1403,7 +1414,8 @@ function openProps(pane,s,keep){
    el('div',{},nm,' ',el('button',{textContent:'另存',onclick:()=>{const v=nm.value.trim();if(!v)return nm.focus();if(saveFibSet(s,v)){again();$('#dlg select.fibpick').value=v}}}),' ',
     el('button',{textContent:'設為預設',title:'之後新畫的都用這組',onclick:e=>{templates[s.type]=pickSet(s);store.set('tpl',templates);e.target.textContent='已設為預設'}})));
  }
- row('顏色',input('color',s.color,v=>s.color=v));
+ row(s.type==='rect'?'邊框顏色':'顏色',input('color',s.color,v=>s.color=v));
+ if(s.type==='rect'){row('背景顏色',input('color',(s.fillColor||s.color).slice(0,7),v=>s.fillColor=v));row('中線',check(!!s.mid,v=>s.mid=v))}
  row('粗細',num(s.width,v=>s.width=Math.min(30,Math.max(.5,v))));
  row('線型',el('select',{onchange:e=>s.dash=+e.target.value},...['實線','虛線','點線'].map((t,i)=>el('option',{value:i,textContent:t,selected:i===(s.dash||0)}))));
  row('填色透明度 0~1',num(s.alpha??.15,v=>s.alpha=Math.max(0,Math.min(1,v))));
@@ -1415,7 +1427,7 @@ function openProps(pane,s,keep){
  mark();row('文字位置',grid);
  if(s.type==='long'||s.type==='short'){row('帳戶資金(USDT)',num(s.account||1000,v=>s.account=v));row('風險 %',num(s.riskPct||25,v=>{s.riskPct=v;delete s.risk}));row('風險金額(填了就優先)',num(s.risk||'',v=>s.risk=v))}
  if(s.type==='frvp'||s.type==='avp')row('分層數',num(s.bins||24,v=>s.bins=Math.max(5,Math.min(100,Math.round(v)))));
- if(s.type==='rect')row('向右延伸',check(!!s.extR,v=>s.extR=v));
+ if(s.type==='rect'){row('向左延伸',check(!!s.extL,v=>s.extL=v));row('向右延伸',check(!!s.extR,v=>s.extR=v))}
  if(s.type==='fib'||s.type==='fibext'){
   d.append(el('h4',{textContent:'方向與標籤'}));
   row('反轉方向（0 和 1 對調）',check(!!s.reverse,v=>s.reverse=v));
@@ -1590,8 +1602,11 @@ function place(x,y){const bar=$('#fav');x=Math.max(0,Math.min(innerWidth-bar.off
  nav.append(el('hr'));
  const toggle=(act,title,svg,f)=>{const b=btn(title,ico(svg),()=>f(b));b.dataset.act=act};
  toggle('fav','顯示／隱藏常用列','<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2-5.6-3.2L6.4 20l1.3-6.2L3 9.500l6.3-.7z"/>',()=>{store.set('showFav',!store.get('showFav',true));favBar()});
- toggle('magnet','磁鐵（吸附開高低收）','<path d="M5 4v8a7 7 0 0014 0V4h-4v8a3 3 0 01-6 0V4z"/>',b=>{b.classList.toggle('on',magnet=!magnet);store.set('magnet',magnet)});
- magnet=!!store.get('magnet',false);$('[data-act=magnet]').classList.toggle('on',magnet);
+ toggle('magnet','磁鐵（吸附開高低收）','<path d="M5 4v8a7 7 0 0014 0V4h-4v8a3 3 0 01-6 0V4z"/>',b=>{const r=b.getBoundingClientRect();
+ const pick=v=>()=>{magnet=v;store.set('magnet',v);b.classList.toggle('on',!!v);b.title=v==='weak'?'磁鐵：弱':v?'磁鐵：強':'磁鐵（吸附開高低收）'};
+ showMenu([['弱磁鐵（靠近才吸附）',pick('weak'),magnet==='weak'?'✓':''],['強磁鐵（一律吸附）',pick('strong'),magnet==='strong'?'✓':''],['關閉',pick(false),!magnet?'✓':'']],r.right+4,r.top)});
+ magnet=store.get('magnet',false);if(magnet===true)magnet='weak';
+$('[data-act=magnet]').classList.toggle('on',magnet);
  toggle('lock','鎖定全部畫線','<rect x="5" y="11" width="14" height="9"/><path d="M8 11V7a4 4 0 018 0v4"/>',b=>b.classList.toggle('on',locked=!locked));
  toggle('hide','顯示／隱藏（繪圖、指標）','<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6-10-6-10-6z"/><circle cx="12" cy="12" r="2.5"/>',b=>eyeMenu(b));
  toggle('undo','復原 (Ctrl+Z)','<path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/>',undo);
@@ -1829,6 +1844,10 @@ function openParams(name){
  d.append(el('h4',{textContent:name+'｜參數設定'}));
  if(r){
   if(!r.inputs.size)d.append(el('p',{textContent:'這支代碼沒有 input()。把固定數字改成 input.int(7, "快線長度")，這裡就會出現欄位。'}));
+  if(/\btime\s*\([^)]*,/.test(onchart[name])){
+   const tz=params[name]?.tz||'';
+   row('時段時區（你填的時間以哪裡為準）',el('select',{id:'tzSel',onchange:e=>{const p=mine();if(e.target.value)p.tz=e.target.value;else delete p.tz;apply()}},...[['','依代碼設定'],['UTC+8','台灣 (UTC+8)'],['America/New_York','紐約（含夏令時間）'],['Europe/London','倫敦（含夏令時間）'],['UTC+9','東京 (UTC+9)'],['UTC','UTC']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===tz}))));
+  }
   for(const[key,m]of r.inputs){
    const v=params[name]?.in?.[key]??m.def,set=x=>{mine().in[key]=x;apply()};
    const opts=m.type==='source'?['open','high','low','close','hl2','hlc3','ohlc4']:m.options;
@@ -1993,7 +2012,7 @@ function openSearch(add){
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
 const POS_STATS=[['tpDiff','TP價格偏移'],['tpPct','TP偏移%'],['tpTicks','TP跳動點'],['tpAmt','TP金額'],['slDiff','SL價格偏移'],['slPct','SL偏移%'],['slTicks','SL跳動點'],['slAmt','SL金額'],['pnl','盈虧'],['qty','數量'],['rr','風險/報酬比']];
-const POS_DEF={lot:1,account:1000,riskVal:25,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:true};
+const POS_DEF={lot:1,account:1000,riskVal:25,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
 const POS_VIS=[['m','分鐘',59],['h','小時',24],['d','日',366],['w','週',52],['M','個月',12]];
 const isPos=s=>s.type==='long'||s.type==='short';
 // 舊畫線的欄位（risk、riskPct）沿用
