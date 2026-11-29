@@ -254,7 +254,9 @@ function render(g,pane,s,z,pw,ph){
  const both=(p,q,color)=>line(far(q,p),far(p,q),color);
  const path=(pts,close,fill,color,stroke=true)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));if(close)g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=color||col;g.stroke();pts.forEach((p,i)=>{if(i)z.seg.push([pts[i-1],p])});if(close)z.seg.push([pts.at(-1),pts[0]])}};
  const box=(x,y,w,h,fill,stroke)=>{if(fill){g.fillStyle=fill;g.fillRect(x,y,w,h)}if(stroke){g.strokeStyle=stroke;g.strokeRect(x,y,w,h)}z.box.push([x,y,w,h])};
- const text=(str,x,y,color,align='left')=>{g.textAlign=align;g.fillStyle=color||col;String(str).split('\n').forEach((l,i)=>{g.fillText(l,x,y+i*(size+3));const w=g.measureText(l).width;z.box.push([align==='left'?x:align==='center'?x-w/2:x-w,y+i*(size+3)-size,w,size+3])});g.textAlign='left'};
+ // 使用者自己打的字可另外指定顏色（價格、比例等自動標籤不受影響）
+ const mine=str=>{const v=String(str);if(['table','text','comment','signpost'].includes(t)||t==='note'&&v!=='✎')return true;return!!s.text&&(v===s.text||v.endsWith('\n'+s.text))};
+ const text=(str,x,y,color,align='left')=>{g.textAlign=align;g.fillStyle=s.textColor&&mine(str)?s.textColor:color||col;String(str).split('\n').forEach((l,i)=>{g.fillText(l,x,y+i*(size+3));const w=g.measureText(l).width;z.box.push([align==='left'?x:align==='center'?x-w/2:x-w,y+i*(size+3)-size,w,size+3])});g.textAlign='left'};
  const bubble=(str,x,y,bg,fg='#fff')=>{const ls=String(str).split('\n'),w=Math.max(...ls.map(l=>g.measureText(l).width))+14,h=ls.length*(size+3)+8;box(x,y,w,h,bg);text(str,x+7,y+size+3,fg);return{w,h}};
  const ell=(cx,cy,rx,ry,a0=0,a1=Math.PI*2,color,fill)=>{const n=72,pts=[];for(let i=0;i<=n;i++){const k=a0+(a1-a0)*i/n;pts.push(P_(cx+rx*Math.cos(k),cy+ry*Math.sin(k)))}path(pts,false,fill,color)};
  const head=(p,q,color)=>{const k=Math.atan2(q.y-p.y,q.x-p.x),r=11;path([q,P_(q.x-r*Math.cos(k-.45),q.y-r*Math.sin(k-.45)),P_(q.x-r*Math.cos(k+.45),q.y-r*Math.sin(k+.45))],true,color||col,color)};
@@ -432,7 +434,7 @@ function render(g,pane,s,z,pw,ph){
   const rgb=[1,3,5].map(i=>Math.round(parseInt(col.slice(i,i+2),16)*.75+64));
   g.save();g.setLineDash([]);g.lineJoin='round';g.strokeStyle=col;g.lineWidth=Math.max(2,s.width*2);tail();g.stroke();body();g.stroke();
   g.fillStyle=/^#[0-9a-f]{6}/i.test(col)?`rgb(${rgb})`:col;tail();g.fill();body();g.fill();
-  g.font='bold '+size+'px system-ui';g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+  g.font='bold '+size+'px system-ui';g.fillStyle=s.textColor||'#fff';g.textAlign='center';g.textBaseline='middle';
   str.split('\n').forEach((l,i,all)=>g.fillText(l,m.x,m.y+(i-(all.length-1)/2)*(size+3)+.5));g.restore();
   z.box.push([o.x,o.y,w,h]);z.seg.push([a,m]);break}
  case'comment':{if(POS){line(a,note(s.text||'評論',a,col));break}const r=bubble(s.text||'評論',a.x+8,a.y-size-22,hex(col,.95));path([a,P_(a.x+10,a.y-size-22+r.h),P_(a.x+22,a.y-size-22+r.h)],true,col,col,false);break}
@@ -1409,7 +1411,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
 const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,k==='text'&&!s[k]?undefined:s[k]]))));
@@ -1457,6 +1459,8 @@ function openProps(pane,s,keep){
  row('填色透明度 0~1',num(s.alpha??.15,v=>s.alpha=Math.max(0,Math.min(1,v))));
  row('文字大小',num(s.size||13,v=>s.size=Math.max(8,Math.min(40,v))));
  row('文字',el('textarea',{value:s.text,rows:2,oninput:e=>s.text=e.target.value}));
+ const tcol=el('input',{type:'color',value:(s.textColor||s.color).slice(0,7),title:'文字顏色',oninput:e=>s.textColor=e.target.value});
+ row('文字顏色',el('span',{},tcol,' ',el('button',{type:'button',textContent:'預設',title:'不另外指定',onclick:()=>{delete s.textColor;tcol.value=s.color.slice(0,7)}})));
  const grid=el('div',{className:'tpos'});
  const mark=()=>[...grid.children].forEach(x=>x.classList.toggle('on',(x.dataset.v||'')===(s.tpos||'')));
  for(const[v,n]of[...TPOS,['','原本位置']]){const bt=el('button',{type:'button',textContent:n,onclick:()=>{if(v)s.tpos=v;else delete s.tpos;mark()}});bt.dataset.v=v;grid.append(bt)}
@@ -1531,6 +1535,7 @@ function openFibProps(pane,s,keep){
    let tv=s.tpos?.[0]||'t',th=s.tpos?.[1]||'l';
    row(check(s.showT!==false,'文字',v=>s.showT=v),sel_(th,H,v=>{th=v;s.tpos=tv+th},'水平位置'),sel_(tv,V,v=>{tv=v;s.tpos=tv+th},'垂直位置'));
    row('',el('input',{type:'text',value:s.text,placeholder:'要顯示的文字',className:'wide',oninput:e=>s.text=e.target.value}));
+   row('文字顏色',el('input',{type:'color',id:'fibTextColor',value:(s.textColor||s.color).slice(0,7),oninput:e=>s.textColor=e.target.value}));
    row('字型大小',sel_(s.size||13,[...new Set([8,10,11,12,13,14,16,20,24,28,s.size||13])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
   }
   if(tab==='xy'){
