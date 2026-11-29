@@ -113,9 +113,14 @@ dialog.wide{width:min(720px,96vw)}.tview{max-height:60vh;overflow:auto}.tview ta
 button.link{background:none;border:0;color:#2962ff;cursor:pointer;padding:0}
 #panel .wr .go.al{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px}#panel .go.al small{color:#787b86}#panel .wr.off .go.al{opacity:.55}
 #panel .wr .go.al>*{width:auto;margin:0;text-align:left;white-space:normal}#panel .wr .go.al{flex:1;min-width:0}
+.aitext{width:100%;height:min(46vh,380px);box-sizing:border-box;resize:vertical;background:#0e1116;color:#d1d4dc;border:1px solid #2d3340;border-radius:6px;padding:8px;font:12px/1.5 ui-monospace,monospace}
+.ainote{font-size:12px;color:#9598a1;margin:6px 0}.aifoot{display:flex;flex-wrap:wrap;gap:6px}.aifoot .pri{background:#2962ff;border-color:#2962ff;color:#fff}
+@media(max-width:1560px){#alBtn,#aiBtn,#rpBtn{font-size:0}#aiBtn{color:#c792ea}}
+@media(max-width:1450px){header button{padding-left:4px;padding-right:4px}#topTf button{padding-left:3px;padding-right:3px}header>.sp{display:none}header #topSym{width:auto;min-width:0}}
+header #setBtn{position:sticky;right:0;z-index:2;background:#0e1116}header #setBtn:hover{background:#252b38}
 </style></head><body>
 <header>
-<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入自選清單" aria-label="加入自選清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）">下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）">賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
+<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入自選清單" aria-label="加入自選清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）">下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）">賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
 </header>
 <div id="strip"><span id="chips"></span><span id="toolname"></span></div>
 <div id="indPop" class="pop"><h5>內建指標（點一下開關）</h5><div class="indg"><button data-ind="m7"></button><button data-ind="m21"></button><button data-ind="m60"></button><button data-ind="m200"></button><button data-ind="ema">EMA</button><button data-ind="bb">布林</button><button data-ind="vol">成交量</button><button data-ind="rsi">RSI</button><button data-ind="macd">MACD</button></div><h5>自訂指標</h5><button id="edBtn">{ } 指標代碼</button></div><div id="ctPop" class="pop"></div>
@@ -1266,6 +1271,7 @@ function chartMenu(x,y,pane,at){
   ['↺ 重設圖表視圖',()=>resetView(pane),'Alt+R'],null,
   [`複製價格 ${price}`,a&&(()=>copyText(price))],['貼上',clip&&(()=>paste(pane,clip,at)),'Ctrl+V'],null,
   [`⏰ 在 ${price} 新增 ${sym} 快訊`,a&&(()=>addAlert(pane,at)),'Alt+A'],
+  ['✦ AI 分析',null,'',Object.entries(AI_Q).map(([k,[name]])=>[name,()=>openAI(pane,k)])],
   [`到 OKX 下單（複製價格 ${price}）↗`,a&&(()=>goTrade(sym,price))],
   [`在 ${price} 畫水平線`,a&&place('hline')],
   null,
@@ -2064,6 +2070,70 @@ function alertList(box){
    el('button',{className:'rm',textContent:'✕',title:'刪除',onclick:()=>{alerts_=alerts_.filter(x=>x!==a);saveAlerts();openPanel('alert')}})));
  }
 }
+// ───────── AI 分析：整理盤面成提問，複製給聊天 AI ─────────
+const AI_Q={
+ tech:['分析此區域的技術面','請分析這個區間的技術面：趨勢方向、關鍵支撐與壓力（附價位）、均線／RSI／MACD／布林／成交量各透露什麼、訊號之間有沒有矛盾，以及什麼價位被突破或跌破代表原先的判斷失效。'],
+ move:['解釋此價格波動','請解釋這個區間的價格波動：分成哪幾段、每段的起訖時間與價位、哪幾根 K 棒是轉折或放量的關鍵，以及從量價關係看可能的原因。'],
+ events:['找出此波走勢背後的事件','請上網搜尋這段時間（台灣時間）前後可能影響此商品的新聞、經濟數據與市場事件，逐項列出發生時間與來源連結，並對照 K 棒說明時間是否吻合。時間對不上的不要硬湊；查不到就直接說查不到。如果你沒有搜尋功能，請先告訴我，不要憑印象列事件。']
+};
+function aiRange(p){
+ const d=p.view();
+ // 有選取矩形／範圍類畫線時，以它框住的時間為準
+ if(sel?.pane===p&&['rect','rotrect','daterange','dprange','pricerange'].includes(sel.s.type)){
+  const ts=sel.s.pts.map(q=>q.t),a=p.bar(Math.min(...ts)),b=p.bar(Math.max(...ts));if(b>a)return{a,b,how:'框選範圍'}}
+ const r=p.chart.timeScale().getVisibleLogicalRange(),clamp=i=>Math.max(0,Math.min(d.length-1,i));
+ return r?{a:clamp(Math.ceil(r.from)),b:clamp(Math.floor(r.to)),how:'目前畫面'}:{a:Math.max(0,d.length-100),b:d.length-1,how:'最近 100 根'};
+}
+function aiPrompt(p,kind,range=aiRange(p)){
+ const d=p.view(),{a,b}=range,seg=d.slice(a,b+1),upto=d.slice(0,b+1),close=upto.map(x=>x.close),pr=p.prec??2;
+ const f=v=>v==null||!isFinite(v)?'—':v.toFixed(pr),num=v=>String(+v.toFixed(2)),when=t=>fmt(t).replace('T',' ');
+ const hi=seg.reduce((m,x)=>x.high>m.high?x:m),lo=seg.reduce((m,x)=>x.low<m.low?x:m),first=seg[0],last=seg.at(-1);
+ // 根數太多就把相鄰 K 棒合併，避免提問過長
+ const size=Math.max(1,Math.ceil(seg.length/150)),rows=[];
+ for(let i=0;i<seg.length;i+=size){const g=seg.slice(i,i+size);rows.push([when(g[0].time),f(g[0].open),f(Math.max(...g.map(x=>x.high))),f(Math.min(...g.map(x=>x.low))),f(g.at(-1).close),num(g.reduce((s,x)=>s+x.vol,0))].join(','))}
+ const at=v=>v.length?v.at(-1):null,ind_=[];
+ ind_.push('均線：'+Object.values(MA).map(([n])=>`MA${n} ${f(at(sma(upto,n))?.value)}`).join('、'));
+ ind_.push(`EMA${cfg.e1} ${f(at(ema(close,cfg.e1)))}、EMA${cfg.e2} ${f(at(ema(close,cfg.e2)))}`);
+ const r=at(rsi(upto,cfg.rn));ind_.push(`RSI(${cfg.rn})：${r==null?'—':r.toFixed(1)}（超買 ${cfg.rh}／超賣 ${cfg.rl}）`);
+ const ef=ema(close,cfg.mf),es=ema(close,cfg.ms),m=ef.map((v,i)=>v==null||es[i]==null?null:v-es[i]),sg=ema(m,cfg.mg),mv=at(m),sv=at(sg),q=v=>v==null?'—':v.toFixed(pr+1);
+ ind_.push(`MACD(${cfg.mf},${cfg.ms},${cfg.mg})：DIF ${q(mv)}、訊號線 ${q(sv)}、柱 ${q(mv==null||sv==null?null:mv-sv)}`);
+ const bb=boll(upto,cfg.bn,cfg.bk);ind_.push(`布林(${cfg.bn},${cfg.bk})：中軌 ${f(at(bb[0])?.value)}、上軌 ${f(at(bb[1])?.value)}、下軌 ${f(at(bb[2])?.value)}`);
+ const vm=upto.slice(-cfg.vn).reduce((s,x)=>s+x.vol,0)/Math.min(cfg.vn,upto.length);ind_.push(`成交量：末根 ${num(last.vol)}，${cfg.vn} 期均量 ${num(vm)}`);
+ const levels=(drawings[p.sym]||[]).filter(s=>!s.hide&&(s.type==='hline'||s.type==='hray')).map(s=>f(s.pts[0].p));
+ const forming=b===d.length-1&&!p.replay;
+ return `你是技術分析助手。${AI_Q[kind][1]}
+
+【回答要求】用繁體中文，簡潔、分點。數據看得出來的事實和你的推測要分開寫；資料裡沒有的不要編造。
+
+【商品】${p.sym}（OKX）　週期：${tfName(p.tf)}
+【區間】${when(first.time)} ～ ${when(last.time)}（台灣時間 UTC+8，K 棒開盤時間），共 ${seg.length} 根
+【摘要】起始開盤 ${f(first.open)} → 最後價 ${f(last.close)}（${((last.close/first.open-1)*100).toFixed(2)}%）；最高 ${f(hi.high)}（${when(hi.time)}）；最低 ${f(lo.low)}（${when(lo.time)}）${forming?'\n注意：最後一根 K 棒尚未收盤。':''}
+
+【區間末端的指標值】
+${ind_.join('\n')}${levels.length?`\n我在圖上畫的水平線：${levels.join('、')}`:''}
+
+【K 線資料】${size>1?`每列合併 ${size} 根（最後一列可能不足）`:'每列 1 根'}
+時間,開,高,低,收,成交量
+${rows.join('\n')}`;
+}
+function openAI(p,kind='tech'){
+ if(!p.view().length)return;
+ const range=aiRange(p),d=$('#dlg');d.oncancel=null;d.textContent='';d.classList.add('wide');d.addEventListener('close',()=>d.classList.remove('wide'),{once:true});
+ const area=el('textarea',{className:'aitext',spellcheck:false}),note=el('p',{className:'ainote'}),tabs=el('div',{className:'tabs'});
+ const draw=k=>{kind=k;area.value=aiPrompt(p,k,range);note.textContent=`${range.how}・${range.b-range.a+1} 根。複製後到 AI 對話框貼上（Ctrl+V）送出。AI 的解讀可能有錯，不能直接當進出場依據。`;[...tabs.children].forEach(t=>t.classList.toggle('on',t.dataset.k===k))};
+ for(const k in AI_Q){const t=el('button',{type:'button',textContent:AI_Q[k][0],onclick:()=>draw(k)});t.dataset.k=k;tabs.append(t)}
+ const copy=async btn=>{const label=btn.textContent;let ok=true;
+  try{await navigator.clipboard.writeText(area.value)}catch{area.select();ok=document.execCommand('copy')}
+  btn.textContent=ok?'✓ 已複製':'請按 Ctrl+C';setTimeout(()=>btn.textContent=label,1800)};
+ const button=(text,fn,cls='')=>{const b=el('button',{type:'button',textContent:text,className:cls});b.onclick=()=>fn(b);return b};
+ const go=url=>b=>{copy(b);window.open(url,'_blank','noopener')};
+ d.append(el('h4',{textContent:`✦ AI 分析　${p.sym}・${tfName(p.tf)}`}),tabs,area,note,
+  el('div',{className:'foot aifoot'},button('複製並開 Claude',go('https://claude.ai/new'),'pri'),button('複製並開 ChatGPT',go('https://chatgpt.com/')),button('只複製',copy),button('下載圖表截圖',()=>$('#shotBtn').click()),button('關閉',()=>d.close())));
+ draw(kind);if(!d.open)d.showModal();
+}
+function aiMenu(x,y,p){showMenu(Object.entries(AI_Q).map(([k,[name]])=>['✦ '+name,()=>openAI(p,k)]),x,y)}
+$('#aiBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();aiMenu(r.left,r.bottom+4,pane_())};
+
 // 右側欄：自選清單／快訊
 let watch=store.get('watch',['BTC-USDT-SWAP','ETH-USDT-SWAP','SOL-USDT-SWAP','XRP-USDT-SWAP','DOGE-USDT-SWAP','BNB-USDT-SWAP']),panel=store.get('panel',''),quotes={},fired=[],unread=0;
 function addWatch(v){if(!watch.includes(v))watch.push(v);store.set('watch',watch);openPanel('watch');pollWatch()}
