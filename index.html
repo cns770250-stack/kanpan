@@ -25,6 +25,8 @@ main.one .pane:nth-child(2){display:none}
 #tools svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 #tools hr{border:0;border-top:1px solid #2d3340;margin:3px 0}
 .wrap.draw>canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
+.sub>canvas{position:absolute;inset:0;pointer-events:none;z-index:3}
+.sub.draw>canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
 .sub{height:110px;position:relative;border-top:1px solid #252a34}.sub>div{position:absolute;inset:0}.sub span{position:absolute;left:8px;top:2px;z-index:4;font-size:11px;color:#787b86}
 .props,.rp{display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-bottom:1px solid #252a34;font-size:12px}
 .props.show,.rp.show{display:flex}.props input[type=number]{width:105px}.props input[type=color]{width:34px;padding:1px;height:28px}
@@ -35,6 +37,11 @@ dialog h4{margin:12px 0 4px}
 #tools.float button{width:34px}#tools.float hr{border:0;border-left:1px solid #2d3340}
 #tools .grip{cursor:move;touch-action:none;display:none}#tools.float .grip{display:grid}
 .wrap .props{display:none}.pane{position:relative}
+.wrap.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);z-index:15;background:#0e1116}
+.sub.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);height:auto;z-index:15}
+.pane>.props{z-index:16}
+.maxbtn{position:absolute;right:116px;top:4px;z-index:5;padding:0;width:24px;height:22px;line-height:1;font-size:13px;background:#161a23cc;border:1px solid #2d3340;opacity:.6}
+.maxbtn:hover,.max>.maxbtn{opacity:1}
 .props{position:absolute;z-index:8;right:8px;bottom:34px;background:#161a23;border:1px solid #2d3340;border-radius:8px;max-width:calc(100% - 16px)}
 .props input[type=color]{width:34px}
 #toolname{color:#64b5f6;font-size:12px}
@@ -164,6 +171,9 @@ const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'}
 const DEF={...DARK,showGrid:true,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,...store.get('cfg',{})};
 const save=()=>store.set('draw',drawings);
+const keysOf=sym=>Object.keys(drawings).filter(k=>k===sym||k.startsWith(sym+'#'));
+const allOf=sym=>keysOf(sym).flatMap(k=>drawings[k]);
+const dropAll=sym=>keysOf(sym).forEach(k=>{snapshot(k);delete drawings[k]});
 const snapshot=sym=>{history_.push([sym,JSON.stringify(drawings[sym]||[])]);redo_.length=0;if(history_.length>100)history_.shift()};
 const ema=(v,n)=>{const o=[],k=2/(n+1);let e=null,s=0,c=0;for(const x of v){if(x==null){o.push(null);continue}if(e==null){s+=x;if(++c===n)e=s/n}else e=x*k+e*(1-k);o.push(e)}return o};
 const rsi=(d,n)=>{const o=[null];let g=0,l=0;for(let i=1;i<d.length;i++){const c=d[i].close-d[i-1].close,u=Math.max(c,0),w=Math.max(-c,0);if(i<=n){g+=u/n;l+=w/n}else{g=(g*(n-1)+u)/n;l=(l*(n-1)+w)/n}o.push(i<n?null:l===0?100:100-100/(1+g/l))}return o};
@@ -420,7 +430,7 @@ function alertPrices(pane,s){
  if(['trend','ray','extended'].includes(t)){const l=pane.view().length-1,la=pane.toLogical(s.pts[0].t),lb=pane.toLogical(s.pts[1].t);if(t==='trend'&&(l<Math.min(la,lb)||l>Math.max(la,lb)))return[];if(t==='ray'&&(l-la)*(lb-la)<0)return[];return[pane.lineAt(s,pane.data.at(-1).time)]}
  return[];
 }
-const canAlert=s=>['hline','hray','cross','pricelabel','fib','trend','ray','extended'].includes(s.type);
+const canAlert=s=>!s.sk&&['hline','hray','cross','pricelabel','fib','trend','ray','extended'].includes(s.type);
 function notify(msg){fired.push(new Date(Date.now()+28800000).toISOString().slice(5,16).replace('T',' ')+'　'+msg);if(panel==='alert')openPanel('alert');else{unread++;badge()}const d=document.createElement('div');d.className='toast';d.textContent='⏰ '+msg+'（點此關閉）';d.onclick=()=>d.remove();$('#toasts').append(d);try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.4)}catch{}}
 // ───────── Pine 直譯器：自行解析、逐根執行（不使用 eval） ─────────
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
@@ -843,7 +853,7 @@ class Pane{
   el.querySelector('.rbtn').onclick=()=>this.replay||this.picking?this.exitReplay():this.pickReplay();
   el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>({play:()=>this.play(!this.timer),step:()=>{this.play(false);this.step()},pick:()=>{this.exitReplay();this.pickReplay()},exit:()=>this.exitReplay()})[b.dataset.r]());
   el.querySelector('.rp select').onchange=()=>this.timer&&this.play(true);
-  this.axisInit();this.bindPointer();this.theme();
+  this.axisInit();this.bindPointer();maxInit(this);this.theme();
   this.load();
  }
  async load(){
@@ -913,7 +923,7 @@ class Pane{
    this.alt=this.chart[ctype==='bar'?'addBarSeries':ctype==='area'?'addAreaSeries':'addLineSeries'](o)}
   for(const k in this.subs)this.dropSub(k);
  }
- dropSub(k){const s=this.subs[k];if(s){s.chart.remove();s.el.remove();delete this.subs[k]}}
+ dropSub(k){const s=this.subs[k];if(s){if(sel?.pane===s.view)select(null);s.chart.remove();s.el.remove();delete this.subs[k]}}
  makeSub(k){
   const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';this.el.querySelector('.subs').append(el);
   const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
@@ -925,7 +935,7 @@ class Pane{
   if(k==='rsi')series[0].applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(r?.priceRange){r.priceRange.minValue=Math.min(r.priceRange.minValue,cfg.rl,cfg.rh);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,cfg.rl,cfg.rh)}return r}});
   const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>indSettings(k);
   el.querySelector('span').textContent=k==='rsi'?`RSI(${cfg.rn})`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg})`;
-  return this.subs[k]={el,chart,series,levels,auto};
+  return this.subs[k]={el,chart,series,levels,auto,view:subView(this,k,el,chart,()=>series[0])};
  }
  render(){
   const I=hideInd?{}:ind;
@@ -987,7 +997,8 @@ class Pane{
  lineAt(s,t){const[a,b]=s.pts,la=this.toLogical(a.t),lb=this.toLogical(b.t);return la===lb?a.p:a.p+(b.p-a.p)*(this.toLogical(t)-la)/(lb-la)}
  // ── 繪圖：繪製時同步記錄可點選範圍 ──
  visible(s){return !s.hide&&(!s.tfs||s.tfs.includes(this.tf))&&posVisible(s,this.tf)}
- list(){return drawings[this.sym]||[]}
+ key(){return this.sym}
+ list(){return drawings[this.key()]||[]}
  bar(t){return Math.max(0,Math.min(this.view().length-1,Math.round(this.toLogical(t))))}
  slice(t1,t2){const a=this.bar(Math.min(t1,t2)),b=this.bar(Math.max(t1,t2));return this.view().slice(a,b+1)}
  anchors(s){const d=DEFS[s.type];if(d.n===0)return[];
@@ -1015,7 +1026,7 @@ class Pane{
   const s=this.draft;this.draft=null;if(!s)return;
   if(s.type==='airange'){if(s.pts[0].t!==s.pts[1].t){this.aiSel={a:s.pts[0].t,b:s.pts[1].t,sym:this.sym};openRangeCard(this)}}
   else if(s.type==='measure')this.measure=s;
-  else{snapshot(this.sym);(drawings[this.sym]??=[]).push(s);save();select(s,this)}
+  else{if(this.sk)s.sk=this.sk;snapshot(this.key());(drawings[this.key()]??=[]).push(s);save();select(s,this)}
   setTool('');
  }
  finishPath(){const s=this.draft;if(!s||DEFS[s.type].n!==-1)return;s.pts.pop();s.pts=s.pts.filter((q,i,a)=>!i||Math.abs(this.X(q.t)-this.X(a[i-1].t))+Math.abs(this.Y(q.p)-this.Y(a[i-1].p))>3);if(s.pts.length>1)this.finish();else this.draft=null}
@@ -1027,12 +1038,14 @@ class Pane{
   if(k===0||k===4)return{t:a.t,p:prev.p};if(k===2||k===6)return{t:prev.t,p:a.p};
   const dx=Math.cos(k*Math.PI/4),dy=Math.sin(k*Math.PI/4),len=(m.x-x)*dx+(m.y-y)*dy,q=this.pointAt({x:x+dx*len,y:y+dy*len},false);return q||a;
  }
+ scrollLock(on){this.chart.applyOptions(on?{handleScroll:false,handleScale:false}:this.sk?SUB_OPTS:{handleScroll:true,handleScale:true})}
  bindPointer(){
   const w=this.wrap,cv=this.cv;
   cv.addEventListener('pointerdown',e=>{
    if(e.button)return;const m=this.pos(e);
    if(this.picking){const l=this.chart.timeScale().coordinateToLogical(m.x),x=this.data[Math.max(0,Math.min(this.data.length-1,Math.round(l)))];this.picking=false;this.replay=x.time;w.classList.remove('draw');this.render();this.rpUI();return}
    const a=this.pointAt(m);if(!a||!tool)return;
+   if(this.sk&&SUB_NO.has(tool)){$('#toolname').textContent='這個工具需要K棒資料，只能畫在主圖';return}
    cv.setPointerCapture(e.pointerId);this.down=m;this.measure=null;
    const s=this.draft;
    if(s){const n=DEFS[s.type].n;s.pts[this.step_]=e.shiftKey&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;
@@ -1052,26 +1065,26 @@ class Pane{
    const m=this.pos(e);
    if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){s.pts[1]=e.shiftKey?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
   });
-  w.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(this.hold);if(this.onAxis(this.pos(e))){closeMenus();axisMenu(this,e.clientX,e.clientY);return}if(this.draft){DEFS[this.draft.type].n===-1?this.finishPath():setTool('');return}if(tool){setTool('');return}const h=this.hit(this.pos(e));if(!h&&indMenu(this,e,this.pos(e)))return;if(h)select(h.s,this);openMenu(e.clientX,e.clientY,this,h?.s,this.pos(e))});
-  w.addEventListener('dblclick',e=>{if(tool)return;const h=this.hit(this.pos(e));if(h){select(h.s,this);openProps(this,h.s)}});
+  if(!this.sk)w.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(this.hold);if(this.onAxis(this.pos(e))){closeMenus();axisMenu(this,e.clientX,e.clientY);return}if(this.draft){DEFS[this.draft.type].n===-1?this.finishPath():setTool('');return}if(tool){setTool('');return}const h=this.hit(this.pos(e));if(!h&&indMenu(this,e,this.pos(e)))return;if(h)select(h.s,this);openMenu(e.clientX,e.clientY,this,h?.s,this.pos(e))});
+  if(!this.sk)w.addEventListener('dblclick',e=>{if(tool)return;const h=this.hit(this.pos(e));if(h){select(h.s,this);openProps(this,h.s)}});
   w.addEventListener('pointerdown',e=>{
    if(tool||this.picking||e.button)return;this.measure=null;
    const m=this.pos(e),h=this.hit(m);
    if(e.shiftKey){const a=this.pointAt(m);if(!a)return;e.preventDefault();e.stopPropagation();select(null);setTool('measure');
     this.draft=this.make('measure',a);this.step_=1;this.down=this.last=m;this.mouse=m;
-    this.chart.applyOptions({handleScroll:false,handleScale:false});
+    this.scrollLock(true);
     const move=ev=>{const q=this.pointAt(this.pos(ev));if(q&&this.draft?.type==='measure')this.draft.pts[1]=q};
-    const up=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.chart.applyOptions({handleScroll:true,handleScale:true});
+    const up=ev=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.scrollLock(false);
      const q=this.pos(ev);if(this.draft?.type==='measure'&&Math.hypot(q.x-m.x,q.y-m.y)>8){this.draft.pts[1]=this.pointAt(q);this.finish()}};
     addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);return}
-   if(e.pointerType==='touch'){clearTimeout(this.hold);const x=e.clientX,y=e.clientY;this.hold=setTimeout(()=>openMenu(x,y,this,h?.s,m),600);const stop=ev=>{if(ev.type==='pointermove'&&Math.hypot(ev.clientX-x,ev.clientY-y)<8)return;clearTimeout(this.hold);['pointermove','pointerup','pointercancel'].forEach(t=>removeEventListener(t,stop))};['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t,stop))}
+   if(e.pointerType==='touch'){clearTimeout(this.hold);const x=e.clientX,y=e.clientY;this.hold=setTimeout(()=>{if(h||!this.sk)openMenu(x,y,this,h?.s,m)},600);const stop=ev=>{if(ev.type==='pointermove'&&Math.hypot(ev.clientX-x,ev.clientY-y)<8)return;clearTimeout(this.hold);['pointermove','pointerup','pointercancel'].forEach(t=>removeEventListener(t,stop))};['pointermove','pointerup','pointercancel'].forEach(t=>addEventListener(t,stop))}
    if(!h){if(sel?.pane===this)select(null);return}
    let s=h.s,handle=h.handle;select(s,this);if(locked||s.lock)return;
-   e.preventDefault();this.chart.applyOptions({handleScroll:false,handleScale:false});
+   e.preventDefault();this.scrollLock(true);
    const orig=JSON.parse(JSON.stringify(s.pts)),from=this.pointAt(m,false),clone=e.ctrlKey||e.metaKey;let moved=false;
    const move=ev=>{
     const n=this.pos(ev),a=this.pointAt(n,handle!=null&&magnet);if(!a)return;
-    if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.sym);if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}}
+    if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.key());if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}}
     if(handle!=null){
      if(s.type==='long'||s.type==='short'){const k=s.type==='long'?1:-1,[e,tp,sl]=s.pts,inner=(p,q)=>k*(p-q)>0?p:q;
       if(handle===1)tp.p=inner(a.p,e.p);else if(handle===2)sl.p=k*(a.p-e.p)<0?a.p:e.p;
@@ -1080,7 +1093,7 @@ class Pane{
      else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
-   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.chart.applyOptions({handleScroll:true,handleScale:true});if(moved){save();select(s,this)}};
+   const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.scrollLock(false);if(moved){save();select(s,this)}};
    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
   },true);
  }
@@ -1143,7 +1156,7 @@ Object.assign(Pane.prototype,{
    return{priceRange:{minValue:mid-half,maxValue:mid+half}}};
  },
  side(){return this.ax.left?'left':'right'},
- offX(){if(!this.ax?.left)return 0;try{return this.chart.priceScale('left').width()}catch{return 80}},
+ offX(){if(!this.ax?.left||this.sk&&this.chart.kbSide!=='left')return 0;try{return this.chart.priceScale('left').width()}catch{return 80}},
  scale(){return this.chart.priceScale(this.side())},
  axisSave(){store.set('axis'+this.i,this.ax);this.theme();this.render()},
  // 目前「每根K棒寬度」對應的價格，鎖定比例時固定此值
@@ -1243,7 +1256,7 @@ function axisMenu(pane,x,y){
 setInterval(()=>panes.forEach(p=>p.pollQuote()),3000);
 let favs=store.get('favs',['trend','angle','hray','channel','rect','fib','fibext','long','short','xabcd','hs','frvp','brush','path','circle','text','table','callout']).filter(i=>DEFS[i]), clip=null;
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-function setTool(t){tool=t;panes.forEach(p=>{p.draft=null;if(t&&p.picking)p.exitReplay();p.wrap.classList.toggle('draw',!!t||!!p.picking)});$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#toolname').textContent=t==='airange'?'點擊以設定範圍的起點與終點':t?`${DEFS[t].name}${DEFS[t].n>1?`（點 ${DEFS[t].n} 下）`:DEFS[t].n===-1?'（連點，右鍵或 Enter 結束）':DEFS[t].n===0?'（按住拖曳）':''}`:''}
+function setTool(t){tool=t;panes.flatMap(subViews).forEach(v=>{v.draft=null;v.wrap.classList.toggle('draw',!!t)});panes.forEach(p=>{p.draft=null;if(t&&p.picking)p.exitReplay();p.wrap.classList.toggle('draw',!!t||!!p.picking)});$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#toolname').textContent=t==='airange'?'點擊以設定範圍的起點與終點':t?`${DEFS[t].name}${DEFS[t].n>1?`（點 ${DEFS[t].n} 下）`:DEFS[t].n===-1?'（連點，右鍵或 Enter 結束）':DEFS[t].n===0?'（按住拖曳）':''}`:''}
 const pick=id=>{closeMenus();select(null);setTool(id)};
 // 選取後的快速列
 function select(s,pane){
@@ -1251,19 +1264,20 @@ function select(s,pane){
  panes.forEach(p=>{const q=p.el.querySelector('.props');q.classList.remove('show');q.textContent=''});
  if(!s)return;
  const q=pane.el.querySelector('.props');q.classList.add('show');
- const change=f=>{snapshot(pane.sym);f();save()};
+ q.style.bottom=pane.sk&&!pane.wrap.classList.contains('max')?pane.el.clientHeight-pane.wrap.offsetTop+4+'px':'';
+ const change=f=>{snapshot(pane.key());f();save()};
  q.append(el('b',{textContent:DEFS[s.type].name}),el('input',{type:'color',value:s.color,title:'顏色',onchange:e=>change(()=>s.color=e.target.value)}),
   el('select',{title:'粗細',onchange:e=>change(()=>s.width=+e.target.value)},...[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>el('option',{value:v,textContent:v+'px',selected:v===s.width}))),
   el('button',{textContent:'⚙ 設定',onclick:()=>openProps(pane,s)}),el('button',{textContent:s.lock?'🔒':'🔓',title:'鎖定',onclick:()=>{change(()=>s.lock=!s.lock);select(s,pane)}}),el('button',{textContent:'🗑',title:'移除',onclick:removeSel}));
 }
-function removeSel(){if(!sel)return;const{s,pane}=sel;if(s.lock||locked)return;snapshot(pane.sym);drawings[pane.sym]=drawings[pane.sym].filter(x=>x!==s);save();select(null)}
+function removeSel(){if(!sel)return;const{s,pane}=sel;if(s.lock||locked)return;snapshot(pane.key());drawings[pane.key()]=drawings[pane.key()].filter(x=>x!==s);save();select(null)}
 function restore(from,to){const h=from.pop();if(h){to.push([h[0],JSON.stringify(drawings[h[0]]||[])]);drawings[h[0]]=JSON.parse(h[1]);save();select(null)}}
 function undo(){restore(history_,redo_)}
 function redo(){restore(redo_,history_)}
 const copyOf=s=>({...JSON.parse(JSON.stringify(s)),id:uid(),alert:false,lock:false});
 function paste(pane,src,at){
- if(!src)return;const s=copyOf(src),a=s.pts[0],to=at?pane.pointAt(at,false):{t:pane.toTime(pane.toLogical(a.t)+3),p:a.p},dl=pane.toLogical(to.t)-pane.toLogical(a.t),dp=to.p-a.p;
- s.pts=s.pts.map(q=>({t:pane.toTime(pane.toLogical(q.t)+dl),p:q.p+dp}));snapshot(pane.sym);(drawings[pane.sym]??=[]).push(s);save();select(s,pane);
+ if(!src||(src.sk||'')!==(pane.sk||''))return;const s=copyOf(src),a=s.pts[0],to=at?pane.pointAt(at,false):{t:pane.toTime(pane.toLogical(a.t)+3),p:a.p},dl=pane.toLogical(to.t)-pane.toLogical(a.t),dp=to.p-a.p;
+ s.pts=s.pts.map(q=>({t:pane.toTime(pane.toLogical(q.t)+dl),p:q.p+dp}));snapshot(pane.key());(drawings[pane.key()]??=[]).push(s);save();select(s,pane);
 }
 // ── 盤面右鍵選單 ──
 // 只開啟交易所網頁，本站不接帳戶、不送單
@@ -1290,7 +1304,7 @@ function openTable(p){
  if(!d.open)d.showModal();
 }
 function chartMenu(x,y,pane,at){
- const sym=pane.sym,a=pane.pointAt(at,false),price=a?a.p.toFixed(pane.prec??2):'',n=(drawings[sym]||[]).length,list=activeInd();
+ const sym=pane.sym,a=pane.pointAt(at,false),price=a?a.p.toFixed(pane.prec??2):'',n=allOf(sym).length,list=activeInd();
  const place=type=>()=>{const s=pane.make(type,a);pane.draft=s;pane.finish()};
  showMenu([
   ['↺ 重設圖表視圖',()=>resetView(pane),'Alt+R'],null,
@@ -1305,7 +1319,7 @@ function chartMenu(x,y,pane,at){
   ['表格視圖',()=>openTable(pane)],['物件樹',()=>openTree(pane)],
   ['圖表模板',null,'',[['儲存目前版面…',()=>{const name=prompt('模板名稱')?.trim();if(name&&(!layouts[name]||confirm('覆蓋同名模板？'))){layouts[name]=snapshotLayout();store.set('layouts',layouts);layoutName(name)}}],null,
     ...Object.keys(layouts).map(k=>['套用：'+k,()=>{layoutName(k);applyLayout(layouts[k])}]),['管理版面模板…',openLayouts]]],null,
-  [`移除 ${n} 個繪圖`,n&&(()=>{if(confirm(`移除 ${sym} 的 ${n} 個繪圖？`)){snapshot(sym);delete drawings[sym];save();select(null)}})],
+  [`移除 ${n} 個繪圖`,n&&(()=>{if(confirm(`移除 ${sym} 的 ${n} 個繪圖？`)){dropAll(sym);save();select(null)}})],
   [`移除 ${list.length} 個指標`,list.length&&(()=>{if(confirm(`從圖表移除 ${list.length} 個指標？（已儲存的代碼不會刪除）`)){activeInd().forEach(i=>i.off());syncView()}})],
   [cfg.showGrid?'隱藏網格':'顯示網格',()=>{cfg.showGrid=!cfg.showGrid;applyCfg()}],null,
   ['⚙ 設定…',openSettings]
@@ -1329,7 +1343,7 @@ function showMenu(items,x,y,sub,flipAt){
  m.style.left=Math.max(4,Math.min(x,innerWidth-m.offsetWidth-4))+'px';m.style.top=Math.max(4,Math.min(y,innerHeight-m.offsetHeight-4))+'px';
 }
 function openMenu(x,y,pane,s,at){
- const sym=pane.sym;
+ const sym=pane.key();
  if(!s){chartMenu(x,y,pane,at);return}
  const l=drawings[sym],change=f=>{snapshot(sym);f();save()};
  const move=to=>change(()=>{const i=l.indexOf(s);l.splice(i,1);l.splice(Math.max(0,Math.min(l.length,to(i))),0,s)});
@@ -1347,6 +1361,7 @@ function openMenu(x,y,pane,s,at){
   ['設定…',()=>openProps(pane,s)]],x,y);
 }
 let fibsets=store.get('fibsets',{});
+var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
 const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
@@ -1360,7 +1375,7 @@ function saveFibSet(s,name){
 }
 function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(k==='text'&&p[k]===undefined)continue;if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
 function openTree(pane){
- const d=$('#dlg');d.oncancel=null;d.textContent='';const sym=pane.sym,l=drawings[sym]||[];
+ const d=$('#dlg');d.oncancel=null;d.textContent='';const sym=pane.key(),l=drawings[sym]||[];
  d.append(el('h4',{textContent:sym+' 物件樹'}));
  if(!l.length)d.append(el('p',{textContent:'目前沒有畫線'}));
  [...l].reverse().forEach(s=>{const act=(txt,f)=>el('button',{textContent:txt,onclick:()=>{snapshot(sym);f();save();select(null);openTree(pane)}});
@@ -1372,7 +1387,7 @@ const TPOS=[['tl','左上'],['tc','置頂'],['tr','右上'],['ml','靠左'],['mc
 function openProps(pane,s,keep){
  if(isPos(s))return openPosProps(pane,s);
  if(s.type==='fib'||s.type==='fibext')return openFibProps(pane,s);
- const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.sym]||[]);
+ const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
  const input=(type,value,on,extra={})=>el('input',{type,value,...extra,oninput:e=>on(e.target.value,e.target)});
  const check=(value,on)=>el('input',{type:'checkbox',checked:value,onchange:e=>on(e.target.checked)});
@@ -1423,7 +1438,7 @@ function openProps(pane,s,keep){
  d.append(el('div',{className:'tfs'},...Object.keys(TF).map(k=>el('span',{},check(!s.tfs||s.tfs.includes(k),v=>{const set=new Set(s.tfs||Object.keys(TF));v?set.add(k):set.delete(k);s.tfs=[...set]}),k.replace('utc','')))));
  let done=false;
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.sym,all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
  d.oncancel=e=>{e.preventDefault();cancel()};
  d.append(el('div',{className:'foot'},el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'確定',className:'on',onclick:ok})));
  d.showModal();if(!keep)d.scrollTop=0;
@@ -1432,7 +1447,7 @@ function openProps(pane,s,keep){
 const FIB_MORE=[1.272,1.414,2.618,3.618,4.236,1.13,.705,.79];
 function openFibProps(pane,s,keep){
  const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg','fibdlg');d.addEventListener('close',()=>d.classList.remove('posdlg','fibdlg'),{once:true});
- const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.sym]||[]);
+ const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  let tab=openFibProps.tab||'st',done=false;
  const body=el('div',{className:'fibbody'}),tabs=el('div',{className:'tabs'});
  // 補上常用比例（預設不勾選），格子才和 TradingView 一樣可以直接勾
@@ -1491,7 +1506,7 @@ function openFibProps(pane,s,keep){
  };
  for(const[k,n]of[['st','樣式'],['xy','坐標'],['vis','可見性']]){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.sym,all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['55688','套用 55688 比例'],['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
  const tpl=sel_('',tplOpts(),v=>{
   if(v==='as'){const n=prompt('範本名稱');if(n)saveFibSet(s,n)}
@@ -1594,7 +1609,7 @@ addEventListener('keydown',e=>{
   const id={KeyT:'trend',KeyH:'hline',KeyJ:'hray',KeyV:'vline',KeyC:'cross',KeyF:'fib'}[e.code];
   if(e.shiftKey&&e.code==='KeyR'){e.preventDefault();pick('rect')}else if(id){e.preventDefault();pick(id)}else if(e.code==='KeyA'&&sel&&canAlert(sel.s)){e.preventDefault();sel.s.alert=!sel.s.alert;save()}return}
  if(k==='escape'){closeMenus();setTool('');select(null);panes.forEach(p=>p.picking&&p.exitReplay())}
- if(k==='enter')panes.forEach(p=>p.finishPath());
+ if(k==='enter')[...panes,...panes.flatMap(subViews)].forEach(p=>p.finishPath());
  if(k==='delete'||k==='backspace')removeSel();
  if(mod&&k==='z'){e.preventDefault();e.shiftKey?redo():undo()}
  if(mod&&k==='y'){e.preventDefault();redo()}
@@ -1611,14 +1626,14 @@ function syncView(){
 function setHidden(draw,inds){hidden=draw;hideInd=inds;select(null);setTool('');syncView()}
 const under=b=>{const r=b.getBoundingClientRect();return[r.right+4,r.top]};
 function eyeMenu(b){
- const sym=panes[active].sym,one=(drawings[sym]||[]).filter(s=>s.hide).length;
+ const sym=panes[active].sym,one=allOf(sym).filter(s=>s.hide).length;
  showMenu([[hidden?'顯示繪圖':'隱藏繪圖',()=>setHidden(!hidden,hideInd),hidden?'已隱藏':''],[hideInd?'顯示指標':'隱藏指標',()=>setHidden(hidden,!hideInd),hideInd?'已隱藏':''],null,
   ['全部隱藏',()=>setHidden(true,true)],['全部顯示',()=>setHidden(false,false)],null,
-  [`恢復個別隱藏的繪圖（${one}）`,one&&(()=>{snapshot(sym);drawings[sym].forEach(s=>delete s.hide);save()})]],...under(b));
+  [`恢復個別隱藏的繪圖（${one}）`,one&&(()=>{keysOf(sym).forEach(k=>{snapshot(k);drawings[k].forEach(s=>delete s.hide)});save()})]],...under(b));
 }
 function trashMenu(b){
- const sym=panes[active].sym,n=(drawings[sym]||[]).length,list=activeInd();
- const delDraw=()=>{snapshot(sym);delete drawings[sym];save();select(null)},delInd=()=>{activeInd().forEach(x=>x.off());syncView()};
+ const sym=panes[active].sym,n=allOf(sym).length,list=activeInd();
+ const delDraw=()=>{dropAll(sym);save();select(null)},delInd=()=>{activeInd().forEach(x=>x.off());syncView()};
  showMenu([[`移除繪圖（${sym}：${n}）`,n&&(()=>{if(confirm(`移除 ${sym} 的 ${n} 個繪圖？`))delDraw()})],
   [`移除指標（${list.length}）`,list.length&&(()=>{if(confirm(`從圖表移除 ${list.length} 個指標？（已儲存的代碼不會刪除）`))delInd()})],
   ['繪圖和指標全部移除',(n||list.length)&&(()=>{if(confirm('移除本商品繪圖及圖上所有指標？')){if(n)delDraw();delInd()}})],null,
@@ -1768,7 +1783,7 @@ function runScripts(pane,d){
     if(old){x.sub=old.sub;chart=x.sub.chart;chart.applyOptions(look);if(x.sub.key!==key)x.sub.auto()}
     else{const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';pane.el.querySelector('.subs').append(el);
      chart=L.createChart(el.firstChild,{autoSize:true,...look,timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
-     x.sub={chart,el,auto:wireSub(pane,chart,el,()=>scriptInfo(name))};
+     const box={chart,el,auto:wireSub(pane,chart,el,()=>scriptInfo(name))};x.sub=box;box.view=subView(pane,name,el,chart,()=>box.main);
      const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>openParams(name)}
     x.sub.key=key;x.sub.el.querySelector('span').textContent=r.title+' ⚙';
    }else if(old){old.sub.chart.remove();old.sub.el.remove()}
@@ -1782,6 +1797,7 @@ function runScripts(pane,d){
     s.setData(d.map((b,i)=>{const q=p.data[i];return q&&typeof q.v==='number'&&isFinite(q.v)?{time:b.time,value:q.v,color:safeColor(q.color)||'#00000000'}:{time:b.time}}));s.kbName=p.title;x.series.push(s);first??=s}
    if(!r.overlay&&!first){first=reuse(false)||chart.addLineSeries(o);first.kbHist=false;first.setData(d.map(b=>({time:b.time})));x.series.push(first)}
    if(x.sub&&old)old.series.forEach(s=>{if(!x.series.includes(s))chart.removeSeries(s)});
+   if(x.sub)x.sub.main=first;
    const target=r.overlay?pane.candle:first;
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
    for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title})]);
@@ -1794,7 +1810,7 @@ function runScripts(pane,d){
   }catch(e){errors.push(`${name}：${e.message}`)}
  }
 // 腳本出錯時保留空的副圖，下面移除已經不在圖上的副圖
- keep.forEach(x=>{x.sub.chart.remove();x.sub.el.remove()});
+ keep.forEach(x=>{if(sel?.pane===x.sub.view)select(null);x.sub.chart.remove();x.sub.el.remove()});
  pane.candle.setMarkers(markers.sort((a,b)=>a.time-b.time));
  drawTables(pane.wrap,tables);
  pane.sxLen=d.length;pane.sxAt=Date.now();pane.sxCost=pane.sxAt-began;
@@ -1956,7 +1972,7 @@ $('#shotBtn').onclick=()=>{
  const p=pane_(),main=p.chart.takeScreenshot(),k=main.width/p.wrap.clientWidth,subs=[...Object.values(p.subs),...(p.sx||[]).filter(x=>x.sub).map(x=>x.sub)].map(s=>s.chart.takeScreenshot());
  const head=Math.round(24*k),c=el('canvas',{width:main.width,height:head+main.height+subs.reduce((a,s)=>a+s.height,0)}),g=c.getContext('2d');
  g.fillStyle=cfg.bg;g.fillRect(0,0,c.width,c.height);g.drawImage(main,0,head);g.drawImage(p.cv,0,head,main.width,main.height);
- let y=head+main.height;for(const s of subs){g.drawImage(s,0,y);y+=s.height}
+ let y=head+main.height;const boxes=[...Object.values(p.subs),...(p.sx||[]).filter(x=>x.sub).map(x=>x.sub)];subs.forEach((s,i)=>{g.drawImage(s,0,y);const c2=boxes[i].view?.cv;if(c2?.width)g.drawImage(c2,0,y,s.width,s.height);y+=s.height});
  g.fillStyle=cfg.txt;g.font=13*k+'px system-ui';g.fillText(`${p.sym}　${TFN[p.tf]}　${fmt(Date.now()/1000+28800).replace('T',' ')} (UTC+8)`,8*k,16*k);
  c.toBlob(b=>{const a=el('a',{href:URL.createObjectURL(b),download:`${p.sym}_${TFN[p.tf]}.png`});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)});
 };
@@ -1989,7 +2005,7 @@ function posVisible(s,tf){const[u,n]=tfUnit(tf),v=s.vis?.[u];return!v||(v.on!==f
 const rgba=(c,a)=>c.slice(0,7)+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 function openPosProps(pane,s){
  const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg');d.addEventListener('close',()=>d.classList.remove('posdlg'),{once:true});
- const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.sym]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;
+ const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.key()]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;
  let tab=openPosProps.tab||'in',done=false;
  const body=el('div'),tabs=el('div',{className:'tabs'});
  const row=(label,...n)=>body.append(el('div',{className:'prow'},el('span',{textContent:label}),...n));
@@ -2038,7 +2054,7 @@ function openPosProps(pane,s){
  };
  for(const[k,n]of[['in','輸入'],['st','樣式'],['vis','可見性']]){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.sym,all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
  const KEYS=Object.keys(POS_DEF).concat('vis');
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
  const tpl=select_('',tplOpts(),v=>{
@@ -2284,6 +2300,59 @@ function openAI(p,kind='tech',question){
 function aiMenu(x,y,p){showMenu(Object.entries(AI_Q).map(([k,[name]])=>['✦ '+name,()=>openAI(p,k)]),x,y)}
 $('#aiBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();aiMenu(r.left,r.bottom+4,pane_())};
 
+// ───────── 副圖繪圖 ─────────
+function subViews(p){return[...Object.values(p.subs||{}),...(p.sx||[]).map(x=>x.sub).filter(Boolean)].map(s=>s.view).filter(Boolean)}
+function subView(pane,sk,el,chart,series){
+ const cv=document.createElement('canvas');el.append(cv);
+ // 副圖的時間軸是隱藏的，內建 width() 會回傳 0，繪圖區寬度改用外框扣掉價格軸
+ const proxy={get kbSide(){return chart.kbSide},applyOptions:o=>chart.applyOptions(o),priceScale:id=>chart.priceScale(id),options:()=>chart.options(),timeScale(){
+  const ts=chart.timeScale(),shown=chart.options().timeScale.visible;
+  return{width:()=>{if(shown)return ts.width();let w=0;try{w=chart.priceScale(chart.kbSide||'right').width()}catch{}return el.clientWidth-(w||80)},height:()=>shown?ts.height():0,
+   logicalToCoordinate:l=>ts.logicalToCoordinate(l),coordinateToLogical:x=>ts.coordinateToLogical(x),options:()=>ts.options(),getVisibleLogicalRange:()=>ts.getVisibleLogicalRange()}}};
+ const v=Object.create(pane),own={sk,wrap:el,cv,chart:proxy,zones:new pane.zones.constructor(),draft:null,measure:null,mouse:null,step_:0,last:null,down:null,hold:null,picking:false,aiSel:null,aiCard:null,hoverS:null,drawError:null};
+ for(const k in own)Object.defineProperty(v,k,{value:own[k],writable:true,configurable:true});
+ Object.defineProperties(v,{candle:{get:series},
+  prec:{get(){const s=series(),a=s?.coordinateToPrice(0),b=s?.coordinateToPrice(el.clientHeight),r=Math.abs(a-b);return r<.01?6:r<1?4:2}}});
+ v.key=()=>pane.sym+'#'+sk;
+ v.pointAt=pt=>series()?Pane.prototype.pointAt.call(v,pt,false):null;
+ v.axisOverlay=()=>{};
+ el.kbView=v;v.bindPointer();el.classList.toggle('draw',!!tool);
+ return v;
+}
+
+// ───────── 主圖／副圖單獨放大 ─────────
+function toggleMax(pane,box){
+ const on=!box.classList.contains('max');unmax(pane);
+ if(!on)return;
+ pane.el.style.setProperty('--maxtop',pane.wrap.offsetTop+'px');
+ if(box!==pane.wrap)box.style.background=cfg.bg;
+ box.classList.add('max');box.kbChart?.applyOptions({timeScale:{visible:true,timeVisible:true,secondsVisible:false},localization:{locale:'zh-TW',dateFormat:'yyyy-MM-dd'}});
+ const b=box.querySelector(':scope>.maxbtn');b.textContent='🗗';b.title='還原（Esc）';
+}
+function unmax(pane){
+ pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
+  const b=x.querySelector(':scope>.maxbtn');b.textContent='⛶';b.title='單獨放大'});
+}
+function maxButton(pane,box,chart){
+ box.kbChart=chart;
+ const b=document.createElement('button');b.type='button';b.className='maxbtn';b.textContent='⛶';b.title='單獨放大';
+ for(const t of['pointerdown','pointerup','dblclick','contextmenu'])b.addEventListener(t,e=>e.stopPropagation());
+ b.onclick=()=>toggleMax(pane,box);box.append(b);
+}
+function maxInit(pane){
+ const w=pane.wrap;maxButton(pane,w);
+ let drawing=0;   // 剛畫完圖時的快速兩下不算雙擊放大
+ w.addEventListener('pointerdown',()=>{if(tool||pane.draft||pane.picking)drawing=Date.now()},true);
+ w.addEventListener('dblclick',e=>{
+  if(tool||pane.draft||pane.picking||Date.now()-drawing<700)return;
+  const m=pane.pos(e);
+  if(pane.hit(m)||pane.onAxis(m)||m.y>=w.clientHeight-pane.chart.timeScale().height()||m.x<0||m.x>pane.chart.timeScale().width())return;
+  const i=indAt(pane,m);if(i)i.settings();else toggleMax(pane,w);
+ },true);
+}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').open&&!tool)panes.forEach(unmax)});
+addEventListener('resize',()=>panes.forEach(p=>{const t=p.el.querySelector('.max');if(t){unmax(p);toggleMax(p,t)}}));
+
 // ───────── 副圖操作、指標右鍵 ─────────
 function wireSub(pane,chart,el,info){
  let held=false,until=0;
@@ -2293,9 +2362,19 @@ function wireSub(pane,chart,el,info){
  chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&(held||Date.now()<until))pane.chart.timeScale().setVisibleLogicalRange(r)});
  const auto=()=>['left','right'].forEach(id=>chart.priceScale(id).applyOptions({autoScale:true}));
  const onAxis=e=>{const r=el.getBoundingClientRect(),w=chart.priceScale(pane.ax?.left?'left':'right').width()||80;return pane.ax?.left?e.clientX-r.left<w:r.right-e.clientX<w};
- el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();const i=info();
-  showMenu([['⚙ '+i.name+' 設定…',i.settings],['↺ 重設價格坐標',auto],...(i.code?[['{ } 查看代碼',i.code]]:[]),null,['移除 '+i.name,i.remove]],e.clientX,e.clientY)});
- el.addEventListener('dblclick',e=>{if(!onAxis(e))info().settings()});
+ el.addEventListener('contextmenu',e=>{e.preventDefault();e.stopPropagation();
+  const v=el.kbView;if(v){clearTimeout(v.hold);
+   if(v.draft){DEFS[v.draft.type].n===-1?v.finishPath():setTool('');return}if(tool){setTool('');return}
+   const h=v.hit(v.pos(e));if(h){select(h.s,v);openMenu(e.clientX,e.clientY,v,h.s,v.pos(e));return}}
+  const i=info();
+  const m=v&&v.pos(e),a=v?.candle&&v.pointAt(m);
+  showMenu([...(a?[['畫水平線',()=>{v.draft=v.make('hline',a);v.finish()}],['貼上',clip&&clip.sk===v.sk&&(()=>paste(v,clip,m))],['物件樹',()=>openTree(v)],null]:[]),['⚙ '+i.name+' 設定…',i.settings],['↺ 重設價格坐標',auto],...(i.code?[['{ } 查看代碼',i.code]]:[]),null,['移除 '+i.name,i.remove]],e.clientX,e.clientY)});
+ maxButton(pane,el,chart);
+ // 雙擊繪圖開設定，雙擊空白處放大／還原這個副圖
+ let drawing=0;
+ el.addEventListener('pointerdown',()=>{if(tool||el.kbView?.draft)drawing=Date.now()},true);
+ el.addEventListener('dblclick',e=>{const v=el.kbView;if(onAxis(e)||tool||v?.draft||Date.now()-drawing<700)return;
+  const h=v?.candle&&v.hit(v.pos(e));if(h){select(h.s,v);openProps(v,h.s)}else toggleMax(pane,el)},true);
  return auto;
 }
 function showCode(n){$('#edName').value=n;$('#edCode').value=onchart[n];store.set('draft',{name:n,code:onchart[n]});$('#ed').classList.add('show')}
@@ -2456,7 +2535,7 @@ function countdown(tf){
 }
 setInterval(()=>{$('#clock').textContent=new Date(Date.now()+28800000).toISOString().slice(11,19)+' UTC+8';topSync()},500);
 layoutName(store.get('layoutName',''));quickBar();setActive(0);openPanel(panel);badge();
-(function loop(){requestAnimationFrame(loop);panes.forEach(p=>p.paint())})();
+(function loop(){requestAnimationFrame(loop);panes.forEach(p=>{p.paint();for(const v of subViews(p))if(v.candle)v.paint()})})();
 setInterval(()=>panes.forEach(p=>{p.el.querySelector('.cd').textContent=p.replay?'':'收K '+countdown(p.tf);p.el.querySelector('.bar').dataset.title=p.sym+' · '+TFN[p.tf]}),500);
 // 由賽克斯開啟時帶入幣種：index.html#sym=BTC-USDT-SWAP
 const fromHash=()=>{const m=/^#sym=([A-Z0-9-]+)$/.exec(location.hash);if(m){setSymbol(m[1]);history.replaceState(null,'',location.pathname+location.search)}};
