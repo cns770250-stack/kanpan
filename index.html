@@ -1326,7 +1326,8 @@ function openMenu(x,y,pane,s,at){
  showMenu([
   ...(s.type==='fib'||s.type==='fibext'?[[s.trend===false?'顯示趨勢線':'隱藏趨勢線',()=>change(()=>s.trend=s.trend===false)],[s.fill===false?'顯示背景':'關閉背景',()=>change(()=>s.fill=s.fill===false)],null]:[]),
   [s.alert?'取消快訊':'新增快訊',canAlert(s)&&(()=>change(()=>s.alert=!s.alert)),'Alt+A'],null,
-  ['範本',null,'',[['存為此工具預設',()=>{const{color,width,dash,alpha,size,levels,extL,extR,reverse,showV,showP,labelRight,fill,trend,bins,risk,tpos}=s;templates[s.type]=JSON.parse(JSON.stringify({color,width,dash,alpha,size,levels,extL,extR,reverse,showV,showP,labelRight,fill,trend,bins,risk,tpos}));store.set('tpl',templates)}],['清除此工具預設',()=>{delete templates[s.type];store.set('tpl',templates)}],...(s.levels?[null,...setsOf(s.type).map(n=>['套用：'+n,()=>change(()=>loadFibSet(s,n))]),['另存新範本…',()=>{const n=prompt('範本名稱');if(n)saveFibSet(s,n)}]]:[])]],
+  ['範本',null,'',[['另存新範本…',()=>{const n=prompt('範本名稱');if(n)saveFibSet(s,n)}],...(setsOf(s.type).length?[null,...setsOf(s.type).map(n=>['套用：'+n,()=>change(()=>loadFibSet(s,n))])]:[]),null,
+   ['存為此工具預設',()=>{templates[s.type]=pickSet(isPos(s)?{...posCfg(s),type:s.type}:s);store.set('tpl',templates)}],['清除此工具預設',()=>{delete templates[s.type];store.set('tpl',templates)}]]],
   ['文字位置',null,'',[...[...TPOS,['','原本位置']].map(([v,n])=>[((s.tpos||'')===v?'✓ ':'')+n,()=>{change(()=>{if(v)s.tpos=v;else delete s.tpos});if(!s.text&&!['text','note','table','callout','comment','signpost','pricenote'].includes(s.type))openProps(pane,s)}])]],
   ['視覺順序',null,'',[['移到最上層',()=>move(()=>l.length)],['移到最下層',()=>move(()=>0)],['上移一層',()=>move(i=>i+1)],['下移一層',()=>move(i=>i-1)]]],
   ['時間週期的可見性',null,'',[['所有週期顯示',()=>change(()=>delete s.tfs)],[`只在 ${pane.tf.replace('utc','')} 顯示`,()=>change(()=>s.tfs=[pane.tf])],['自訂…',()=>openProps(pane,s)]]],
@@ -1336,15 +1337,18 @@ function openMenu(x,y,pane,s,at){
   ['設定…',()=>openProps(pane,s)]],x,y);
 }
 let fibsets=store.get('fibsets',{});
-const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos'];
+const FIBKEYS=['color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins'];
+// 範本要記哪些屬性（倉位工具用自己的一組）
+const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
+const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,s[k]]))));
 const setsOf=t=>Object.keys(fibsets[t]||{});
 const saveSets=()=>store.set('fibsets',fibsets);
 function saveFibSet(s,name){
  const n=name.trim();if(!n||n==='__proto__')return false;
  if(setsOf(s.type).includes(n)&&!confirm(`覆蓋「${n}」？`))return false;
- (fibsets[s.type]??={})[n]=JSON.parse(JSON.stringify(Object.fromEntries(FIBKEYS.map(k=>[k,s[k]]))));saveSets();return true;
+ (fibsets[s.type]??={})[n]=pickSet(s);saveSets();return true;
 }
-function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;for(const k of FIBKEYS){if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
+function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
 function openTree(pane){
  const d=$('#dlg');d.oncancel=null;d.textContent='';const sym=pane.sym,l=drawings[sym]||[];
  d.append(el('h4',{textContent:sym+' 物件樹'}));
@@ -1363,6 +1367,16 @@ function openProps(pane,s,keep){
  const check=(value,on)=>el('input',{type:'checkbox',checked:value,onchange:e=>on(e.target.checked)});
  const num=(value,on)=>input('number',value,v=>{if(v!==''&&isFinite(+v))on(+v)},{step:'any'});
  d.append(el('h4',{textContent:DEFS[s.type].name+' 設定'}));
+ {
+  d.append(el('h4',{textContent:'我的範本'}));
+  const again=()=>openProps(pane,s,{before,all});
+  const pick=el('select',{},el('option',{value:'',textContent:setsOf(s.type).length?'— 選擇已存範本 —':'— 還沒有範本 —'}),...setsOf(s.type).map(n=>el('option',{value:n,textContent:n})));
+  pick.onchange=()=>{if(pick.value){loadFibSet(s,pick.value);const v=pick.value;again();$('#dlg select.fibpick').value=v}};pick.className='fibpick';
+  const nm=el('input',{type:'text',placeholder:'新範本名稱',className:'fibname'});
+  d.append(el('div',{},pick,' ',el('button',{textContent:'刪除範本',onclick:()=>{const v=pick.value;if(v&&confirm(`刪除「${v}」？`)){delete fibsets[s.type][v];saveSets();again()}}})),
+   el('div',{},nm,' ',el('button',{textContent:'另存',onclick:()=>{const v=nm.value.trim();if(!v)return nm.focus();if(saveFibSet(s,v)){again();$('#dlg select.fibpick').value=v}}}),' ',
+    el('button',{textContent:'設為預設',title:'之後新畫的都用這組',onclick:e=>{templates[s.type]=pickSet(s);store.set('tpl',templates);e.target.textContent='已設為預設'}})));
+ }
  row('顏色',input('color',s.color,v=>s.color=v));
  row('粗細',num(s.width,v=>s.width=Math.min(30,Math.max(.5,v))));
  row('線型',el('select',{onchange:e=>s.dash=+e.target.value},...['實線','虛線','點線'].map((t,i)=>el('option',{value:i,textContent:t,selected:i===(s.dash||0)}))));
@@ -1384,14 +1398,6 @@ function openProps(pane,s,keep){
  }
  if(s.type==='fibchannel')row('向右延伸',check(!!s.extR,v=>s.extR=v));
  if(s.levels){
-  d.append(el('h4',{textContent:'我的範本'}));
-  const again=()=>openProps(pane,s,{before,all});
-  const pick=el('select',{},el('option',{value:'',textContent:setsOf(s.type).length?'— 選擇已存範本 —':'— 還沒有範本 —'}),...setsOf(s.type).map(n=>el('option',{value:n,textContent:n})));
-  pick.onchange=()=>{if(pick.value){loadFibSet(s,pick.value);const v=pick.value;again();$('#dlg select.fibpick').value=v}};pick.className='fibpick';
-  const nm=el('input',{type:'text',placeholder:'新範本名稱',className:'fibname'});
-  d.append(el('div',{},pick,' ',el('button',{textContent:'刪除範本',onclick:()=>{const v=pick.value;if(v&&confirm(`刪除「${v}」？`)){delete fibsets[s.type][v];saveSets();again()}}})),
-   el('div',{},nm,' ',el('button',{textContent:'另存',onclick:()=>{const v=nm.value.trim();if(!v)return nm.focus();if(saveFibSet(s,v)){again();$('#dlg select.fibpick').value=v}}}),' ',
-    el('button',{textContent:'設為預設',title:'之後新畫的都用這組',onclick:e=>{templates[s.type]=JSON.parse(JSON.stringify(Object.fromEntries(FIBKEYS.map(k=>[k,s[k]]))));store.set('tpl',templates);e.target.textContent='已設為預設'}})));
   d.append(el('h4',{textContent:'比例（勾選顯示／數值／顏色）'}));
   const box=el('div',{className:'levels'});d.append(box);
   const draw=()=>{box.textContent='';s.levels.forEach((l,i)=>box.append(el('div',{},check(l.on,v=>l.on=v),num(l.v,v=>l.v=v),input('color',l.c,v=>l.c=v),el('button',{type:'button',textContent:'✕',onclick:()=>{s.levels.splice(i,1);draw()}}))))};draw();
@@ -1927,7 +1933,13 @@ function openPosProps(pane,s){
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
  const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.sym,all]);redo_.length=0;save()}d.close();select(s,pane)};
  const KEYS=Object.keys(POS_DEF).concat('vis');
- const tpl=select_('',[['','範本'],['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']],v=>{
+ const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
+ const tpl=select_('',tplOpts(),v=>{
+  const refill=()=>tpl.replaceChildren(...tplOpts().map(([v,t])=>el('option',{value:v,textContent:t})));
+  if(v==='as'){const n=prompt('範本名稱');if(n){const c={...posCfg(s),type:s.type};saveFibSet(c,n)}}
+  if(v.startsWith('p:'))loadFibSet(s,v.slice(2));
+  if(v.startsWith('d:')&&confirm(`刪除範本「${v.slice(2)}」？`)){delete fibsets[s.type][v.slice(2)];saveSets()}
+  refill();
   if(v==='save'){const c=posCfg(s);templates[s.type]=JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,c[k]]).filter(x=>x[1]!==undefined))));store.set('tpl',templates);alert('已儲存，新畫的倉位會套用')}
   if(v==='load'||v==='reset'){KEYS.forEach(k=>delete s[k]);delete s.risk;delete s.riskPct;if(v==='load')Object.assign(s,JSON.parse(JSON.stringify(templates[s.type]||{})))}
   tpl.value='';draw()});
