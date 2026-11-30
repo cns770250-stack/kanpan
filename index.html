@@ -193,6 +193,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}body:not(.m) hea
 .wld .vr{display:flex;justify-content:space-between;gap:8px}.wld .vr span{display:flex;flex-direction:column}.wld .vr span+span{text-align:right}
 .wld .vb{height:6px;background:#26c6da}.wld .vb i{display:block;height:100%;background:#2962ff;border-right:2px solid #151a23}
 .wld .pf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wld .pf span{display:flex;flex-direction:column;align-items:center;border-radius:5px;padding:6px 2px}
+#dlg label[hidden]{display:none!important}
 #panel.wl .ph .wln{flex:0 1 auto;margin-right:auto;font-weight:700;background:none;border:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 </style></head><body>
 <header>
@@ -2740,7 +2741,32 @@ function uploadWatch(){const input=el('input',{type:'file',accept:'.txt,.csv'});
   watchLists[n]=items;useWatch(n);if(items.length<raw.length)toast(`略過 ${raw.length-items.length} 個重複或不支援的項目`)};input.click()}
 function downloadWatch(){const a=el('a',{href:URL.createObjectURL(new Blob([watch.map(s=>s.startsWith('###')?s:tvSym(s)).join(',')],{type:'text/plain'})),download:watchName+'.txt'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 function openLists(x,y){showMenu(Object.keys(watchLists).map(n=>[n,()=>useWatch(n),n===watchName?'✓':'']),x,y)}
-function listMenu(x,y){showMenu([
+// 清單快訊：替清單裡每個加密貨幣商品各建一個相同條件的快訊（外匯免費額度不夠，不納入）
+function listAlert(){
+ const name=watchName,syms=watchSyms().filter(s=>!s.includes('/'));
+ if(!syms.length){toast('清單裡沒有加密貨幣商品');return}
+ if(syms.length>30){toast('清單超過 30 個商品，請分成小清單');return}
+ const d=$('#dlg');if(d.open)d.close();d.oncancel=null;d.textContent='';
+ const src=[...Object.keys(MA).map(k=>['MA'+MA[k][0],{k:'ma',n:MA[k][0]}]),['EMA'+cfg.e1,{k:'ema',n:cfg.e1}],['EMA'+cfg.e2,{k:'ema',n:cfg.e2}],['布林上軌',{k:'bb',w:1,n:cfg.bn,k2:cfg.bk}],['布林下軌',{k:'bb',w:2,n:cfg.bn,k2:cfg.bk}],[`RSI${cfg.rn} 與數值`,null]];
+ const pick=(opts,val)=>el('select',{},...opts.map(([v,t])=>el('option',{value:v,textContent:t,selected:v===val})));
+ const what=pick(src.map(([t],i)=>[String(i),t]),'0'),op=pick([['up','向上穿越'],['down','向下穿越'],['cross','交叉']],'up'),
+  num=el('input',{type:'number',value:cfg.rh,step:'any'}),tf=pick(Object.keys(TF).map(t=>[t,tfName(t)]),pane_().tf),freq=pick([['barclose',FREQ.barclose],['once','每個商品僅限一次']],'barclose');
+ const row=(t,n)=>el('label',{},el('span',{textContent:t}),n),numRow=row('RSI 數值',num);
+ what.onchange=()=>numRow.hidden=!!src[what.value][1];what.onchange();
+ const create=()=>{
+  const[,ref]=src[what.value],v=+num.value;if(!ref&&(num.value===''||!isFinite(v)))return alert('請輸入數值');
+  const conds=[ref?{l:{k:'price'},op:op.value,r:ref}:{l:{k:'rsi',n:cfg.rn},op:op.value,r:{k:'value',v}}];
+  alerts_=alerts_.filter(a=>a.list!==name);
+  for(const sym of syms)alerts_.push({id:uid(),list:name,sym,tf:tf.value,conds:JSON.parse(JSON.stringify(conds)),freq:freq.value,exp:Date.now()+30*86400000,msg:'',popup:true,sound:true,browser:!!window.Notification&&Notification.permission==='granted',on:true});
+  saveAlerts();beep.ac?.resume();d.close();openPanel('alert');alertNext=0;runAlerts()};
+ d.append(el('h4',{textContent:`清單快訊：${name}（${syms.length} 個商品）`}),row('條件（價格穿越）',what),row('方向',op),numRow,row('週期',tf),row('觸發',freq),
+  el('p',{textContent:'有效 30 天，網頁開著時才檢查。之後新增到清單的商品要重新建立；重建會取代這份清單原本的快訊。外匯不納入。'}),
+  el('div',{className:'foot'},el('button',{textContent:'取消',onclick:()=>d.close()}),el('button',{textContent:'建立',className:'on',onclick:create})));
+ d.showModal()}
+function removeListAlerts(){alerts_=alerts_.filter(a=>a.list!==watchName);saveAlerts();toast('已移除這份清單的快訊')}
+function listMenu(x,y){const has=alerts_.some(a=>a.list===watchName);showMenu([
+ ['⏰ 在清單中新增快訊…',listAlert],
+ ...(has?[['移除清單快訊',removeListAlerts]]:[]),null,
  ['⧉ 製作副本…',()=>{const n=askName('副本名稱',watchName+' 副本');if(n){watchLists[n]=[...watch];useWatch(n)}}],
  ['✎ 重新命名',()=>{const n=askName('清單名稱',watchName);if(n){delete watchLists[watchName];watchName=n;watchLists[n]=watch;saveWatch();openPanel('watch')}}],
  ['┅ 增加板塊',addSection],
