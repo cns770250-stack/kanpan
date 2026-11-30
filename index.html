@@ -2734,7 +2734,7 @@ function mbar(){
  if(unread)alerts.append(el('i',{textContent:unread}));
  bar.append(btn('✏️','繪圖',()=>openSheet()),btn('ƒx','指標',()=>setTimeout(()=>$('#indBtn').click())),mag,btn('↶','復原',()=>undo()),
   btn('☆','自選',()=>{$('#sWatch').click();mbar()},panel==='watch'?'on':''),alerts,btn('⋯','更多',b=>{const r=b.getBoundingClientRect();showMenu([
-   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['指標代碼',()=>$('#edBtn').click()],null,
+   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['指標代碼',()=>$('#edBtn').click()],null,
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
@@ -2771,4 +2771,86 @@ addEventListener('orientationchange',()=>setTimeout(applyDevice,200));
 // 由賽克斯開啟時帶入幣種：index.html#sym=BTC-USDT-SWAP
 const fromHash=()=>{const m=/^#sym=([A-Z0-9-]+)$/.exec(location.hash);if(m){setSymbol(m[1]);history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',fromHash);fromHash();
-</script></body></html>
+</script><style>
+#rk{position:fixed;right:52px;top:60px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 80px);overflow:auto;z-index:40;background:#151a23;color:#d1d4dc;border:1px solid #2d3340;border-radius:12px;box-shadow:0 8px 30px #0008;font-size:13px}
+#rk[hidden],#rk.min .rkb{display:none}
+#rk .rkh{display:flex;gap:8px;align-items:center;padding:10px 12px;cursor:move;touch-action:none;border-bottom:1px solid #2d3340}
+#rk .rkh b{font-size:15px}#rk .rkh span{flex:1;color:#787b86;overflow:hidden;white-space:nowrap}
+#rk .rkb{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
+#rk .g{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#rk label{display:flex;flex-direction:column;gap:3px;min-width:0;color:#9598a1}
+#rk input,#rk select{width:100%;box-sizing:border-box;padding:7px 8px}
+#rk .q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#rk .q button.on{background:#2962ff;color:#fff}
+#rk .out{border:1px dashed #3a4150;border-radius:8px;padding:10px;line-height:1.8}
+#rk .out div{display:flex;justify-content:space-between;gap:8px}#rk .out .big{font-size:17px;font-weight:700}
+#rk small{color:#787b86}
+@media(max-width:800px){#rk{right:8px;left:8px;width:auto}}
+</style>
+<div id="rk" hidden>
+<div class="rkh"><b>風控助手</b><span id="rkSym"></span><button data-a="min" title="縮小">－</button><button data-a="x" title="關閉">✕</button></div>
+<div class="rkb">
+<label>商品規格<select id="rkMode"><option value="chart">目前圖表商品（OKX）</option><option value="gold">黃金 XAUUSD（1 手 = 100 盎司）</option><option value="fx">外匯 XXX/USD（1 手 = 100,000）</option></select></label>
+<small id="rkSpec"></small>
+<div class="g"><label>帳戶金額<input id="rkAcc" inputmode="decimal"></label><label>每筆最多虧損（%）<input id="rkPct" inputmode="decimal"></label></div>
+<div class="q"><button>0.5%</button><button>1%</button><button>2%</button><button>3%</button></div>
+<div class="g"><label>進場價<input id="rkIn" inputmode="decimal"></label><label>停損價<input id="rkSl" inputmode="decimal"></label>
+<label>目標價（選填）<input id="rkTp" inputmode="decimal"></label><label id="rkQL">自訂數量（選填）<input id="rkQty" inputmode="decimal"></label></div>
+<button id="rkNow">進場價用現價</button>
+<div class="out" id="rkOut"></div>
+<small>試算工具，不會下單。未計入手續費、滑價、點差、資金費率與隔夜利息；規格以交易所公布為準。</small>
+</div></div>
+<script>
+(()=>{
+const box=$('#rk'),v=id=>$('#'+id),num=id=>parseFloat(v(id).value.replace(/,/g,'')),spec={};
+const saved=store.get('risk',{acc:'10000',pct:'1',mode:'chart'});
+v('rkAcc').value=saved.acc;v('rkPct').value=saved.pct;v('rkMode').value=saved.mode;
+const sym=()=>pane_().sym, price=()=>pane_().view().at(-1)?.close;
+const f=(n,d=2)=>n.toLocaleString('en-US',{maximumFractionDigits:d});
+function load(s){ if(s in spec)return; spec[s]=null;
+  if(!s.endsWith('-SWAP')){spec[s]=/-(USDT|USDC|USD)$/.test(s)?{size:1,step:1e-8,min:0,unit:s.split('-')[0]}:{err:'此商品不支援試算'};return}
+  fetch('https://www.okx.com/api/v5/public/instruments?instType=SWAP&instId='+encodeURIComponent(s)).then(r=>r.json()).then(j=>{const d=j.data?.[0];
+    if(!d)throw 0;spec[s]=d.ctType==='linear'?{size:+d.ctVal*(+d.ctMult||1),step:+d.lotSz,min:+d.minSz,unit:'張',coin:d.ctValCcy}:{err:'幣本位合約不支援試算'};calc()})
+  .catch(()=>{delete spec[s];v('rkSpec').textContent='讀不到合約規格，5 秒後重試'});
+}
+function current(){const m=v('rkMode').value;
+  if(m==='gold')return{size:100,step:.01,min:.01,unit:'手',name:'GOLD',note:'1 手 = 100 盎司・最小 0.01 手（各券商可能不同）'};
+  if(m==='fx')return{size:1e5,step:.01,min:.01,unit:'手',name:'外匯',note:'1 手 = 100,000・僅適用報價貨幣為 USD（如 EURUSD）'};
+  const s=sym();load(s);const c=spec[s];if(!c)return{name:s,err:'讀取合約規格中…'};
+  return{...c,name:s,note:c.err||(c.coin?`1 張 = ${c.size} ${c.coin}・最小 ${c.min} 張`:'現貨：數量以幣計')}}
+function calc(){
+  if(box.hidden)return;const c=current(),chart=v('rkMode').value==='chart';
+  v('rkSym').textContent=c.name+(chart&&price()?'　'+price():'');v('rkSpec').textContent=c.note||'';v('rkNow').hidden=!chart;
+  v('rkQL').firstChild.textContent=`自訂${c.unit||'數量'}（選填）`;
+  box.querySelectorAll('.q button').forEach(b=>b.classList.toggle('on',parseFloat(b.textContent)===num('rkPct')));
+  store.set('risk',{acc:v('rkAcc').value,pct:v('rkPct').value,mode:v('rkMode').value});
+  const out=v('rkOut'),say=t=>out.textContent=t;
+  if(c.err)return say(c.err);
+  const acc=num('rkAcc'),pct=num('rkPct'),en=num('rkIn'),sl=num('rkSl'),tp=num('rkTp'),own=num('rkQty');
+  if(!(acc>0&&pct>0&&en>0&&sl>0))return say('填入帳戶金額、風險比例、進場價與停損價，就會算出建議大小');
+  const d=Math.abs(en-sl);if(!d)return say('停損價不能等於進場價');
+  const long=sl<en,risk=acc*pct/100,round=q=>+(Math.floor(q/c.step+1e-9)*c.step).toFixed(8),sug=round(risk/(d*c.size));
+  const q=own>0?own:sug,loss=q*c.size*d,rows=[['方向',long?'做多':'做空'],['可承受虧損',f(risk)],['建議大小',sug>=c.min&&sug>0?`${f(sug,8)} ${c.unit}`:'低於最小下單量','big']];
+  if(own>0)rows.push(['自訂大小',`${f(own,8)} ${c.unit}`]);
+  if(q>0&&(own>0||sug>=c.min)){rows.push(['停損虧損',`${f(loss)}（${f(loss/acc*100)}%）`],['部位價值',f(q*c.size*en)],['所需最低槓桿',f(q*c.size*en/acc)+' 倍']);
+    if(tp>0){const gain=(long?tp-en:en-tp)*q*c.size;rows.push(gain>0?['目標獲利',`${f(gain)}（RR 1:${f(gain/loss)}）`]:['目標價','方向與停損不符'])}}
+  out.replaceChildren(...rows.map(([a,b,k])=>el('div',{className:k||''},el('span',{textContent:a}),el('span',{textContent:b}))));
+}
+box.addEventListener('input',calc);box.addEventListener('change',calc);
+box.querySelectorAll('.q button').forEach(b=>b.onclick=()=>{v('rkPct').value=parseFloat(b.textContent);calc()});
+v('rkNow').onclick=()=>{const p=price();if(p){v('rkIn').value=p;calc()}};
+let last='',timer;
+function toggle(on){box.hidden=!on;clearInterval(timer);if(!on)return;box.classList.remove('min');
+  const tick=()=>{const s=sym();if(v('rkMode').value==='chart'&&s!==last){if(last)for(const i of['rkIn','rkSl','rkTp','rkQty'])v(i).value='';last=s}calc()};tick();timer=setInterval(tick,5000)}
+box.querySelector('[data-a=x]').onclick=()=>toggle(false);
+box.querySelector('[data-a=min]').onclick=()=>box.classList.toggle('min');
+const h=box.querySelector('.rkh');
+h.onpointerdown=e=>{if(e.target.closest('button'))return;const r=box.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;h.setPointerCapture(e.pointerId);
+  h.onpointermove=m=>{Object.assign(box.style,{left:Math.max(0,Math.min(innerWidth-r.width,m.clientX-dx))+'px',top:Math.max(0,Math.min(innerHeight-40,m.clientY-dy))+'px',right:'auto',width:r.width+'px'})};
+  h.onpointerup=h.onpointercancel=()=>h.onpointermove=null};
+box.addEventListener('keydown',e=>e.stopPropagation());
+const btn=el('button',{id:'rkBtn',title:'風控助手',onclick:()=>toggle(box.hidden)});btn.setAttribute('aria-label','風控助手');
+btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
+$('#side').append(btn);window.riskToggle=()=>toggle(box.hidden);
+})();
+</script>
+</body></html>
