@@ -183,7 +183,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}body:not(.m) hea
 <footer id="bottom"><span id="ranges"></span><span class="sp"></span><button id="gotoBtn" title="跳到日期" aria-label="跳到日期" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4M8 15h7M12 12l3 3-3 3"/></svg></button><span class="grow"></span><button id="gridBtn">網格</button><span class="stat">OKX</span><span id="clock"></span></footer>
 <section id="ed"><div class="edbar"><b>指標代碼</b><input id="edName" aria-label="腳本名稱"><button id="edAdd" class="on">▷ 新增到圖表</button><button id="edSave">儲存</button><button id="edNew">新增空白</button><select id="edSel"></select><button id="edDel">刪除</button><button id="edClose">✕</button></div><textarea id="edCode" spellcheck="false" aria-label="指標代碼"></textarea><div id="edMsg"></div></section><dialog id="dlg"></dialog><div id="fav"></div><div id="toasts"></div>
 <div id="mbar"></div><div id="msheet"></div>
-<datalist id="syms"><option>BTC-USDT-SWAP<option>ETH-USDT-SWAP<option>SOL-USDT-SWAP<option>XRP-USDT-SWAP<option>DOGE-USDT-SWAP<option>BNB-USDT-SWAP<option>BTC-USDT<option>ETH-USDT</datalist>
+<datalist id="syms"><option>BTC-USDT-SWAP<option>ETH-USDT-SWAP<option>SOL-USDT-SWAP<option>XRP-USDT-SWAP<option>DOGE-USDT-SWAP<option>BNB-USDT-SWAP<option>BTC-USDT<option>ETH-USDT<option>EUR/USD<option>GBP/USD<option>USD/JPY<option>AUD/USD<option>GBP/JPY</datalist>
 <script>/*!
  * @license
  * TradingView Lightweight Charts™ v4.2.3
@@ -222,7 +222,32 @@ let ctype=store.get('ctype','candle');
 const sma=(a,n)=>{const o=[];let s=0;for(let i=0;i<a.length;i++){s+=a[i].close;if(i>=n)s-=a[i-n].close;if(i>=n-1)o.push({time:a[i].time,value:s/n})}return o};
 const boll=(a,n=20,k=2)=>{const m=[],u=[],l=[];for(let i=n-1;i<a.length;i++){const w=a.slice(i-n+1,i+1).map(x=>x.close),av=w.reduce((p,c)=>p+c,0)/n,sd=Math.sqrt(w.reduce((p,c)=>p+(c-av)**2,0)/n),time=a[i].time;m.push({time,value:av});u.push({time,value:av+k*sd});l.push({time,value:av-k*sd})}return[m,u,l]};
 const parse=r=>({time:+r[0]/1000+28800,open:+r[1],high:+r[2],low:+r[3],close:+r[4],vol:+(r[6]??r[5])});
-async function api(path){const r=await fetch(REST+path);const j=await r.json();if(j.code!=='0')throw new Error(j.msg||j.code);return j.data}
+// ───────── 外匯行情（Twelve Data，代號含「/」）─────────
+const FXTF={'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'4h','1Dutc':'1day','1Wutc':'1week','1Mutc':'1month'};
+const FXSYMS=['EUR/USD','GBP/USD','AUD/USD','NZD/USD','USD/JPY','USD/CHF','USD/CAD','EUR/JPY','GBP/JPY','AUD/JPY','CAD/JPY','CHF/JPY','EUR/GBP','EUR/CHF','EUR/AUD','GBP/AUD'];
+const fxCache=new Map(),fxUsed=[];let fxAsked=false;
+function fxKey(){let k='';try{k=localStorage.getItem('td_apikey')||''}catch{}
+ if(!k&&!fxAsked){fxAsked=true;k=(prompt('外匯行情需要 Twelve Data 免費 API 金鑰（twelvedata.com 註冊取得，只存在這台瀏覽器）：')||'').trim();if(k)try{localStorage.setItem('td_apikey',k)}catch{}}
+ return k}
+function fxSeries(sym,interval,size,ttl){
+ const id=[sym,interval,size].join(),c=fxCache.get(id);if(c&&Date.now()-c.at<ttl)return c.p;
+ const p=(async()=>{
+  const key=fxKey();if(!key)throw new Error('未輸入 Twelve Data 金鑰，重新整理可再輸入');
+  // 免費方案每分鐘 8 次
+  for(;;){const now=Date.now();while(fxUsed.length&&now-fxUsed[0]>61000)fxUsed.shift();if(fxUsed.length<8)break;await new Promise(r=>setTimeout(r,61000-(now-fxUsed[0])))}
+  fxUsed.push(Date.now());
+  const j=await(await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${interval}&outputsize=${size}&timezone=UTC&apikey=${encodeURIComponent(key)}`)).json();
+  if(j.status!=='ok'){if(j.code===401){fxAsked=false;try{localStorage.removeItem('td_apikey')}catch{}}throw new Error(j.message||'Twelve Data 錯誤')}
+  return j.values.map(x=>[String(Date.parse(x.datetime.length>10?x.datetime.replace(' ','T')+'Z':x.datetime+'T00:00:00Z')),x.open,x.high,x.low,x.close,x.volume||'0']);
+ })();
+ fxCache.set(id,{at:Date.now(),p});return p}
+async function fxApi(path){
+ const[kind,qs]=path.split('?'),q=new URLSearchParams(qs),sym=q.get('instId');
+ if(kind==='ticker'){const r=await fxSeries(sym,'1day',2,300000);return[{last:r[0][4],open24h:(r[1]||r[0])[4]}]}
+ if(kind==='history-candles')return[];
+ const iv=FXTF[q.get('bar')];if(!iv)throw new Error('外匯沒有這個週期，請改用其他週期');
+ return fxSeries(sym,iv,+q.get('limit')>100?5000:100,55000)}
+async function api(path){if(new URLSearchParams(path.split('?')[1]).get('instId')?.includes('/'))return fxApi(path);const r=await fetch(REST+path);const j=await r.json();if(j.code!=='0')throw new Error(j.msg||j.code);return j.data}
 
 // ───────── 工具定義：[id, 名稱, 點數(0=拖曳,-1=多點), 額外設定] ─────────
 const GROUPS=[
@@ -922,14 +947,14 @@ class Pane{
    for(let k=0;k<2;k++){const more=await api(`history-candles?${q}&limit=100&after=${rows.at(-1)[0]}`);if(!more.length)break;rows=rows.concat(more)}
    if(gen!==this.gen)return;
    this.merge(rows.map(parse));this.msg='';
-   const p=this.data.at(-1).close,prec=p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
+   const p=this.data.at(-1).close,prec=this.sym.includes('/')?(this.sym.endsWith('JPY')?3:5):p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
    [this.candle,...this.bb,...this.ema,...Object.values(this.ma)].forEach(s=>s.applyOptions({priceFormat:{type:'price',precision:prec,minMove:10**-prec}}));
    this.prec=prec;this.tick=0;this.render();
-   const sym=this.sym;fetch(REST.replace('market/','public/')+`instruments?instType=${/-SWAP$/.test(sym)?'SWAP':/-\d{6}$/.test(sym)?'FUTURES':'SPOT'}&instId=${encodeURIComponent(sym)}`).then(r=>r.json()).then(j=>{if(this.sym===sym&&+j.data?.[0]?.tickSz>0)this.tick=+j.data[0].tickSz}).catch(()=>{});
+   const sym=this.sym;if(!sym.includes('/'))fetch(REST.replace('market/','public/')+`instruments?instType=${/-SWAP$/.test(sym)?'SWAP':/-\d{6}$/.test(sym)?'FUTURES':'SPOT'}&instId=${encodeURIComponent(sym)}`).then(r=>r.json()).then(j=>{if(this.sym===sym&&+j.data?.[0]?.tickSz>0)this.tick=+j.data[0].tickSz}).catch(()=>{});
    this.scale().applyOptions({autoScale:true});
    this.chart.timeScale().setVisibleLogicalRange({from:this.data.length-140,to:this.data.length+8});
    this.startWS(gen);this.bf=this.backfill(gen,q);
-  }catch(e){if(gen===this.gen){this.msg=`載入失敗：${e.message}（確認代號與網路，5 秒後重試）`;setTimeout(()=>{if(gen===this.gen)this.load()},5000)}}
+  }catch(e){if(gen===this.gen){this.msg=`載入失敗：${e.message}（確認代號與網路，5 秒後重試）`;setTimeout(()=>{if(gen===this.gen)this.load()},this.sym.includes('/')?60000:5000)}}
   if(gen===this.gen){this.busy=false;this.info()}
  }
  async backfill(gen,q){
@@ -951,6 +976,8 @@ class Pane{
   setTimeout(()=>{if(gen===this.gen)this.busy=false},300);
  }
  startWS(gen){
+  // 外匯沒有推播：每分鐘更新，分頁在背景時暫停以節省額度
+  if(this.sym.includes('/')){this.poll=setInterval(()=>{if(!document.hidden)this.refresh(gen)},60000);return}
   const arg={channel:'candle'+this.tf,instId:this.sym};
   const open=()=>{
    if(gen!==this.gen)return;
@@ -2158,12 +2185,12 @@ function openSearch(add){
  const q=el('input',{type:'text',placeholder:'輸入代號，例如 DOGE',className:'sq'}),list=el('div',{className:'slist'});
  const choose=v=>{d.close();add?addWatch(v):setSymbol(v)};
  const draw=()=>{const k=q.value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');const all=instruments||[...$$('#syms option')].map(o=>o.value);
-  const hit=all.filter(i=>i.replace(/-/g,'').includes(k)).sort((a,b)=>(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,40);
+  const hit=all.filter(i=>i.replace(/[-\/]/g,'').includes(k)).sort((a,b)=>(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,40);
   list.textContent='';list.append(...hit.map(i=>el('button',{type:'button',textContent:i,onclick:()=>choose(i)})))};
- q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(v)choose(v.includes('-')?v:list.firstChild?.textContent||v)}};
- d.append(el('h4',{textContent:add?'加入自選清單':'搜尋商品（OKX）'}),q,list,el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(v)choose(/[-\/]/.test(v)?v:list.firstChild?.textContent||v)}};
+ d.append(el('h4',{textContent:add?'加入自選清單':'搜尋商品（OKX／外匯）'}),q,list,el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
  if(!d.open)d.showModal();draw();q.focus();
- if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=a.flat();if(q.isConnected)draw()}).catch(()=>{});
+ if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(a.flat());if(q.isConnected)draw()}).catch(()=>{});
 }
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
@@ -2773,7 +2800,7 @@ const fromHash=()=>{const m=/^#sym=([A-Z0-9-]+)$/.exec(location.hash);if(m){setS
 addEventListener('hashchange',fromHash);fromHash();
 </script><style>
 #rk{position:fixed;right:52px;top:60px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 80px);overflow:auto;z-index:40;background:#151a23;color:#d1d4dc;border:1px solid #2d3340;border-radius:12px;box-shadow:0 8px 30px #0008;font-size:13px}
-#rk[hidden],#rk.min .rkb{display:none}
+#rk[hidden],#rk.min .rkb,#rk [hidden]{display:none!important}
 #rk .rkh{display:flex;gap:8px;align-items:center;padding:10px 12px;cursor:move;touch-action:none;border-bottom:1px solid #2d3340}
 #rk .rkh b{font-size:15px}#rk .rkh span{flex:1;color:#787b86;overflow:hidden;white-space:nowrap}
 #rk .rkb{padding:10px 12px;display:flex;flex-direction:column;gap:8px}
@@ -2789,7 +2816,7 @@ addEventListener('hashchange',fromHash);fromHash();
 <div id="rk" hidden>
 <div class="rkh"><b>風控助手</b><span id="rkSym"></span><button data-a="min" title="縮小">－</button><button data-a="x" title="關閉">✕</button></div>
 <div class="rkb">
-<label>商品規格<select id="rkMode"><option value="chart">目前圖表商品（OKX）</option><option value="gold">黃金 XAUUSD（1 手 = 100 盎司）</option><option value="EURUSD">外匯 EURUSD</option><option value="GBPUSD">外匯 GBPUSD</option><option value="AUDUSD">外匯 AUDUSD</option><option value="NZDUSD">外匯 NZDUSD</option><option value="USDJPY">外匯 USDJPY</option><option value="USDCHF">外匯 USDCHF</option><option value="USDCAD">外匯 USDCAD</option><option value="EURJPY">外匯 EURJPY</option><option value="GBPJPY">外匯 GBPJPY</option><option value="AUDJPY">外匯 AUDJPY</option><option value="CADJPY">外匯 CADJPY</option><option value="CHFJPY">外匯 CHFJPY</option><option value="EURGBP">外匯 EURGBP</option><option value="EURCHF">外匯 EURCHF</option><option value="EURAUD">外匯 EURAUD</option><option value="GBPAUD">外匯 GBPAUD</option><option value="XAGUSD">白銀 XAGUSD（1 手 = 5,000 盎司）</option></select></label>
+<label>商品規格<select id="rkMode"><option value="chart">目前圖表商品</option><option value="gold">黃金 XAUUSD（1 手 = 100 盎司）</option><option value="EURUSD">外匯 EURUSD</option><option value="GBPUSD">外匯 GBPUSD</option><option value="AUDUSD">外匯 AUDUSD</option><option value="NZDUSD">外匯 NZDUSD</option><option value="USDJPY">外匯 USDJPY</option><option value="USDCHF">外匯 USDCHF</option><option value="USDCAD">外匯 USDCAD</option><option value="EURJPY">外匯 EURJPY</option><option value="GBPJPY">外匯 GBPJPY</option><option value="AUDJPY">外匯 AUDJPY</option><option value="CADJPY">外匯 CADJPY</option><option value="CHFJPY">外匯 CHFJPY</option><option value="EURGBP">外匯 EURGBP</option><option value="EURCHF">外匯 EURCHF</option><option value="EURAUD">外匯 EURAUD</option><option value="GBPAUD">外匯 GBPAUD</option><option value="XAGUSD">白銀 XAGUSD（1 手 = 5,000 盎司）</option></select></label>
 <small id="rkSpec"></small>
 <div class="g"><label>帳戶金額<input id="rkAcc" inputmode="decimal"></label><label>每筆最多虧損（%）<input id="rkPct" inputmode="decimal"></label></div>
 <div class="q"><button>0.5%</button><button>1%</button><button>2%</button><button>3%</button></div>
@@ -2813,7 +2840,7 @@ function load(s){ if(s in spec)return; spec[s]=null;
     if(!d)throw 0;spec[s]=d.ctType==='linear'?{size:+d.ctVal*(+d.ctMult||1),step:+d.lotSz,min:+d.minSz,unit:'張',coin:d.ctValCcy}:{err:'幣本位合約不支援試算'};calc()})
   .catch(()=>{delete spec[s];v('rkSpec').textContent='讀不到合約規格，5 秒後重試'});
 }
-function current(){const m=v('rkMode').value;
+function current(){const raw=v('rkMode').value,m=raw==='chart'&&sym().includes('/')?(sym()==='XAU/USD'?'gold':sym().replace('/','')):raw;
   if(m==='gold')return{size:100,step:.01,min:.01,unit:'手',name:'GOLD',note:'1 手 = 100 盎司・最小 0.01 手（各券商可能不同）'};
   if(m!=='chart'){const ag=m==='XAGUSD',base=m.slice(0,3),quote=m.slice(3),size=ag?5000:1e5;
     return{size,step:.01,min:.01,unit:'手',name:m,base,quote,pip:ag?0:quote==='JPY'?.01:.0001,
