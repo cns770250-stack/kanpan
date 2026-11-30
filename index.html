@@ -146,15 +146,43 @@ button.link{background:none;border:0;color:#2962ff;cursor:pointer;padding:0}
 .fibgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:12px 0 6px}.fibgrid>div{display:flex;align-items:center;gap:8px;min-width:0}.fibgrid input[type=number]{flex:1;width:0;min-width:0}.fibgrid .off input[type=number],.fibgrid .off input[type=color]{opacity:.45}
 .fibdlg .foot{margin-top:10px}.fibdlg .foot select{background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;padding:6px}
 #dlg>h4:first-child,#dlg>.dh{cursor:move;touch-action:none;user-select:none}
+
+#mbar,#msheet{display:none}
+body.m{height:100vh;height:100dvh}
+body.m #tools,body.m #side,body.m #fav,body.m #toolname{display:none!important}
+body.m #bottom{display:none}body.m.ranges #bottom{display:flex}
+body.m #mbar{display:flex;flex:none;gap:2px;align-items:stretch;height:56px;padding:3px 4px calc(3px + env(safe-area-inset-bottom));box-sizing:content-box;border-top:1px solid #252a34;background:#0e1116}
+#mbar button{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;background:none;border-color:transparent;font-size:11px;padding:0;position:relative;white-space:nowrap}
+#mbar button b{font-size:18px;font-weight:400;line-height:22px}
+#mbar button.on{background:#2962ff;color:#fff}
+#mbar button i{position:absolute;right:8px;top:2px;background:#f23645;color:#fff;border-radius:8px;font:10px/15px system-ui;min-width:15px;font-style:normal}
+#mbar .hint{flex:3;display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:#64b5f6;line-height:1.35;padding:0 4px}
+#mbar .go{background:#2962ff;color:#fff;flex:1.3}
+body.m #msheet.show{display:flex;flex-direction:column;position:fixed;left:0;right:0;bottom:0;max-height:66vh;max-height:66dvh;z-index:35;background:#161a23;border-top:1px solid #2d3340;border-radius:14px 14px 0 0;box-shadow:0 -8px 28px #000a}
+#msheet .tabs2{display:flex;gap:4px;overflow-x:auto;padding:8px;flex:none;scrollbar-width:none;border-bottom:1px solid #252a34}
+#msheet .tabs2 button{flex:none;padding:8px 12px;border-color:transparent;background:none}#msheet .tabs2 button.on{background:#2962ff;color:#fff}
+#msheet .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 8px 18px;overflow-y:auto}
+#msheet .grid button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;min-height:70px;padding:8px 2px;background:#1a1f29;font-size:11px;line-height:1.25}
+#msheet .grid svg{width:28px;height:28px;flex:none;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#msheet .grid svg .o{fill:#1a1f29}#msheet .grid svg text{fill:currentColor;stroke:none;text-anchor:middle;font-family:system-ui}
+#msheet .grid b{font-size:18px;font-weight:400;line-height:28px}
+body.m .menu button{padding:11px 12px;font-size:14px}
+body.m .props{bottom:34px;gap:8px;padding:8px}body.m .props button{min-width:38px;height:38px}body.m .props input[type=color]{width:42px;height:38px}body.m .props select{height:38px}
+body.m #panel{position:fixed;right:0;top:48px;bottom:62px;width:min(300px,86vw);z-index:15;background:#0e1116}
+body.m #toasts{bottom:70px!important;left:8px!important}
+body.m .pane .bar{overflow:hidden;white-space:nowrap}
+body.m #setBtn,body.m #fullBtn{display:none}
+body.m .maxbtn{top:auto;bottom:32px;right:80px}
+body.m header{padding-right:0}body.m .indnav{width:88px}
 </style></head><body>
 <header>
-<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入自選清單" aria-label="加入自選清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）">下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）">賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
+<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入自選清單" aria-label="加入自選清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）">下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）">賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
 </header>
 <div id="strip"><span id="chips"></span><span id="toolname"></span></div>
 <div id="indPop" class="pop"><h5>內建指標（點一下開關）</h5><div class="indg"><button data-ind="m7"></button><button data-ind="m21"></button><button data-ind="m60"></button><button data-ind="m200"></button><button data-ind="ema">EMA</button><button data-ind="bb">布林</button><button data-ind="vol">成交量</button><button data-ind="rsi">RSI</button><button data-ind="macd">MACD</button></div><h5>自訂指標</h5><button id="edBtn">{ } 指標代碼</button></div><div id="ctPop" class="pop"></div>
 <div class="body"><nav id="tools"></nav><main></main><aside id="panel"></aside><nav id="side"><button id="sWatch" title="自選清單" aria-label="自選清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z"/><path d="M9 8h6M9 11h6"/></svg></button><button id="sAlert" title="快訊清單" aria-label="快訊清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4"/></svg><i style="display:none"></i></button><button id="sTree" title="物件樹" aria-label="物件樹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button><button id="sCode" title="指標代碼" aria-label="指標代碼"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16"/></svg></button><button id="sTpl" title="版面模板與備份" aria-label="版面模板與備份"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button><span class="grow"></span><button id="sHelp" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 115 0c0 2-2.500 2-2.500 4M12 17v.5"/></svg></button></nav></div>
 <footer id="bottom"><span id="ranges"></span><span class="sp"></span><button id="gotoBtn" title="跳到日期" aria-label="跳到日期" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4M8 15h7M12 12l3 3-3 3"/></svg></button><span class="grow"></span><button id="gridBtn">網格</button><span class="stat">OKX</span><span id="clock"></span></footer>
 <section id="ed"><div class="edbar"><b>指標代碼</b><input id="edName" aria-label="腳本名稱"><button id="edAdd" class="on">▷ 新增到圖表</button><button id="edSave">儲存</button><button id="edNew">新增空白</button><select id="edSel"></select><button id="edDel">刪除</button><button id="edClose">✕</button></div><textarea id="edCode" spellcheck="false" aria-label="指標代碼"></textarea><div id="edMsg"></div></section><dialog id="dlg"></dialog><div id="fav"></div><div id="toasts"></div>
+<div id="mbar"></div><div id="msheet"></div>
 <datalist id="syms"><option>BTC-USDT-SWAP<option>ETH-USDT-SWAP<option>SOL-USDT-SWAP<option>XRP-USDT-SWAP<option>DOGE-USDT-SWAP<option>BNB-USDT-SWAP<option>BTC-USDT<option>ETH-USDT</datalist>
 <script>/*!
  * @license
@@ -173,6 +201,7 @@ const SUB_OPTS={handleScroll:{mouseWheel:true,pressedMouseMove:true,horzTouchDra
 const MA={m7:[7,'#f6c343'],m21:[21,'#29b6f6'],m60:[60,'#ab47bc'],m200:[200,'#ef5350']};
 const syncMA=()=>Object.keys(MA).forEach((k,i)=>MA[k][0]=cfg['p'+(i+1)]);
 const ind=store.get('ind',{m7:1,m21:1,m60:1,m200:1,bb:0,vol:1});
+let MOBILE=false, aimView=null;
 let drawings=store.get('draw',{}), tool='', history_=[], redo_=[], magnet=false, locked=false, hidden=false, hideInd=false, sel=null, active=0;
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
@@ -1035,11 +1064,11 @@ class Pane{
   return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;return{x,y,i}})}
  hit(m){
   if(hidden)return null;const l=this.list();
-  if(sel?.pane===this&&this.visible(sel.s)){const h=nearest(this.anchors(sel.s),m,10);if(h)return{s:sel.s,handle:h.i}}
+  if(sel?.pane===this&&this.visible(sel.s)){const h=nearest(this.anchors(sel.s),m,MOBILE?24:10);if(h)return{s:sel.s,handle:h.i}}
   for(let k=l.length-1;k>=0;k--){const s=l[k];if(!this.visible(s))continue;
-   const h=nearest(this.anchors(s),m,9);if(h)return{s,handle:h.i};
+   const h=nearest(this.anchors(s),m,MOBILE?18:9);if(h)return{s,handle:h.i};
    const z=this.zones.get(s);if(!z)continue;
-   if(z.seg.some(([a,b])=>segDist(m,a,b)<6)||z.box.some(([x,y,w,h])=>m.x>=Math.min(x,x+w)&&m.x<=Math.max(x,x+w)&&m.y>=Math.min(y,y+h)&&m.y<=Math.max(y,y+h)))return{s,handle:null};
+   if(z.seg.some(([a,b])=>segDist(m,a,b)<(MOBILE?15:6))||z.box.some(([x,y,w,h])=>m.x>=Math.min(x,x+w)&&m.x<=Math.max(x,x+w)&&m.y>=Math.min(y,y+h)&&m.y<=Math.max(y,y+h)))return{s,handle:null};
   }
   return null;
  }
@@ -1067,31 +1096,60 @@ class Pane{
   if(k===0||k===4)return{t:a.t,p:prev.p};if(k===2||k===6)return{t:prev.t,p:a.p};
   const dx=Math.cos(k*Math.PI/4),dy=Math.sin(k*Math.PI/4),len=(m.x-x)*dx+(m.y-y)*dy,q=this.pointAt({x:x+dx*len,y:y+dy*len},false);return q||a;
  }
+ press(m,shift,detail=1){
+  const a=this.pointAt(m);if(!a||!tool)return;
+  const s=this.draft;
+  if(s){const n=DEFS[s.type].n;s.pts[this.step_]=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;
+   if(n===-1){if(detail>1||(this.last&&Math.hypot(m.x-this.last.x,m.y-this.last.y)<5)){this.finishPath();return}this.step_++;s.pts.push({...a})}
+   else if(++this.step_>=n)this.finish();
+   this.last=m;return}
+  this.last=m;this.draft=this.make(tool,a);this.step_=1;
+  const n=DEFS[tool].n;if(n===1)this.finish();else if(n===-1)this.draft.pts.push({...a});
+ }
+ // 尚未放下的點跟著游標／準星走
+ follow(m,shift){
+  this.mouse=m;const s=this.draft;if(!s||DEFS[s.type].n===0)return;const a=this.pointAt(m);if(!a)return;
+  const b=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;for(let i=this.step_;i<s.pts.length;i++)s.pts[i]={...b}
+ }
+ plot(){const ts=this.chart.timeScale();return{w:ts.width(),h:this.wrap.clientHeight-ts.height()}}
+ clampPlot(q){const p=this.plot();return{x:Math.max(0,Math.min(p.w-1,q.x)),y:Math.max(0,Math.min(p.h-1,q.y))}}
+ aimCenter(){const p=this.plot();this.aim={x:p.w/2,y:p.h/2};this.mouse=this.aim}
+ placeAim(){if(!tool)return;if(aimView!==this){aimView=this;this.aimCenter()}this.measure=null;this.down=this.aim;this.press({...this.aim},false,1);if(tool)this.mouse=this.aim;mbar()}
  scrollLock(on){this.chart.applyOptions(on?{handleScroll:false,handleScale:false}:this.sk?SUB_OPTS:{handleScroll:true,handleScale:true})}
  bindPointer(){
   // 沒在畫圖時也要記游標位置，滑到圖形上才能顯示數據
   this.wrap.addEventListener('pointermove',e=>this.mouse=this.pos(e));
   const w=this.wrap,cv=this.cv;
+  // 手機版：拖曳移動準星（手指不擋落點），輕點一下才放點
+  let aim=null;
   cv.addEventListener('pointerdown',e=>{
    if(e.button)return;const m=this.pos(e);
    if(this.picking){const l=this.chart.timeScale().coordinateToLogical(m.x),x=this.data[Math.max(0,Math.min(this.data.length-1,Math.round(l)))];this.picking=false;this.replay=x.time;w.classList.remove('draw');this.render();this.rpUI();return}
-   const a=this.pointAt(m);if(!a||!tool)return;
-   if(this.sk&&SUB_NO.has(tool)){$('#toolname').textContent='這個工具需要K棒資料，只能畫在主圖';return}
+   if(!tool)return;
+   if(this.sk&&SUB_NO.has(tool)){$('#toolname').textContent='這個工具需要K棒資料，只能畫在主圖';if(MOBILE)toast('這個工具只能畫在主圖');return}
+   if(MOBILE&&DEFS[tool].n!==0){
+    if(aim)return;cv.setPointerCapture(e.pointerId);
+    if(aimView!==this){if(aimView){aimView.draft=null;aimView.aim=aimView.mouse=null}aimView=this}
+    if(!this.aim)this.aimCenter();
+    aim={id:e.pointerId,x:m.x,y:m.y,from:{...this.aim},t:Date.now(),moved:false};return}
+   const a=this.pointAt(m);if(!a)return;
    cv.setPointerCapture(e.pointerId);this.down=m;this.measure=null;
-   const s=this.draft;
-   if(s){const n=DEFS[s.type].n;s.pts[this.step_]=e.shiftKey&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;
-    if(n===-1){if(e.detail>1||(this.last&&Math.hypot(m.x-this.last.x,m.y-this.last.y)<5)){this.finishPath();return}this.step_++;s.pts.push({...a})}
-    else if(++this.step_>=n)this.finish();
-    this.last=m;return}
-   this.last=m;this.draft=this.make(tool,a);this.step_=1;
-   const n=DEFS[tool].n;if(n===1)this.finish();else if(n===-1)this.draft.pts.push({...a});
+   this.press(m,e.shiftKey,e.detail);
   });
   cv.addEventListener('pointermove',e=>{
-   const m=this.mouse=this.pos(e),s=this.draft;if(!s)return;const a=this.pointAt(m);if(!a)return;
-   if(DEFS[s.type].n===0){if(e.buttons)s.pts.push(a)}else{const b=e.shiftKey&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;for(let i=this.step_;i<s.pts.length;i++)s.pts[i]={...b}}
+   if(aim){if(e.pointerId!==aim.id)return;const n=this.pos(e),dx=n.x-aim.x,dy=n.y-aim.y;if(!aim.moved&&Math.hypot(dx,dy)<8)return;aim.moved=true;
+    this.aim=this.clampPlot({x:aim.from.x+dx,y:aim.from.y+dy});this.follow(this.aim);return}
+   const m=this.mouse=this.pos(e),s=this.draft;if(!s)return;
+   if(DEFS[s.type].n===0){const a=this.pointAt(m);if(a&&e.buttons)s.pts.push(a)}else this.follow(m,e.shiftKey);
+  });
+  cv.addEventListener('pointercancel',()=>aim=null);
+  cv.addEventListener('pointerup',e=>{
+   if(!aim||e.pointerId!==aim.id)return;const g=aim;aim=null;
+   if(!g.moved&&Date.now()-g.t<500)this.placeAim();
   });
   cv.addEventListener('pointerup',e=>{
    const s=this.draft;if(!s)return;const n=DEFS[s.type].n;
+   if(MOBILE&&n!==0)return;
    if(n===0){s.pts.length>1?this.finish():this.draft=null;return}
    const m=this.pos(e);
    if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){s.pts[1]=e.shiftKey?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
@@ -1114,9 +1172,11 @@ class Pane{
    let s=h.s,handle=h.handle;select(s,this);if(locked||s.lock)return;this.drag={s,handle};
    e.preventDefault();this.scrollLock(true);
    const orig=JSON.parse(JSON.stringify(s.pts)),from=this.pointAt(m,false),clone=e.ctrlKey||e.metaKey;let moved=false;
+   const hp=MOBILE&&handle!=null?this.anchors(s).find(q=>q.i===handle):null;
    const move=ev=>{
-    const n=this.pos(ev),a=this.pointAt(n,handle!=null&&magnet);if(!a)return;
+    let n=this.pos(ev);if(hp)n={x:hp.x+n.x-m.x,y:hp.y+n.y-m.y};const a=this.pointAt(n,handle!=null&&magnet);if(!a)return;
     if(!moved){if(Math.hypot(n.x-m.x,n.y-m.y)<3)return;moved=true;snapshot(this.key());if(clone){s={...JSON.parse(JSON.stringify(s)),id:uid()};this.list().push(s);handle=null;select(s,this)}this.drag={s,handle}}
+    if(hp)this.drag.at=n;
     if(handle!=null){
      if(s.type==='long'||s.type==='short'){const k=s.type==='long'?1:-1,[e,tp,sl]=s.pts,inner=(p,q)=>k*(p-q)>0?p:q;
       if(handle===1)tp.p=inner(a.p,e.p);else if(handle===2)sl.p=k*(a.p-e.p)<0?a.p:e.p;
@@ -1131,6 +1191,10 @@ class Pane{
     else if(addText){if(!s.tpos)s.tpos='mc';openProps(this,s);const t=$('#dlg textarea');t?.focus();t?.scrollIntoView({block:'center'})}};
    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
   },true);
+  // 拖畫線時不要讓頁面捲動或圖表跟著移
+  w.addEventListener('touchmove',e=>{if(this.drag&&e.cancelable){e.preventDefault();e.stopPropagation()}},{passive:false,capture:true});
+  // 手機畫圖中長按不跳選單、不取消工具
+  w.addEventListener('contextmenu',e=>{if(MOBILE&&tool){e.preventDefault();e.stopImmediatePropagation()}},true);
  }
  paint(){
   const w=this.wrap.clientWidth,h=this.wrap.clientHeight,r=devicePixelRatio||1,c=this.cv;
@@ -1162,10 +1226,14 @@ class Pane{
   }
   const inAdd=this.mouse&&this.addBox&&inRect(this.mouse,this.addBox)&&over?.handle==null&&this.wrap.matches(':hover');
   const want=inAdd?'text':cur;if((this.wrap.dataset.cur||'')!==want){if(want)this.wrap.dataset.cur=want;else delete this.wrap.dataset.cur}
-  if(tool&&this.mouse&&this.wrap.matches(':hover')){
-   let{x,y}=this.mouse;const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
+  if(MOBILE&&this.drag?.at){const{x,y}=this.drag.at;aimLines(g,x,y,pw,ph);const a=this.pointAt({x,y},false);if(a)aimLabel(g,x,y,pw,a.p.toFixed(this.prec))}
+  if(tool&&this.mouse&&(MOBILE?aimView===this&&DEFS[tool].n!==0:this.wrap.matches(':hover'))){
+   let{x,y}=this.mouse;
+   if(MOBILE){const q=magnet&&this.pointAt(this.mouse),px=q?this.X(q.t):x,py=q?this.Y(q.p):y,a=q||this.pointAt(this.mouse);
+    aimLines(g,px,py,pw,ph);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(px,py,9,0,7);g.stroke();g.fillStyle='#2962ff';g.beginPath();g.arc(px,py,2.5,0,7);g.fill();if(a)aimLabel(g,px,py,pw,a.p.toFixed(this.prec))}
+   else{const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
    g.strokeStyle='#787b86';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
-   if(a){g.setLineDash([]);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke();g.font='11px system-ui';g.fillStyle=cfg.txt;g.fillText(a.p.toFixed(this.prec),x+10,y-8)}
+   if(a){g.setLineDash([]);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke();g.font='11px system-ui';g.fillStyle=cfg.txt;g.fillText(a.p.toFixed(this.prec),x+10,y-8)}}
   }
   g.restore();
   if(this.aiSel&&this.aiSel.sym!==this.sym){this.aiSel=null;this.aiCard?.remove();this.aiCard=null}
@@ -1306,7 +1374,8 @@ function axisMenu(pane,x,y){
 setInterval(()=>panes.forEach(p=>p.pollQuote()),3000);
 let favs=store.get('favs',['trend','angle','hray','channel','rect','fib','fibext','long','short','xabcd','hs','frvp','brush','path','circle','text','table','callout']).filter(i=>DEFS[i]), clip=null;
 const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
-function setTool(t){tool=t;panes.flatMap(subViews).forEach(v=>{v.draft=null;v.wrap.classList.toggle('draw',!!t)});panes.forEach(p=>{p.draft=null;if(t&&p.picking)p.exitReplay();p.wrap.classList.toggle('draw',!!t||!!p.picking)});$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#toolname').textContent=t==='airange'?'點擊以設定範圍的起點與終點':t?`${DEFS[t].name}${DEFS[t].n>1?`（點 ${DEFS[t].n} 下）`:DEFS[t].n===-1?'（連點，右鍵或 Enter 結束）':DEFS[t].n===0?'（按住拖曳）':''}`:''}
+function setTool(t){tool=t;aimView=null;[...panes,...panes.flatMap(subViews)].forEach(v=>{v.aim=null;if(MOBILE)v.mouse=null});panes.flatMap(subViews).forEach(v=>{v.draft=null;v.wrap.classList.toggle('draw',!!t)});panes.forEach(p=>{p.draft=null;if(t&&p.picking)p.exitReplay();p.wrap.classList.toggle('draw',!!t||!!p.picking)});$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#toolname').textContent=t==='airange'?'點擊以設定範圍的起點與終點':t?`${DEFS[t].name}${DEFS[t].n>1?`（點 ${DEFS[t].n} 下）`:DEFS[t].n===-1?'（連點，右鍵或 Enter 結束）':DEFS[t].n===0?'（按住拖曳）':''}`:'';
+ if(MOBILE){$('#msheet').classList.remove('show');if(t&&DEFS[t].n!==0){const v=pane_();v.aimCenter();aimView=v}mbar()}}
 const pick=id=>{closeMenus();select(null);setTool(id)};
 // 選取後的快速列
 function select(s,pane){
@@ -2415,7 +2484,7 @@ function subView(pane,sk,el,chart,series){
   const ts=chart.timeScale(),shown=chart.options().timeScale.visible;
   return{width:()=>{if(shown)return ts.width();let w=0;try{w=chart.priceScale(chart.kbSide||'right').width()}catch{}return el.clientWidth-(w||80)},height:()=>shown?ts.height():0,
    logicalToCoordinate:l=>ts.logicalToCoordinate(l),coordinateToLogical:x=>ts.coordinateToLogical(x),options:()=>ts.options(),getVisibleLogicalRange:()=>ts.getVisibleLogicalRange()}}};
- const v=Object.create(pane),own={sk,wrap:el,cv,chart:proxy,zones:new pane.zones.constructor(),draft:null,measure:null,mouse:null,step_:0,last:null,down:null,hold:null,picking:false,aiSel:null,aiCard:null,hoverS:null,drawError:null,drag:null,addBox:null};
+ const v=Object.create(pane),own={sk,wrap:el,cv,chart:proxy,zones:new pane.zones.constructor(),draft:null,measure:null,mouse:null,step_:0,last:null,down:null,hold:null,picking:false,aiSel:null,aiCard:null,hoverS:null,drawError:null,drag:null,addBox:null,aim:null};
  for(const k in own)Object.defineProperty(v,k,{value:own[k],writable:true,configurable:true});
  Object.defineProperties(v,{candle:{get:series},
   prec:{get(){const s=series(),a=s?.coordinateToPrice(0),b=s?.coordinateToPrice(el.clientHeight),r=Math.abs(a-b);return r<.01?6:r<1?4:2}}});
@@ -2573,7 +2642,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').open&&panes.some(
 let watch=store.get('watch',['BTC-USDT-SWAP','ETH-USDT-SWAP','SOL-USDT-SWAP','XRP-USDT-SWAP','DOGE-USDT-SWAP','BNB-USDT-SWAP']),panel=store.get('panel',''),quotes={},fired=[],unread=0;
 function addWatch(v){if(!watch.includes(v))watch.push(v);store.set('watch',watch);openPanel('watch');pollWatch()}
 $('#plusBtn').onclick=()=>{addWatch(pane_().sym)};
-function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none'}
+function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none';if(MOBILE)mbar()}
 function openPanel(name){
  panel=name;store.set('panel',name);const box=$('#panel');box.textContent='';box.classList.toggle('show',!!name);
  $('#sWatch').classList.toggle('on',name==='watch');$('#sAlert').classList.toggle('on',name==='alert');
@@ -2643,6 +2712,62 @@ setInterval(()=>{$('#clock').textContent=new Date(Date.now()+28800000).toISOStri
 layoutName(store.get('layoutName',''));quickBar();setActive(0);openPanel(panel);badge();
 (function loop(){requestAnimationFrame(loop);panes.forEach(p=>{p.paint();for(const v of subViews(p))if(v.candle)v.paint()})})();
 setInterval(()=>panes.forEach(p=>{p.el.querySelector('.cd').textContent=p.replay?'':'收K '+countdown(p.tf);p.el.querySelector('.bar').dataset.title=p.sym+' · '+TFN[p.tf]}),500);
+// ───────── 電腦版／手機版 ─────────
+function aimLines(g,x,y,pw,ph){g.save();g.strokeStyle='#2962ff';g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();g.restore()}
+function aimLabel(g,x,y,pw,text){g.save();g.font='12px system-ui';const w=g.measureText(text).width+10,l=x+14+w>pw?x-14-w:x+14,t=y<30?y+10:y-28;g.fillStyle='#2962ff';g.fillRect(l,t,w,18);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,l+5,t+9);g.restore()}
+const toolIcon=id=>TICO[id]?ico(TICO[id]):`<b>${DEFS[id].name.slice(0,2)}</b>`;
+function mbar(){
+ const bar=$('#mbar');if(!MOBILE){bar.textContent='';return}
+ const btn=(icon,label,fn,cls)=>{const b=el('button',{type:'button',innerHTML:`<b>${icon}</b><span>${label}</span>`,onclick:()=>fn(b)});if(cls)b.className=cls;return b};
+ const mag=btn('🧲',magnet==='weak'?'弱磁鐵':magnet?'強磁鐵':'磁鐵關',()=>{magnet=!magnet?'weak':magnet==='weak'?'strong':false;store.set('magnet',magnet);$('[data-act=magnet]').classList.toggle('on',!!magnet);mbar()},magnet?'on':'');
+ bar.textContent='';
+ if(tool){
+  const d=DEFS[tool],v=aimView||pane_(),step=v.draft?v.step_+1:1;
+  const hint=el('span',{className:'hint'});
+  hint.textContent=d.n===0?`${d.name}：手指直接畫`:d.n===-1?`${d.name}：拖曳移準星，輕點放點`:`${d.name}${d.n>1?` 第 ${Math.min(step,d.n)}/${d.n} 點`:''}：拖曳移準星，輕點放點`;
+  bar.append(btn('✕','取消',()=>setTool('')),mag,hint);
+  if(d.n===-1&&v.draft&&v.draft.pts.length>2)bar.append(btn('✓','完成',()=>{v.finishPath();mbar()}));
+  if(d.n!==0)bar.append(btn('＋','放這點',()=>(aimView||pane_()).placeAim(),'go'));
+  return;
+ }
+ const alerts=btn('⏰','快訊',()=>$('#sAlert').click(),panel==='alert'?'on':'');
+ if(unread)alerts.append(el('i',{textContent:unread}));
+ bar.append(btn('✏️','繪圖',()=>openSheet()),btn('ƒx','指標',()=>setTimeout(()=>$('#indBtn').click())),mag,btn('↶','復原',()=>undo()),
+  btn('☆','自選',()=>{$('#sWatch').click();mbar()},panel==='watch'?'on':''),alerts,btn('⋯','更多',b=>{const r=b.getBoundingClientRect();showMenu([
+   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['指標代碼',()=>$('#edBtn').click()],null,
+   [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
+   [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
+   ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
+}
+let sheetTab=0;
+function openSheet(){
+ const box=$('#msheet');box.textContent='';
+ const tabs=[['常用',favs],...GROUPS.map(g=>[g[0].split('/')[0],g[2].flatMap(([,items])=>items.map(x=>x[0]))])];
+ const bar=el('div',{className:'tabs2'},...tabs.map(([n],i)=>el('button',{type:'button',textContent:n,className:i===sheetTab?'on':'',onclick:()=>{sheetTab=i;openSheet()}})),el('button',{type:'button',textContent:'✕ 關閉',onclick:()=>box.classList.remove('show')}));
+ const cell=(html,name,fn)=>el('button',{type:'button',innerHTML:html+`<span>${name}</span>`,onclick:()=>{box.classList.remove('show');fn()}});
+ const grid=el('div',{className:'grid'},...tabs[sheetTab][1].map(id=>cell(toolIcon(id),DEFS[id].name,()=>pick(id))));
+ if(!sheetTab)grid.append(cell('<b>✦</b>','AI 範圍',()=>{clearAiRange();pick('airange')}));
+ box.append(bar,grid);box.classList.add('show');
+}
+function mobileHelp(){const d=$('#dlg');d.oncancel=null;d.textContent='';d.append(el('h4',{textContent:'手機版操作'}),...['畫線：按「繪圖」選工具，手指在圖上任意處拖曳移動準星，輕點一下（或按「放這點」）放點','準星不在手指下面，所以不會擋住要點的位置','改畫線：點線選取，按住圓點附近拖曳；控制點照手指移動的距離走','移動整條：按住線身拖曳','長按畫線：選單（設定、複製、刪除）','筆刷、螢光筆：手指直接畫'].map(t=>el('p',{textContent:t})),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));d.showModal()}
+addEventListener('pointerdown',e=>{if(!e.target.closest('#msheet,#mbar'))$('#msheet').classList.remove('show')},true);
+const touchPhone=()=>matchMedia('(pointer:coarse)').matches&&Math.min(screen.width,screen.height)<=600;
+const deviceMode=()=>store.get('device','auto');
+function applyDevice(){
+ const mode=deviceMode(),next=mode==='mobile'||(mode==='auto'&&touchPhone()),changed=next!==MOBILE;
+ MOBILE=next;document.body.classList.toggle('m',next);
+ // 手機上選電腦版：用寬畫面排版（和瀏覽器的「電腦版網站」一樣）
+ const vp=$('meta[name=viewport]'),want=mode==='pc'&&touchPhone()?'width=1280':'width=device-width,initial-scale=1,viewport-fit=cover';
+ if(vp.content!==want)vp.content=want;
+ $('#devBtn').innerHTML=ico(next?'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>':'<rect x="3" y="4" width="18" height="13" rx="1"/><path d="M9 21h6M12 17v4"/>');
+ if(changed){setTool('');$('#msheet').classList.remove('show');closeMenus();document.body.classList.remove('ranges')}
+ mbar();
+ if(changed)setTimeout(()=>dispatchEvent(new Event('resize')),50);
+}
+$('#devBtn').onclick=e=>{const r=e.currentTarget.getBoundingClientRect(),m=deviceMode();showMenu([['auto','自動判斷'],['pc','電腦版'],['mobile','手機版']].map(([k,n])=>[n,()=>{store.set('device',k);applyDevice()},m===k?'✓':'']),r.right-220,r.bottom+4)};
+applyDevice();
+matchMedia('(pointer:coarse)').addEventListener?.('change',applyDevice);
+addEventListener('orientationchange',()=>setTimeout(applyDevice,200));
 // 由賽克斯開啟時帶入幣種：index.html#sym=BTC-USDT-SWAP
 const fromHash=()=>{const m=/^#sym=([A-Z0-9-]+)$/.exec(location.hash);if(m){setSymbol(m[1]);history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',fromHash);fromHash();
