@@ -195,6 +195,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}body:not(.m) hea
 .wld .pf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wld .pf span{display:flex;flex-direction:column;align-items:center;border-radius:5px;padding:6px 2px}
 #dlg label[hidden]{display:none!important}
 #panel .wlgw{display:flex;align-items:center;border-top:1px solid #1d222c}#panel .wlgw .wlg{flex:1;border:0}#panel .wlge{background:none;border:0;color:#787b86;padding:4px 10px}
+#clock{cursor:pointer}.zl{display:flex;flex-direction:column;max-height:60vh;overflow-y:auto;min-width:240px;margin-bottom:8px}.zl button{flex:none;text-align:left;background:none;border:0}.zl button.on{background:#2962ff;color:#fff}
 #panel.wl .ph .wln{flex:0 1 auto;margin-right:auto;font-weight:700;background:none;border:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 </style></head><body>
 <header>
@@ -936,7 +937,7 @@ class Pane{
   $('main').append(el);
   this.wrap=el.querySelector('.wrap');this.cv=el.querySelector('canvas');this.legend=el.querySelector('.legend');
   const L=LightweightCharts;
-  this.chart=L.createChart(el.querySelector('.chart'),{autoSize:true,layout:{background:{color:'#0e1116'},textColor:'#9598a1'},grid:{vertLines:{color:'#1b202a'},horzLines:{color:'#1b202a'}},crosshair:{mode:L.CrosshairMode.Normal},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8,minBarSpacing:.05},localization:{locale:'zh-TW',dateFormat:'yyyy-MM-dd'}});
+  this.chart=L.createChart(el.querySelector('.chart'),{autoSize:true,layout:{background:{color:'#0e1116'},textColor:'#9598a1'},grid:{vertLines:{color:'#1b202a'},horzLines:{color:'#1b202a'}},crosshair:{mode:L.CrosshairMode.Normal},timeScale:{timeVisible:true,secondsVisible:false,rightOffset:8,minBarSpacing:.05},localization:{locale:'zh-TW',dateFormat:'yyyy-MM-dd'}});tzApply(this.chart,this);
   this.candle=this.chart.addCandlestickSeries({upColor:'#26a69a',downColor:'#ef5350',borderVisible:false,wickUpColor:'#26a69a',wickDownColor:'#ef5350'});
   this.vol=this.chart.addHistogramSeries({priceScaleId:'v',priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false});
   this.volMa=this.chart.addLineSeries({priceScaleId:'v',color:'#2962ff',lineWidth:1,priceFormat:{type:'volume'},lastValueVisible:false,priceLineVisible:false,crosshairMarkerVisible:false});
@@ -1031,7 +1032,7 @@ class Pane{
  makeSub(k){
   const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';this.el.querySelector('.subs').append(el);
   const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
-  const auto=wireSub(this,chart,el,()=>builtinInfo(k));
+  tzApply(chart,this);const auto=wireSub(this,chart,el,()=>builtinInfo(k));
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
   const series=k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
   const levels=k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true})):null;
@@ -1082,7 +1083,7 @@ class Pane{
  pickReplay(){if(!this.data.length)return;setTool('');this.picking=true;this.pickI=null;this.wrap.classList.add('draw');this.rpUI()}
  exitReplay(silent){const was=this.replay;this.play(false);this.replay=null;this.picking=false;this.wrap.classList.toggle('draw',!!tool);this.rpUI();if(was&&!silent){this.render();this.chart.timeScale().scrollToRealTime()}}
  rpUI(){const rp=this.el.querySelector('.rp');rp.classList.toggle('show',!!(this.replay||this.picking));
-  rp.querySelector('.rmsg').textContent=this.picking?'移到要開始的K棒，點一下（手機：按住左右拖，放開）':this.replay?'回放中 '+fmt(this.replay).replace('T',' '):'';
+  rp.querySelector('.rmsg').textContent=this.picking?'移到要開始的K棒，點一下（手機：按住左右拖，放開）':this.replay?'回放中 '+zfmt(this.replay).replace('T',' '):'';
   rp.querySelector('[data-r=play]').textContent=this.timer?'⏸ 暫停':'▶ 播放'}
  pickIndex(m){const l=this.chart.timeScale().coordinateToLogical(m.x);return l==null?null:Math.max(0,Math.min(this.data.length-1,Math.round(l)))}
  back(){const i=this.data.findIndex(x=>x.time>=this.replay);if(i>0){this.play(false);this.replay=this.data[i-1].time;this.render();this.rpUI()}}
@@ -1295,7 +1296,7 @@ class Pane{
    g.save();g.setLineDash([]);g.fillStyle='rgba(41,98,255,.10)';g.fillRect(x,0,Math.max(0,pw-x),ph);
    g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
    const y=this.candle.priceToCoordinate(pb.close);if(y!=null){g.fillStyle='#2962ff';g.beginPath();g.arc(x,y,5,0,7);g.fill()}
-   const text='✂ '+fmt(pb.time).replace('T',' ');g.font='12px system-ui';const tw=g.measureText(text).width+12,tx=Math.max(0,Math.min(pw-tw,x-tw/2));
+   const text='✂ '+zfmt(pb.time).replace('T',' ');g.font='12px system-ui';const tw=g.measureText(text).width+12,tx=Math.max(0,Math.min(pw-tw,x-tw/2));
    g.fillStyle='#2962ff';g.fillRect(tx,ph-80,tw,20);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,tx+6,ph-70);g.restore()}}
   g.restore();
   if(this.aiSel&&this.aiSel.sym!==this.sym){this.aiSel=null;this.aiCard?.remove();this.aiCard=null}
@@ -1312,6 +1313,29 @@ class Pane{
    for(const v of alertPrices(this,s))if((prev.px-v)*(px-v)<=0&&prev.px!==v){s.alert=false;save();notify(`${this.sym} 觸及 ${DEFS[s.type].name} ${v.toFixed(this.prec)}`);break}}
  }
 }
+// ───────── 顯示時區（資料內部仍以 UTC+8 儲存，只改畫面上的時間） ─────────
+const ZONES=[['UTC','世界統一時間'],['Pacific/Honolulu','檀香山'],['America/Anchorage','錨地'],['America/Juneau','Juneau'],['America/Los_Angeles','洛杉磯'],['America/Phoenix','菲尼克斯'],['America/Vancouver','溫哥華'],['America/Denver','Denver'],['America/Chicago','芝加哥'],['America/El_Salvador','聖薩爾瓦多'],['America/Mexico_City','墨西哥城'],['America/Toronto','多倫多'],['America/Lima','利馬'],['America/Bogota','波哥大'],['America/New_York','紐約'],['America/Caracas','卡拉卡斯'],['America/Halifax','Halifax'],['America/Argentina/Buenos_Aires','布宜諾斯艾利斯'],['America/Santiago','聖地亞哥'],['America/Sao_Paulo','聖保羅'],['Atlantic/Azores','亞速爾群島'],['Europe/London','倫敦'],['Europe/Paris','巴黎'],['Europe/Berlin','柏林'],['Africa/Johannesburg','約翰尼斯堡'],['Europe/Athens','雅典'],['Europe/Istanbul','伊斯坦堡'],['Europe/Moscow','莫斯科'],['Asia/Dubai','杜拜'],['Asia/Kolkata','孟買／加爾各答'],['Asia/Bangkok','曼谷'],['Asia/Hong_Kong','香港'],['Asia/Shanghai','上海'],['Asia/Singapore','新加坡'],['Asia/Taipei','台北'],['Asia/Tokyo','東京'],['Asia/Seoul','首爾'],['Australia/Sydney','雪梨'],['Pacific/Auckland','奧克蘭']];
+let zone=store.get('zone','Asia/Taipei');if(!ZONES.some(z=>z[0]===zone))zone='Asia/Taipei';
+const zoneFmts=new Map(),tzCharts=new Map();
+function zoneParts(ms,z=zone){let f=zoneFmts.get(z);if(!f)zoneFmts.set(z,f=new Intl.DateTimeFormat('en-CA',{timeZone:z,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}));
+ return Object.fromEntries(f.formatToParts(ms).map(p=>[p.type,p.value]))}
+function zoneOffset(z){const now=Math.floor(Date.now()/1000)*1000,p=zoneParts(now,z),m=Math.round((Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second)-now)/60000),a=Math.abs(m);
+ return'UTC'+(m?(m>0?'+':'-')+Math.floor(a/60)+(a%60?':'+String(a%60).padStart(2,'0'):''):'')}
+// t 是圖表內部時間（UTC+8 秒）
+function zfmt(t){const p=zoneParts((t-28800)*1000);return`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}
+function tzApply(chart,pane){
+ tzCharts.set(chart,pane);const daily=()=>TF[pane.tf]>=86400,day=t=>new Date((t-28800)*1000).toISOString().slice(0,10);
+ chart.applyOptions({localization:{timeFormatter:t=>daily()?day(t):zfmt(t).replace('T',' ')},timeScale:{tickMarkFormatter:(t,type)=>{
+  const d=daily(),s=d?day(t):zfmt(t),y=s.slice(0,4),m=+s.slice(5,7),dd=+s.slice(8,10),hm=s.slice(11,16);
+  if(d)return type===0?y:type===1?m+'月':String(dd);
+  return type>=3&&hm!=='00:00'?hm:hm==='00:00'?m+'/'+dd:m+'/'+dd+' '+hm}}})
+}
+function setZone(z){zone=z;store.set('zone',z);for(const[chart,pane] of tzCharts){try{tzApply(chart,pane)}catch{tzCharts.delete(chart)}}panes.forEach(p=>p.rpUI?.());tickClock()}
+function tickClock(){const p=zoneParts(Date.now());$('#clock').textContent=`${p.hour}:${p.minute}:${p.second} ${zoneOffset(zone)}`}
+function openZones(){
+ const d=$('#dlg');if(d.open)d.close();d.oncancel=null;d.textContent='';
+ const list=el('div',{className:'zl'},...ZONES.map(([z,n])=>el('button',{type:'button',className:z===zone?'on':'',textContent:z==='UTC'?n:`(${zoneOffset(z)}) ${n}`,onclick:()=>{d.close();setZone(z)}})));
+ d.append(el('h4',{textContent:'時區'}),list,el('button',{type:'button',textContent:'關閉',onclick:()=>d.close()}));d.showModal();list.querySelector('.on')?.scrollIntoView({block:'center'})}
 const fmt=t=>new Date(t*1000).toISOString().slice(0,16);
 // ── 價格坐標右鍵選單 ──
 const AXIS_DEF={mode:'normal',only:false,lock:null,invert:false,left:false,plus:true,align:true,
@@ -1475,8 +1499,8 @@ function addAlert(p,at){const a=p.pointAt(at,false);if(a)openAlert(p,{value:a.p}
 function copyText(t){const manual=()=>prompt('請按 Ctrl+C 複製',t);navigator.clipboard?navigator.clipboard.writeText(t).catch(manual):manual()}
 function openTable(p){
  const d=$('#dlg');d.oncancel=null;d.textContent='';d.classList.add('wide');d.addEventListener('close',()=>d.classList.remove('wide'),{once:true});
- const data=p.view(),pr=p.prec??2,head=['時間 (UTC+8)','開','高','低','收','漲跌%','成交量'];
- const row=x=>[fmt(x.time).replace('T',' '),x.open.toFixed(pr),x.high.toFixed(pr),x.low.toFixed(pr),x.close.toFixed(pr),((x.close/x.open-1)*100).toFixed(2),String(+x.vol.toFixed(2))];
+ const data=p.view(),pr=p.prec??2,head=[`時間 (${zoneOffset(zone)})`,'開','高','低','收','漲跌%','成交量'];
+ const row=x=>[zfmt(x.time).replace('T',' '),x.open.toFixed(pr),x.high.toFixed(pr),x.low.toFixed(pr),x.close.toFixed(pr),((x.close/x.open-1)*100).toFixed(2),String(+x.vol.toFixed(2))];
  const line=(cells,tag)=>el('tr',{},...cells.map(c=>el(tag,{textContent:c})));
  const body=data.slice(-500).reverse().map(x=>{const r=line(row(x),'td');r.children[5].style.color=x.close>=x.open?cfg.up:cfg.dn;return r});
  d.append(el('h4',{textContent:`${p.sym} · ${TFN[p.tf]}　表格視圖（畫面列最新 ${body.length} 根）`}),
@@ -1552,9 +1576,11 @@ const saveSets=()=>store.set('fibsets',fibsets);
 function saveFibSet(s,name){
  const n=name.trim();if(!n||n==='__proto__')return false;
  if(setsOf(s.type).includes(n)&&!confirm(`覆蓋「${n}」？`))return false;
- (fibsets[s.type]??={})[n]=pickSet(s);saveSets();return true;
+ (fibsets[s.type]??={})[n]=pickSet(s);saveSets();rememberFib(s);return true;
 }
-function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(k==='text'&&p[k]===undefined)continue;if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}}
+// 斐波類工具：最後套用的範本就是之後新畫的預設
+function rememberFib(s){if(s.type.startsWith('fib')){templates[s.type]=pickSet(s);store.set('tpl',templates)}}
+function loadFibSet(s,n){const p=fibsets[s.type]?.[n];if(!p)return;if(isPos(s)){delete s.risk;delete s.riskPct}for(const k of setKeys(s.type)){if(k==='text'&&p[k]===undefined)continue;if(p[k]===undefined)delete s[k];else s[k]=JSON.parse(JSON.stringify(p[k]))}rememberFib(s)}
 function openTree(pane){
  const d=$('#dlg');d.oncancel=null;d.textContent='';const sym=pane.key(),l=drawings[sym]||[];
  d.append(el('h4',{textContent:sym+' 物件樹'}));
@@ -1697,7 +1723,7 @@ function openFibProps(pane,s,keep){
   if(v==='as'){const n=prompt('範本名稱');if(n)saveFibSet(s,n)}
   if(v.startsWith('p:'))loadFibSet(s,v.slice(2));
   if(v.startsWith('d:')&&confirm(`刪除範本「${v.slice(2)}」？`)){delete fibsets[s.type][v.slice(2)];saveSets()}
-  if(v==='55688')s.levels=[[-.25,'#f23645'],[0,'#787b86'],[.55688,'#ff9800'],[1,'#787b86']].map(([v,c])=>({v,c,on:true}));
+  if(v==='55688'){s.levels=[[-.25,'#f23645'],[0,'#787b86'],[.55688,'#ff9800'],[1,'#787b86']].map(([v,c])=>({v,c,on:true}));rememberFib(s)}
   if(v==='save'){templates[s.type]=pickSet(s);store.set('tpl',templates);alert('已儲存，之後新畫的會套用')}
   if(v==='load'||v==='reset'){const t=v==='load'?templates[s.type]||{}:{};for(const k of setKeys(s.type))if(k!=='text')delete s[k];Object.assign(s,{color:DEFS[s.type].color||'#2962ff',width:1.5,dash:0,alpha:.15,size:13,levels:defLevels(s.type)},JSON.parse(JSON.stringify(t)))}
   tpl.replaceChildren(...tplOpts().map(([v,t])=>el('option',{value:v,textContent:t})));tpl.value='';draw()});
@@ -1970,7 +1996,7 @@ function runScripts(pane,d){
     const key=pane.sym+pane.tf,look={layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}};
     if(old){x.sub=old.sub;chart=x.sub.chart;chart.applyOptions(look);if(x.sub.key!==key)x.sub.auto()}
     else{const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';pane.el.querySelector('.subs').append(el);
-     chart=L.createChart(el.firstChild,{autoSize:true,...look,timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
+     chart=L.createChart(el.firstChild,{autoSize:true,...look,timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});tzApply(chart,pane);
      const box={chart,el,auto:wireSub(pane,chart,el,()=>scriptInfo(name))};x.sub=box;box.view=subView(pane,name,el,chart,()=>box.main);
      const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>openParams(name)}
     x.sub.key=key;x.sub.el.querySelector('span').textContent=r.title+' ⚙';
@@ -2185,10 +2211,10 @@ function shotCanvas(){
     const st=getComputedStyle(n.parentElement);g.font=`${st.fontWeight} ${st.fontSize} ${st.fontFamily}`;g.fillStyle=st.color;g.textBaseline='middle';g.textAlign='left';
     g.fillText(n.textContent.replace(/⚙/g,''),r.left-x0,r.top-y0+r.height/2)}
   };
-  const now=fmt(Date.now()/1000+28800).replace('T',' ');
+  const now=zfmt(Date.now()/1000+28800).replace('T',' ');
   for(const{p,parts}of list){
    const pr=p.el.getBoundingClientRect();g.fillStyle=cfg.txt;g.font='bold 13px system-ui';g.textBaseline='middle';
-   g.fillText(`${p.sym}　${TFN[p.tf]}　${now} (UTC+8)`,pr.left-x0+8,pr.top-y0+16,pr.width-16);
+   g.fillText(`${p.sym}　${TFN[p.tf]}　${now} (${zoneOffset(zone)})`,pr.left-x0+8,pr.top-y0+16,pr.width-16);
    for(const{box,chart,cv}of parts){
     const r=box.getBoundingClientRect(),x=r.left-x0,y=r.top-y0;
     g.drawImage(chart.takeScreenshot(),x,y,r.width,r.height);
@@ -2904,7 +2930,8 @@ function countdown(tf){
  const l=end-now,d=Math.floor(l/DAY),h=Math.floor(l%DAY/3600),z=v=>String(v).padStart(2,'0');
  return(d?d+'天 ':'')+(h||d?h+':':'')+z(Math.floor(l%3600/60))+':'+z(l%60);
 }
-setInterval(()=>{$('#clock').textContent=new Date(Date.now()+28800000).toISOString().slice(11,19)+' UTC+8';topSync()},500);
+$('#clock').onclick=openZones;$('#clock').title='選擇時區';
+setInterval(()=>{tickClock();topSync()},500);
 layoutName(store.get('layoutName',''));quickBar();setActive(0);openPanel(panel);badge();
 (function loop(){requestAnimationFrame(loop);panes.forEach(p=>{p.paint();for(const v of subViews(p))if(v.candle)v.paint()})})();
 setInterval(()=>panes.forEach(p=>{p.el.querySelector('.cd').textContent=p.replay?'':'收K '+countdown(p.tf);p.el.querySelector('.bar').dataset.title=p.sym+' · '+TFN[p.tf]}),500);
@@ -2930,7 +2957,7 @@ function mbar(){
  if(unread)alerts.append(el('i',{textContent:unread}));
  bar.append(btn('✏️','繪圖',()=>openSheet()),btn('ƒx','指標',()=>setTimeout(()=>$('#indBtn').click())),mag,btn('↶','復原',()=>undo()),
   btn('☆','自選',()=>{$('#sWatch').click();mbar()},panel==='watch'?'on':''),alerts,btn('⋯','更多',b=>{const r=b.getBoundingClientRect();showMenu([
-   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['Pepperstone 黃金',()=>ppToggle(true)],['指標代碼',()=>$('#edBtn').click()],null,
+   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['時區',openZones],['Pepperstone 黃金',()=>ppToggle(true)],['指標代碼',()=>$('#edBtn').click()],null,
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
