@@ -2232,7 +2232,9 @@ function openSearch(add){
   list.textContent='';
   list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.split(/[-\/]/)[0],ic=el('i',{textContent:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
    return el('button',{type:'button',onclick:()=>choose(i)},ic,el('span',{className:'m'},el('b',{},...hl(shortSym(i),raw)),el('span',{},desc,el('u',{textContent:tag}))),el('span',{className:'ex',textContent:ex}))}));
-  if(!hit.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
+    if(!add&&(tab==='all'||tab==='fx')&&k&&(['XAUUSD','GOLD','PEPPERSTONE'].some(n=>n.startsWith(k)&&k.length>2)||raw.includes('黃金'))){const ic=el('i',{textContent:'P'});ic.style.background='#b8860b';
+   list.prepend(el('button',{type:'button',onclick:()=>{d.close();ppToggle(true)}},ic,el('span',{className:'m'},el('b',{textContent:'XAUUSD'}),el('span',{},'黃金／美元（另開視窗）',el('u',{textContent:'CFD'}))),el('span',{className:'ex',textContent:'Pepperstone'})))}
+  if(!list.children.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
  for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget));draw()}}));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
@@ -2928,7 +2930,7 @@ function mbar(){
  if(unread)alerts.append(el('i',{textContent:unread}));
  bar.append(btn('✏️','繪圖',()=>openSheet()),btn('ƒx','指標',()=>setTimeout(()=>$('#indBtn').click())),mag,btn('↶','復原',()=>undo()),
   btn('☆','自選',()=>{$('#sWatch').click();mbar()},panel==='watch'?'on':''),alerts,btn('⋯','更多',b=>{const r=b.getBoundingClientRect();showMenu([
-   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['指標代碼',()=>$('#edBtn').click()],null,
+   ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['Pepperstone 黃金',()=>ppToggle(true)],['指標代碼',()=>$('#edBtn').click()],null,
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
@@ -3055,6 +3057,37 @@ box.addEventListener('keydown',e=>e.stopPropagation());
 const btn=el('button',{id:'rkBtn',title:'風控助手',onclick:()=>toggle(box.hidden)});btn.setAttribute('aria-label','風控助手');
 btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>';
 $('#side').append(btn);window.riskToggle=()=>toggle(box.hidden);
+})();
+</script>
+<style>
+#pp{position:fixed;right:60px;top:70px;width:560px;height:440px;min-width:280px;min-height:260px;max-width:calc(100vw - 8px);max-height:calc(100vh - 8px);z-index:35;background:#151a23;border:1px solid #2d3340;border-radius:10px;box-shadow:0 8px 30px #0008;display:flex;flex-direction:column;overflow:hidden;resize:both}
+#pp[hidden]{display:none}
+#pp.full{left:0!important;top:0!important;right:auto;width:100vw!important;height:100dvh!important;max-width:none;max-height:none;border-radius:0;resize:none;z-index:45}
+#pp .h{display:flex;gap:8px;align-items:center;padding:6px 10px;cursor:move;touch-action:none;color:#d1d4dc;font-size:13px}
+#pp .h b{flex:1;white-space:nowrap;overflow:hidden}#pp .h a{color:#5b8cff;text-decoration:none;white-space:nowrap}
+#pp iframe{flex:1;border:0;width:100%;min-height:0}
+#pp small{padding:3px 10px 8px;color:#787b86}
+@media(max-width:800px){#pp{left:4px;right:4px;top:60px;width:auto;height:65dvh;resize:none}}
+</style>
+<div id="pp" hidden>
+<div class="h"><b>Pepperstone 黃金 XAUUSD</b><a href="https://www.tradingview.com/chart/?symbol=PEPPERSTONE%3AXAUUSD" target="_blank" rel="noopener">TradingView ↗</a><button data-a="full" title="放大／還原">⛶</button><button data-a="x" title="關閉">✕</button></div>
+<small>TradingView 提供的圖表。看盤台的指標、畫線、回放、快訊不適用於此視窗。</small>
+</div>
+<script>
+(()=>{
+const box=$('#pp'),h=box.querySelector('.h');
+// 用跨網域 iframe 嵌入，對方讀不到看盤台存的資料
+function toggle(on=box.hidden){box.hidden=!on;box.querySelector('iframe')?.remove();if(!on)return;
+ const q=new URLSearchParams({symbol:'PEPPERSTONE:XAUUSD',interval:'15',theme:'dark',style:'1',timezone:'Asia/Taipei',locale:'zh_TW',withdateranges:'1',hide_side_toolbar:'0',allow_symbol_change:'0'});
+ h.after(el('iframe',{src:'https://s.tradingview.com/widgetembed/?'+q,title:'Pepperstone XAUUSD 圖表'}))}
+box.querySelector('[data-a=x]').onclick=()=>toggle(false);
+box.querySelector('[data-a=full]').onclick=()=>box.classList.toggle('full');
+h.onpointerdown=e=>{if(e.target.closest('button,a')||box.classList.contains('full'))return;const r=box.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top,f=box.querySelector('iframe');h.setPointerCapture(e.pointerId);if(f)f.style.pointerEvents='none';
+ h.onpointermove=m=>Object.assign(box.style,{left:Math.max(0,Math.min(innerWidth-r.width,m.clientX-dx))+'px',top:Math.max(0,Math.min(innerHeight-40,m.clientY-dy))+'px',right:'auto',width:r.width+'px'});
+ h.onpointerup=h.onpointercancel=()=>{h.onpointermove=null;if(f)f.style.pointerEvents=''}};
+const btn=el('button',{id:'ppBtn',title:'Pepperstone 黃金',onclick:()=>toggle()});btn.setAttribute('aria-label','Pepperstone 黃金');
+btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h6l2 5H7zM4 13h6l2 5H2zM14 13h6l2 5H12z"/></svg>';
+$('#side').append(btn);window.ppToggle=toggle;
 })();
 </script>
 </body></html>
