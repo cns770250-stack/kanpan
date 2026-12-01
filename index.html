@@ -231,7 +231,15 @@ const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
 const DEF={...DARK,showGrid:true,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
-let cfg={...DEF,...store.get('cfg',{})};
+let cfg={...DEF,bgOp:60,bgFit:'cover',...store.get('cfg',{})};
+let bgData=store.get('bgimg','');
+const hexRgb=h=>{h=(h||'#000').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
+const chartBg=()=>bgData?'rgba(0,0,0,0)':cfg.bg;
+function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;
+ if(bgData){const a=(1-cfg.bgOp/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
+let bgImgEl=null;function bgLoad(){if(!bgData){bgImgEl=null;return}const i=new Image();i.onload=()=>{bgImgEl=i};i.src=bgData}bgLoad();
+function bgPaint(g,x,y,w,h){g.fillStyle=cfg.bg;g.fillRect(x,y,w,h);if(!bgImgEl)return;const iw=bgImgEl.naturalWidth,ih=bgImgEl.naturalHeight,k=cfg.bgFit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih),dw=iw*k,dh=ih*k;
+ g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.globalAlpha=cfg.bgOp/100;g.drawImage(bgImgEl,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 const save=()=>store.set('draw',drawings);
 const keysOf=sym=>Object.keys(drawings).filter(k=>k===sym||k.startsWith(sym+'#'));
 const allOf=sym=>keysOf(sym).flatMap(k=>drawings[k]);
@@ -1018,9 +1026,9 @@ class Pane{
  stopWS(){clearInterval(this.poll);clearInterval(this.ping);clearTimeout(this.retry);if(this.ws){this.ws.onclose=null;this.ws.close();this.ws=null}this.live=0}
  view(){if(!this.replay)return this.data;let n=this.data.length;while(n&&this.data[n-1].time>this.replay)n--;return this.data.slice(0,n)}
  theme(){
-  this.chart.applyOptions({layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}});
+  this.chart.applyOptions({layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}});
   this.candle.applyOptions({upColor:cfg.up,downColor:cfg.dn,wickUpColor:cfg.up,wickDownColor:cfg.dn});
-  this.wrap.style.background=cfg.bg;this.legend.style.color=cfg.txt;
+  wrapBg(this.wrap);this.legend.style.color=cfg.txt;
   const none='rgba(0,0,0,0)',plain=ctype==='candle',hollow=ctype==='hollow',other=!plain&&!hollow;
   this.candle.applyOptions({upColor:plain?cfg.up:none,downColor:other?none:cfg.dn,borderVisible:hollow,borderUpColor:cfg.up,borderDownColor:cfg.dn,wickVisible:!other,lastValueVisible:!other,priceLineVisible:!other});
   if(this.alt){this.chart.removeSeries(this.alt);this.alt=null}
@@ -1860,12 +1868,20 @@ $$('[data-ind]').forEach(b=>{const k=b.dataset.ind;b.classList.toggle('on',!!ind
 function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle('on',cfg.showGrid);panes.forEach(p=>{p.theme();p.render()})}
 function openSettings(){
  const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
- d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
+ d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span><button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="10" max="100" step="5" value="${cfg.bgOp}"> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
  <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
  d.querySelectorAll('input').forEach(i=>i.onchange=read);
- d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{cfg=b.dataset.th==='r'?{...DEF}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
+ d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(b.dataset.th==='r'){bgData='';store.set('bgimg','');bgLoad()}cfg=b.dataset.th==='r'?{...DEF,bgOp:60,bgFit:'cover'}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
+ const bf=d.querySelector('#bgFile');d.querySelector('#bgPick').onclick=()=>bf.click();
+ bf.onchange=()=>{const f=bf.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>alert('無法讀取這張圖片');
+  im.onload=()=>{const m=1920,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
+   const data=cv.toDataURL('image/jpeg',.82);bgData=data;store.set('bgimg',data);if(store.get('bgimg','')!==data)alert('圖片太大，瀏覽器空間不夠，這次只在本次開啟時有效；請換較小的圖片才能長期保存');
+   bgLoad();applyCfg();openSettings()};im.src=u};
+ const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';store.set('bgimg','');bgLoad();applyCfg();openSettings()};
+ const bt=d.querySelector('#bgFit');if(bt)bt.onchange=()=>{cfg.bgFit=bt.value;bgLoad();applyCfg()};
+ d.querySelector('[name=bgOp]')?.addEventListener('input',e=>{cfg.bgOp=+e.target.value;applyCfg()});
  d.oncancel=null;if(!d.open)d.showModal();
 }
 $('#setBtn').onclick=openSettings;
@@ -2217,6 +2233,7 @@ function shotCanvas(){
    g.fillText(`${p.sym}　${TFN[p.tf]}　${now} (${zoneOffset(zone)})`,pr.left-x0+8,pr.top-y0+16,pr.width-16);
    for(const{box,chart,cv}of parts){
     const r=box.getBoundingClientRect(),x=r.left-x0,y=r.top-y0;
+    if(box===p.wrap&&bgImgEl)bgPaint(g,x,y,r.width,r.height);
     g.drawImage(chart.takeScreenshot(),x,y,r.width,r.height);
     if(cv?.width)g.drawImage(cv,x,y,r.width,r.height);
     for(const e of box.querySelectorAll(':scope>.legend,:scope>span,:scope>.pslot,:scope>.axcd'))if(e.offsetParent)html(e);
