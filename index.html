@@ -194,6 +194,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}body:not(.m) hea
 .wld .vb{height:6px;background:#26c6da}.wld .vb i{display:block;height:100%;background:#2962ff;border-right:2px solid #151a23}
 .wld .pf{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.wld .pf span{display:flex;flex-direction:column;align-items:center;border-radius:5px;padding:6px 2px}
 #dlg label[hidden]{display:none!important}
+#panel .wlgw{display:flex;align-items:center;border-top:1px solid #1d222c}#panel .wlgw .wlg{flex:1;border:0}#panel .wlge{background:none;border:0;color:#787b86;padding:4px 10px}
 #panel.wl .ph .wln{flex:0 1 auto;margin-right:auto;font-weight:700;background:none;border:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
 </style></head><body>
 <header>
@@ -931,7 +932,7 @@ class Pane{
   this.i=i;this.data=[];this.gen=0;this.zones=new WeakMap();
   const cfg=store.get('pane'+i,i?{sym:'ETH-USDT-SWAP',tf:'1H'}:{sym:'BTC-USDT-SWAP',tf:'15m'});this.sym=cfg.sym;this.tf=cfg.tf;
   const el=this.el=document.createElement('div');el.className='pane';
-  el.innerHTML=`<div class="bar"><input class="sym" list="syms">${Object.keys(TF).map(t=>`<button data-tf="${t}">${t.replace('utc','')}</button>`).join('')}<span class="price"></span><span class="stat cd"></span><button class="rbtn">⏮ 回放</button></div><div class="rp"><span class="rmsg"></span><button data-r="play">▶ 播放</button><button data-r="step">下一根</button><select><option value="1000">1x</option><option value="500">2x</option><option value="200">5x</option><option value="80">12x</option></select><button data-r="pick">重選起點</button><button data-r="exit">結束回放</button></div><div class="props"></div><div class="wrap"><div class="chart"></div><canvas></canvas><div class="legend"></div></div><div class="subs"></div>`;
+  el.innerHTML=`<div class="bar"><input class="sym" list="syms">${Object.keys(TF).map(t=>`<button data-tf="${t}">${t.replace('utc','')}</button>`).join('')}<span class="price"></span><span class="stat cd"></span><button class="rbtn">⏮ 回放</button></div><div class="rp"><span class="rmsg"></span><button data-r="play">▶ 播放</button><button data-r="back">上一根</button><button data-r="step">下一根</button><select><option value="1000">1x</option><option value="500">2x</option><option value="200">5x</option><option value="80">12x</option></select><button data-r="pick">重選起點</button><button data-r="exit">結束回放</button></div><div class="props"></div><div class="wrap"><div class="chart"></div><canvas></canvas><div class="legend"></div></div><div class="subs"></div>`;
   $('main').append(el);
   this.wrap=el.querySelector('.wrap');this.cv=el.querySelector('canvas');this.legend=el.querySelector('.legend');
   const L=LightweightCharts;
@@ -952,7 +953,7 @@ class Pane{
   this.chart.subscribeCrosshairMove(p=>{this.hover=p.time;this.info()});
   this.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r)return;for(const k in this.subs)this.subs[k].chart.timeScale().setVisibleLogicalRange(r);(this.sx||[]).forEach(x=>x.sub?.chart.timeScale().setVisibleLogicalRange(r));if(r.from<20)this.older()});
   el.querySelector('.rbtn').onclick=()=>this.replay||this.picking?this.exitReplay():this.pickReplay();
-  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>({play:()=>this.play(!this.timer),step:()=>{this.play(false);this.step()},pick:()=>{this.exitReplay();this.pickReplay()},exit:()=>this.exitReplay()})[b.dataset.r]());
+  el.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>({play:()=>this.play(!this.timer),back:()=>this.back(),step:()=>{this.play(false);this.step()},pick:()=>{this.exitReplay();this.pickReplay()},exit:()=>this.exitReplay()})[b.dataset.r]());
   el.querySelector('.rp select').onchange=()=>this.timer&&this.play(true);
   this.axisInit();this.bindPointer();maxInit(this);this.theme();
   this.load();
@@ -1078,11 +1079,13 @@ class Pane{
   this.legend.innerHTML=h;
  }
  // 回放
- pickReplay(){if(!this.data.length)return;setTool('');this.picking=true;this.wrap.classList.add('draw');this.rpUI()}
+ pickReplay(){if(!this.data.length)return;setTool('');this.picking=true;this.pickI=null;this.wrap.classList.add('draw');this.rpUI()}
  exitReplay(silent){const was=this.replay;this.play(false);this.replay=null;this.picking=false;this.wrap.classList.toggle('draw',!!tool);this.rpUI();if(was&&!silent){this.render();this.chart.timeScale().scrollToRealTime()}}
  rpUI(){const rp=this.el.querySelector('.rp');rp.classList.toggle('show',!!(this.replay||this.picking));
-  rp.querySelector('.rmsg').textContent=this.picking?'點圖上任一根K棒作為起點':this.replay?'回放中 '+fmt(this.replay).replace('T',' '):'';
+  rp.querySelector('.rmsg').textContent=this.picking?'移到要開始的K棒，點一下（手機：按住左右拖，放開）':this.replay?'回放中 '+fmt(this.replay).replace('T',' '):'';
   rp.querySelector('[data-r=play]').textContent=this.timer?'⏸ 暫停':'▶ 播放'}
+ pickIndex(m){const l=this.chart.timeScale().coordinateToLogical(m.x);return l==null?null:Math.max(0,Math.min(this.data.length-1,Math.round(l)))}
+ back(){const i=this.data.findIndex(x=>x.time>=this.replay);if(i>0){this.play(false);this.replay=this.data[i-1].time;this.render();this.rpUI()}}
  step(){const n=this.data.find(x=>x.time>this.replay);if(!n){this.play(false);return}this.replay=n.time;this.render();this.rpUI()}
  play(on){clearInterval(this.timer);this.timer=on&&this.replay?setInterval(()=>this.step(),+this.el.querySelector('.rp select').value):null;if(this.el)this.rpUI()}
  // 時間 <-> 邏輯索引（可跨週期、可畫到未來）
@@ -1171,9 +1174,12 @@ class Pane{
   const w=this.wrap,cv=this.cv;
   // 手機版：拖曳移動準星（手指不擋落點），輕點一下才放點
   let aim=null;
+  cv.addEventListener('pointermove',e=>{if(this.picking)this.pickI=this.pickIndex(this.pos(e))});
+  cv.addEventListener('pointerup',e=>{if(!this.picking||this.pickDown!==e.pointerId)return;this.pickDown=null;const x=this.data[this.pickIndex(this.pos(e))];if(!x)return;this.picking=false;this.replay=x.time;w.classList.toggle('draw',!!tool);this.render();this.rpUI()});
+  cv.addEventListener('pointercancel',()=>this.pickDown=null);
   cv.addEventListener('pointerdown',e=>{
    if(e.button)return;const m=this.pos(e);
-   if(this.picking){const l=this.chart.timeScale().coordinateToLogical(m.x),x=this.data[Math.max(0,Math.min(this.data.length-1,Math.round(l)))];this.picking=false;this.replay=x.time;w.classList.remove('draw');this.render();this.rpUI();return}
+   if(this.picking){this.pickI=this.pickIndex(m);this.pickDown=e.pointerId;cv.setPointerCapture(e.pointerId);return}
    if(!tool)return;
    if(this.sk&&SUB_NO.has(tool)){$('#toolname').textContent='這個工具需要K棒資料，只能畫在主圖';if(MOBILE)toast('這個工具只能畫在主圖');return}
    if(MOBILE&&DEFS[tool].n!==0){
@@ -1284,6 +1290,13 @@ class Pane{
    g.strokeStyle='#787b86';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
    if(a){g.setLineDash([]);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke();g.font='11px system-ui';g.fillStyle=cfg.txt;g.fillText(a.p.toFixed(this.prec),x+10,y-8)}}
   }
+  const pb=this.picking&&this.pickI!=null&&this.data[this.pickI];
+  if(pb){const x=this.chart.timeScale().logicalToCoordinate(this.pickI);if(x!=null){
+   g.save();g.setLineDash([]);g.fillStyle='rgba(41,98,255,.10)';g.fillRect(x,0,Math.max(0,pw-x),ph);
+   g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke();
+   const y=this.candle.priceToCoordinate(pb.close);if(y!=null){g.fillStyle='#2962ff';g.beginPath();g.arc(x,y,5,0,7);g.fill()}
+   const text='✂ '+fmt(pb.time).replace('T',' ');g.font='12px system-ui';const tw=g.measureText(text).width+12,tx=Math.max(0,Math.min(pw-tw,x-tw/2));
+   g.fillStyle='#2962ff';g.fillRect(tx,ph-80,tw,20);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,tx+6,ph-70);g.restore()}}
   g.restore();
   if(this.aiSel&&this.aiSel.sym!==this.sym){this.aiSel=null;this.aiCard?.remove();this.aiCard=null}
   paintAiRange(this,g,ph);
@@ -2724,8 +2737,13 @@ function moveToSection(s,head){watch=watch.filter(x=>x!==s);let i=watch.indexOf(
 function rowMenu(s,x,y){
  const secs=watch.filter(v=>v.startsWith('###'));
  showMenu([...(secs.length?secs.map(h=>['移到：'+h.slice(3),()=>moveToSection(s,h)]):[['建立板塊後可分類',addSection]]),null,['移出清單',()=>{watch=watch.filter(v=>v!==s);saveWatch();openPanel('watch')}]],x,y)}
+// 自動分組改名時，先轉成自訂板塊
+function renameSection(key,old){
+ const n=prompt('板塊名稱',old)?.trim();if(!n||n===old)return;
+ if(watch.includes('###'+n)){toast('已經有這個板塊');return}
+ toSections();const i=watch.indexOf(key.startsWith('###')?key:'###'+old);if(i<0)return;watch[i]='###'+n;saveWatch();openPanel('watch')}
 function sectionMenu(head,x,y){showMenu([
- ['重新命名板塊',()=>{const n=prompt('板塊名稱',head.slice(3))?.trim();if(n&&!watch.includes('###'+n)){watch[watch.indexOf(head)]='###'+n;saveWatch();openPanel('watch')}}],
+ ['重新命名板塊',()=>renameSection(head,head.slice(3))],
  ['刪除板塊（保留商品）',()=>{watch=watch.filter(v=>v!==head);saveWatch();openPanel('watch')}]],x,y)}
 const tvSym=s=>s.includes('/')?'FX:'+s.replace('/',''):'OKX:'+shortSym(s);
 function fromTv(t){
@@ -2788,9 +2806,9 @@ function watchView(box){
  const list=el('div',{className:'wll'}),shut=store.get('watchShut',{});
  for(const[k,name,items] of watchGroups()){
   const body=el('div',{hidden:!!shut[k]}),head=el('button',{className:'wlg',textContent:(shut[k]?'› ':'⌄ ')+name,onclick:()=>{body.hidden=!body.hidden;const o=store.get('watchShut',{});o[k]=body.hidden;store.set('watchShut',o);head.textContent=(body.hidden?'› ':'⌄ ')+name}});
-  if(k.startsWith('###'))head.oncontextmenu=e=>{e.preventDefault();sectionMenu(k,e.clientX,e.clientY)};
+  if(k)head.oncontextmenu=e=>{e.preventDefault();k.startsWith('###')?sectionMenu(k,e.clientX,e.clientY):renameSection(k,name)};
   for(const s of items){const row=el('div',{className:'wr'},el('button',{className:'go',onclick:()=>{setSymbol(s);watchDetail()}},...[shortSym(s).replace('/',''),'','',''].map(t=>el('span',{textContent:t}))),el('button',{className:'rm',textContent:'✕',title:'移出清單',onclick:()=>{watch=watch.filter(x=>x!==s);saveWatch();openPanel('watch')}}));row.oncontextmenu=e=>{e.preventDefault();rowMenu(s,e.clientX,e.clientY)};row.dataset.s=s;body.append(row)}
-  list.append(head,body);
+  list.append(el('div',{className:'wlgw'},head,...(k?[el('button',{className:'wlge',textContent:'✎',title:'改名稱',onclick:()=>renameSection(k,name)})]:[])),body);
  }
  box.append(list,el('div',{className:'wld'}));
 }
