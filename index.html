@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>小明看盤台</title>
+<title>GZ</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#0e1116;color:#d1d4dc;font:13px system-ui,"Microsoft JhengHei",sans-serif;height:100vh;display:flex;flex-direction:column;overflow:hidden}
@@ -3134,4 +3134,125 @@ btn.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h6l2 5H7
 $('#side').append(btn);window.ppToggle=toggle;
 })();
 </script>
+<script>
+/* ===== GZ 帳號／審核／雲端同步（Firebase）===== */
+(()=>{
+const GZ_FB={apiKey:'',authDomain:'',projectId:'',appId:''};   // ← 照「GZ後端設定.md」貼上你的 Firebase 設定
+const V='10.12.2';
+const GATE=['#sWatch','#sAlert','#sCode','#sTpl','#rkBtn','#itBtn','#alBtn','#aiBtn','#saxisBtn','#plusBtn'];   // 需審核通過才能用的功能（可自行增減）
+const conf=!!GZ_FB.apiKey;
+const $=s=>document.querySelector(s);
+const css=document.createElement('style');css.textContent=`
+#gzLogo{font:900 italic 26px/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:2px;margin:0 8px 0 2px;color:#ffe27a;user-select:none;
+ text-shadow:0 1px 0 #f0c64f,0 2px 0 #d9a82f,0 3px 0 #b88a1d,0 4px 0 #946c12,0 5px 0 #7a570d,0 6px 8px rgba(0,0,0,.65),0 10px 16px rgba(0,0,0,.45),-1px -1px 0 #fff3b8;transform:perspective(300px) rotateX(12deg)}
+#gzAcct{margin-left:auto}#gzAcct.ok{border-color:#26a69a;color:#26a69a}#gzAcct.wait{border-color:#f0b90b;color:#f0b90b}
+#gzDlg{border:1px solid #2d3340;border-radius:8px;background:#161b24;color:#d1d4dc;padding:16px;width:min(380px,92vw)}#gzDlg::backdrop{background:rgba(0,0,0,.55)}
+#gzDlg h4{margin-bottom:10px;font-size:15px}#gzDlg .f{display:flex;flex-direction:column;gap:8px}#gzDlg input{width:100%;padding:8px}
+#gzDlg .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#gzDlg .row button{flex:1;padding:8px}#gzDlg .msg{margin:8px 0 0;min-height:18px;color:#f0b90b;font-size:12px;line-height:1.5}
+#gzDlg .tabs{display:flex;gap:6px;margin-bottom:10px}#gzDlg .tabs button{flex:1}#gzDlg small{color:#787b86}
+#gzDlg .ul{max-height:50vh;overflow:auto;margin-top:8px}#gzDlg .ur{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid #252a34}#gzDlg .ur span{flex:1;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+`;document.head.append(css);
+const hd=$('header');
+const logo=document.createElement('span');logo.id='gzLogo';logo.textContent='GZ';hd.prepend(logo);
+if(!conf)return;                       // 未設定後端：全部功能維持開放
+const acct=document.createElement('button');acct.id='gzAcct';acct.textContent='登入／註冊';hd.append(acct);
+const dlg=document.createElement('dialog');dlg.id='gzDlg';document.body.append(dlg);
+let reging=false,st='guest',isAdmin=false,user=null,fb={},db=null,auth=null,counter=null;
+const ERR={'auth/email-already-in-use':'這個 Email 已註冊','auth/weak-password':'密碼至少 6 碼','auth/invalid-email':'Email 格式不對','auth/invalid-credential':'帳號或密碼錯誤','auth/wrong-password':'帳號或密碼錯誤','auth/user-not-found':'帳號或密碼錯誤','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'網路連不上'};
+const em=e=>ERR[e?.code]||e?.message||String(e);
+const ST={none:'未完成',pending:'審核中',approved:'已通過',rejected:'未通過'};
+function paint(){acct.className=st==='approved'?'ok':st==='pending'?'wait':'';acct.textContent=user?('👤 '+(ST[st]||'')+(isAdmin?' ‧管理':'')):'登入／註冊'}
+const lsKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith('kb_'));
+const clearLocal=()=>lsKeys().forEach(k=>localStorage.removeItem(k));
+async function boot(){
+ const base=`https://www.gstatic.com/firebasejs/${V}/`;
+ const[a,au,fs]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js')]);
+ Object.assign(fb,au,fs);const app=a.initializeApp(GZ_FB);auth=au.getAuth(app);db=fs.getFirestore(app);
+ au.onAuthStateChanged(auth,async u=>{
+  if(reging)return;user=u;st='guest';isAdmin=false;
+  if(u){try{
+    const s=await fb.getDoc(fb.doc(db,'users',u.uid));st=s.exists()?(s.data().status||'pending'):'none';
+    try{isAdmin=(await fb.getDoc(fb.doc(db,'admins',u.uid))).exists()}catch{}
+    if(st==='approved')await pull();
+  }catch(e){console.warn(e)}}
+  paint();if(dlg.open)view();
+ });
+}
+async function getCounter(){try{const s=await fb.getDoc(fb.doc(db,'meta','counter'));counter=s.exists()?s.data():null}catch{counter=null}return counter}
+// ---- 每人獨立：資料存在 users/{uid}/kv ----
+async function pull(){
+ if(sessionStorage.getItem('gz_sync')===user.uid)return;
+ const snap=await fb.getDocs(fb.collection(db,'users',user.uid,'kv'));
+ sessionStorage.setItem('gz_sync',user.uid);
+ if(snap.empty){lsKeys().forEach(push);return}
+ clearLocal();snap.forEach(d=>{try{localStorage.setItem(d.id,d.data().v)}catch{}});location.reload();
+}
+const dirty=new Set();let tm=0;
+function push(k){dirty.add(k);clearTimeout(tm);tm=setTimeout(flush,2000)}
+async function flush(){if(!user||st!=='approved')return;const ks=[...dirty];dirty.clear();
+ for(const k of ks){const v=localStorage.getItem(k);if(v==null||v.length>900000)continue;try{await fb.setDoc(fb.doc(db,'users',user.uid,'kv',k),{v})}catch(e){console.warn(e)}}}
+const _set=store.set;store.set=function(k,v){_set.call(store,k,v);if(user&&st==='approved')push('kb_'+k)};
+addEventListener('pagehide',()=>{if(dirty.size)flush()});
+// ---- 功能鎖 ----
+document.addEventListener('click',e=>{if(st==='approved')return;const b=e.target.closest(GATE.join(','));if(!b)return;e.preventDefault();e.stopImmediatePropagation();open('此功能需註冊並通過審核才能使用')},true);
+if(window.riskToggle){const r=window.riskToggle;window.riskToggle=(...a)=>st==='approved'?r(...a):open('此功能需註冊並通過審核才能使用')}
+// ---- 對話框 ----
+let mode='login',note='';
+function open(n){note=n||'';view();if(!dlg.open)dlg.showModal()}
+acct.onclick=()=>open();
+const h=(t)=>{const d=document.createElement('div');d.innerHTML=t;return d};
+async function view(){
+ dlg.innerHTML='';
+ if(!user){await getCounter();const full=!counter||counter.open===false||counter.count>=counter.limit;
+  const w=h(`<h4>GZ 帳號</h4><div class="tabs"><button data-m="login" class="${mode==='login'?'on':''}">登入</button><button data-m="reg" class="${mode==='reg'?'on':''}">註冊</button></div>
+  <div class="f"><input id="gzE" type="email" placeholder="Email" autocomplete="username"><input id="gzP" type="password" placeholder="密碼（至少 6 碼）" autocomplete="${mode==='reg'?'new-password':'current-password'}"></div>
+  ${mode==='reg'?`<small>${!counter?'尚未開放註冊':full?'名額已滿／已關閉註冊':`名額 ${counter.count} / ${counter.limit}｜註冊後需管理員審核`}</small>`:''}
+  <div class="msg">${note}</div><div class="row"><button id="gzGo" class="on">${mode==='reg'?'註冊':'登入'}</button><button id="gzX">關閉</button></div>`);
+  dlg.append(w);
+  w.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{mode=b.dataset.m;note='';view()});
+  const msg=w.querySelector('.msg'),go=w.querySelector('#gzGo');
+  go.onclick=async()=>{const e=w.querySelector('#gzE').value.trim(),p=w.querySelector('#gzP').value;if(!e||!p){msg.textContent='請輸入 Email 與密碼';return}
+   go.disabled=true;msg.textContent='處理中…';
+   try{
+    if(mode==='reg'){await getCounter();if(!counter||counter.open===false||counter.count>=counter.limit){msg.textContent='名額已滿或已關閉註冊';go.disabled=false;return}
+     reging=true;const c=await fb.createUserWithEmailAndPassword(auth,e,p);let ok=false,err;
+     for(let i=0;i<3&&!ok;i++){try{const n=(await getCounter()).count;if(n>=counter.limit)throw new Error('名額已滿');
+       const b=fb.writeBatch(db);b.set(fb.doc(db,'users',c.user.uid),{email:e,status:'pending',createdAt:fb.serverTimestamp()});b.update(fb.doc(db,'meta','counter'),{count:n+1});await b.commit();ok=true}catch(x){err=x}}
+     if(!ok){try{await c.user.delete()}catch{}throw err}
+     reging=false;user=c.user;st='pending';isAdmin=false;paint();
+     note='註冊成功，等待管理員審核';
+    }else{await fb.signInWithEmailAndPassword(auth,e,p);note=''}
+    dlg.close();
+   }catch(x){reging=false;msg.textContent=em(x);go.disabled=false}};
+  w.querySelector('#gzX').onclick=()=>dlg.close();return}
+ // 已登入
+ let body=`<h4>👤 ${user.email.replace(/[<>&]/g,'')}</h4><p>狀態：<b>${st==='none'?'尚未完成註冊':ST[st]||st}</b></p>`;
+ if(st==='pending')body+='<p><small>管理員審核通過後即可使用全部功能，資料也會開始雲端同步。</small></p>';
+ if(st==='rejected')body+='<p><small>審核未通過，如有疑問請聯絡管理員。</small></p>';
+ if(st==='approved')body+='<p><small>你的設定、畫線、清單、範本都是你自己的，登入任何裝置都會同步。</small></p>';
+ const w=h(body+`<div class="msg">${note}</div><div class="row">${isAdmin?'<button id="gzAd">管理審核</button>':''}<button id="gzOut">登出</button><button id="gzX">關閉</button></div>`);dlg.append(w);
+ w.querySelector('#gzX').onclick=()=>dlg.close();
+ w.querySelector('#gzOut').onclick=async()=>{await flush();clearLocal();sessionStorage.removeItem('gz_sync');await fb.signOut(auth);location.reload()};
+ const ad=w.querySelector('#gzAd');if(ad)ad.onclick=adminView;
+}
+async function adminView(){
+ await getCounter();dlg.innerHTML='';
+ const w=h(`<h4>管理審核</h4><small>已註冊 ${counter?counter.count:'—'} / ${counter?counter.limit:'—'}｜註冊${counter&&counter.open!==false?'開放中':'已關閉'}</small><div class="ul">載入中…</div>
+ <div class="row"><button id="gzTg">${counter&&counter.open!==false?'關閉註冊':'開放註冊'}</button><button id="gzBk">返回</button></div>`);dlg.append(w);
+ w.querySelector('#gzBk').onclick=view;
+ w.querySelector('#gzTg').onclick=async()=>{const o=!(counter&&counter.open!==false);
+  try{if(counter)await fb.updateDoc(fb.doc(db,'meta','counter'),{open:o});else await fb.setDoc(fb.doc(db,'meta','counter'),{count:0,limit:500,open:true})}catch(e){alert(em(e))}adminView()};
+ const ul=w.querySelector('.ul');
+ try{const s=await fb.getDocs(fb.query(fb.collection(db,'users'),fb.where('status','==','pending')));ul.innerHTML='';
+  if(s.empty)ul.textContent='沒有待審核的申請';
+  s.forEach(d=>{const r=document.createElement('div');r.className='ur';const sp=document.createElement('span');sp.textContent=d.data().email;
+   const ok=document.createElement('button');ok.textContent='通過';const no=document.createElement('button');no.textContent='拒絕';
+   const set=async v=>{try{await fb.updateDoc(fb.doc(db,'users',d.id),{status:v});r.remove()}catch(e){alert(em(e))}};
+   ok.onclick=()=>set('approved');no.onclick=()=>set('rejected');r.append(sp,ok,no);ul.append(r)})
+ }catch(e){ul.textContent=em(e)}
+}
+boot().catch(e=>{console.warn('GZ 後端載入失敗',e)});
+})();
+</script>
+
 </body></html>
