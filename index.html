@@ -173,7 +173,7 @@ body.m .pane .bar{overflow:hidden;white-space:nowrap}
 body.m #setBtn,body.m #fullBtn{display:none}
 body.m .maxbtn{top:auto;bottom:32px;right:80px}
 body.m header{padding-right:0}body.m .indnav{width:88px}
-body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}body:not(.m) header .hright{position:static;margin-left:auto}#dlg:has(.sx){width:min(760px,96vw);max-width:96vw;padding:0;overflow:hidden}
+body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width:1000px){body:not(.m) header #alBtn,body:not(.m) header #aiBtn,body:not(.m) header #rpBtn{font-size:0;gap:0}body:not(.m) header>.grow{min-width:0}}body:not(.m) header .hright{position:static;margin-left:auto}#dlg:has(.sx){width:min(760px,96vw);max-width:96vw;padding:0;overflow:hidden}
 .sx{display:flex;flex-direction:column;height:min(640px,82vh)}.sx h4{margin:0 14px 6px}.sx h4[hidden]{display:none}
 .sxh{display:flex;gap:6px;padding:10px 12px;align-items:center}.sxh input{flex:1;min-width:0;font-size:17px}.sxh button{background:none;border:0}
 .sxt{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;flex:none}.sxt button{flex:none;border-radius:18px;padding:6px 14px;border:0;background:#262a33}.sxt button.on{background:#fff;color:#000}
@@ -3145,7 +3145,7 @@ const $=s=>document.querySelector(s);
 const css=document.createElement('style');css.textContent=`
 #gzLogo{font:900 italic 26px/1 "Arial Black",Impact,system-ui,sans-serif;letter-spacing:2px;margin:0 8px 0 2px;color:#ffe27a;user-select:none;
  text-shadow:0 1px 0 #f0c64f,0 2px 0 #d9a82f,0 3px 0 #b88a1d,0 4px 0 #946c12,0 5px 0 #7a570d,0 6px 8px rgba(0,0,0,.65),0 10px 16px rgba(0,0,0,.45),-1px -1px 0 #fff3b8;transform:perspective(300px) rotateX(12deg)}
-#gzAcct{margin-left:auto}#gzAcct.ok{border-color:#26a69a;color:#26a69a}#gzAcct.wait{border-color:#f0b90b;color:#f0b90b}
+header #gzAcct{white-space:nowrap;padding:5px 10px;border:1px solid #2d3340;border-radius:16px;margin-right:4px}#gzAcct.ok{border-color:#26a69a;color:#26a69a}#gzAcct.wait{border-color:#f0b90b;color:#f0b90b}
 #gzDlg{border:1px solid #2d3340;border-radius:8px;background:#161b24;color:#d1d4dc;padding:16px;width:min(380px,92vw)}#gzDlg::backdrop{background:rgba(0,0,0,.55)}
 #gzDlg h4{margin-bottom:10px;font-size:15px}#gzDlg .f{display:flex;flex-direction:column;gap:8px}#gzDlg input{width:100%;padding:8px}
 #gzDlg .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}#gzDlg .row button{flex:1;padding:8px}#gzDlg .msg{margin:8px 0 0;min-height:18px;color:#f0b90b;font-size:12px;line-height:1.5}
@@ -3155,13 +3155,13 @@ const css=document.createElement('style');css.textContent=`
 const hd=$('header');
 const logo=document.createElement('span');logo.id='gzLogo';logo.textContent='GZ';hd.prepend(logo);
 if(!conf)return;                       // 未設定後端：全部功能維持開放
-const acct=document.createElement('button');acct.id='gzAcct';acct.textContent='登入／註冊';hd.append(acct);
+const acct=document.createElement('button');acct.id='gzAcct';acct.textContent='登入／註冊';(hd.querySelector('.hright')||hd).prepend(acct);
 const dlg=document.createElement('dialog');dlg.id='gzDlg';document.body.append(dlg);
 let reging=false,st='guest',isAdmin=false,user=null,fb={},db=null,auth=null,counter=null;
 const ERR={'auth/email-already-in-use':'這個 Email 已註冊','auth/weak-password':'密碼至少 6 碼','auth/invalid-email':'Email 格式不對','auth/invalid-credential':'帳號或密碼錯誤','auth/wrong-password':'帳號或密碼錯誤','auth/user-not-found':'帳號或密碼錯誤','auth/too-many-requests':'嘗試太多次，請稍後再試','auth/network-request-failed':'網路連不上'};
 const em=e=>ERR[e?.code]||e?.message||String(e);
 const ST={none:'未完成',pending:'審核中',approved:'已通過',rejected:'未通過'};
-function paint(){acct.className=st==='approved'?'ok':st==='pending'?'wait':'';acct.textContent=user?('👤 '+(ST[st]||'')+(isAdmin?' ‧管理':'')):'登入／註冊'}
+function paint(){acct.className=st==='approved'?'ok':st==='pending'?'wait':'';acct.textContent=user?('👤 '+(isAdmin&&st==='approved'?'管理員':(ST[st]||''))):'登入／註冊'}
 const lsKeys=()=>Object.keys(localStorage).filter(k=>k.startsWith('kb_'));
 const clearLocal=()=>lsKeys().forEach(k=>localStorage.removeItem(k));
 async function boot(){
