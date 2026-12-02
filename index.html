@@ -3196,6 +3196,7 @@ const _set=store.set;store.set=function(k,v){_set.call(store,k,v);if(user&&st===
 addEventListener('pagehide',()=>{if(dirty.size)flush()});
 // ---- 功能鎖 ----
 document.addEventListener('click',e=>{if(st==='approved')return;const b=e.target.closest(GATE.join(','));if(!b)return;e.preventDefault();e.stopImmediatePropagation();open('此功能需註冊並通過審核才能使用')},true);
+window.gzGate=()=>open('此功能需註冊並通過審核才能使用');window.gzApproved=()=>st==='approved';
 if(window.riskToggle){const r=window.riskToggle;window.riskToggle=(...a)=>st==='approved'?r(...a):open('此功能需註冊並通過審核才能使用')}
 // ---- 對話框 ----
 let mode='login',note='';
@@ -3272,6 +3273,11 @@ const css=document.createElement('style');css.textContent=`
 #toolsMenu .tx{flex:1;min-width:0}#toolsMenu .tx b{display:block;font-size:14px;color:#e6e8ee}#toolsMenu .tx span{font-size:12px;color:#787b86}
 #toolsMenu .ti.soon{opacity:.5;cursor:default}#toolsMenu .ti.soon:hover{background:none}#toolsMenu .st{font-size:20px;line-height:1;color:#787b86;padding:2px 4px;border-radius:6px}#toolsMenu .st.on{color:#f0b90b}#toolsMenu .st:hover{background:#2d3340}
 #toolsMenu .tag{font-size:11px;color:#787b86;border:1px solid #3a4152;border-radius:8px;padding:1px 6px}
+#condDlg{border:1px solid #2d3340;border-radius:10px;background:#161b24;color:#d1d4dc;padding:16px;width:min(620px,95vw)}#condDlg::backdrop{background:rgba(0,0,0,.55)}
+#condDlg h4{font-size:15px;margin-bottom:8px}#condDlg .cr{display:flex;gap:4px;align-items:center;margin:6px 0;flex-wrap:wrap}#condDlg select,#condDlg input[type=number],#condDlg input[type=text]{padding:6px;background:#0e1116;color:#d1d4dc;border:1px solid #2d3340;border-radius:6px}
+#condDlg input[type=number]{width:62px}#condDlg input[type=text]{width:90px}#condDlg .cx{padding:4px 8px}#condDlg .opt{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:10px 0;font-size:13px}
+#condDlg .pre{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}#condDlg .pre button{font-size:12px;padding:4px 8px}#condDlg .res{margin:8px 0;font-size:13px;color:#f0b90b;min-height:18px}#condDlg small{color:#787b86}
+#condDlg .row{display:flex;gap:8px;margin-top:10px}#condDlg .row button{flex:1;padding:8px}
 #pinTools{display:flex;gap:1px;align-items:center}
 #mtfDlg{border:1px solid #2d3340;border-radius:10px;background:#161b24;color:#d1d4dc;padding:16px;width:min(560px,94vw)}#mtfDlg::backdrop{background:rgba(0,0,0,.55)}
 #mtfDlg h4{font-size:15px;margin-bottom:10px}#mtfDlg table{width:100%;border-collapse:collapse;font-size:13px}#mtfDlg th{color:#787b86;font-weight:400;text-align:left;padding:6px 4px;border-bottom:1px solid #2d3340}#mtfDlg td{padding:8px 4px;border-bottom:1px solid #20263a}
@@ -3285,7 +3291,7 @@ const TOOLS=[
  {k:'mtf',t:'多週期',d:'5 分到日線，各是偏多、偏空還是盤整',run:()=>mtf()},
  {k:'ai',t:'AI 解說',d:'用幾句白話說明現在這張圖',run:()=>q('#aiBtn').click()},
  {k:'risk',t:'風控助手',d:'照帳戶金額和停損，算出該下幾手',run:()=>window.riskToggle&&window.riskToggle()},
- {k:'cond',t:'條件指標',d:'不用寫程式，條件成立的 K 棒自動標記',soon:1},
+ {k:'cond',t:'條件指標',d:'不用寫程式，條件成立的 K 棒自動標記',run:()=>cond()},
  {k:'rand',t:'隨機練習',d:'隨機跳到過去，用模擬交易練習看盤',run:()=>rand()}
 ];
 let pins=[];try{pins=store.get('pinTools',[])||[]}catch{}
@@ -3335,6 +3341,65 @@ async function mtf(){
  const ok=res.filter(x=>!x.err),u=ok.filter(x=>x.bias==='up').length,w=ok.filter(x=>x.bias==='dn').length,body=d.querySelector('#mtfB');if(!body)return;
  const msg=!ok.length?'':u===ok.length?'所有週期一致偏多':w===ok.length?'所有週期一致偏空':u>w?'偏多週期較多，但有週期尚未同向':w>u?'偏空週期較多，但有週期尚未同向':'多空分歧，週期之間方向不一致';
  body.insertAdjacentHTML('beforeend',`<div class="sum"><b>${msg}</b></div><small>判斷規則：收盤＞EMA20＞EMA50 為偏多，反之為偏空，其他為盤整。僅供參考，不構成投資建議。</small>`);
+}
+
+// ===== 條件指標 =====
+const OPS=[['close','收盤價'],['open','開盤價'],['high','最高價'],['low','最低價'],['vol','成交量'],['ema','EMA'],['sma','SMA'],['rsi','RSI'],['volma','均量'],['prev','前一根收盤'],['num','數值']];
+const NPAR={ema:20,sma:20,rsi:14,volma:20,num:0};
+const CMP=[['gt','＞'],['lt','＜'],['ge','≥'],['le','≤'],['xu','向上穿越'],['xd','向下穿越']];
+const DEF={on:true,logic:'and',first:true,shape:'arrowUp',color:'#26a69a',text:'',rules:[{a:{t:'rsi',n:14},c:'lt',b:{t:'num',n:30}},{a:{t:'close'},c:'xu',b:{t:'ema',n:20}}]};
+let C;try{C={...DEF,...(store.get('condInd',null)||{})}}catch{C={...DEF}}
+const PRE={'RSI 超賣後站上 EMA20':{logic:'and',rules:[{a:{t:'rsi',n:14},c:'lt',b:{t:'num',n:35}},{a:{t:'close'},c:'xu',b:{t:'ema',n:20}}],shape:'arrowUp',color:'#26a69a',text:'買'},
+ 'EMA20 上穿 EMA50':{logic:'and',rules:[{a:{t:'ema',n:20},c:'xu',b:{t:'ema',n:50}}],shape:'arrowUp',color:'#26a69a',text:'金叉'},
+ 'EMA20 下穿 EMA50':{logic:'and',rules:[{a:{t:'ema',n:20},c:'xd',b:{t:'ema',n:50}}],shape:'arrowDown',color:'#ef5350',text:'死叉'},
+ '放量上漲（量＞均量×2）':{logic:'and',rules:[{a:{t:'vol'},c:'gt',b:{t:'volma',n:20,k:2}},{a:{t:'close'},c:'gt',b:{t:'open'}}],shape:'arrowUp',color:'#f0b90b',text:'爆量'}};
+const sv=()=>{try{store.set('condInd',C)}catch{}};
+function arr(d,o){const n=d.length,N=Math.max(1,+o.n||1);switch(o.t){
+ case'close':case'open':case'high':case'low':return d.map(x=>x[o.t]);case'vol':return d.map(x=>x.vol);
+ case'ema':return ema(d.map(x=>x.close),N);
+ case'sma':case'volma':{const k=o.t==='sma'?'close':'vol',m=o.k||1,out=[];let s=0;for(let i=0;i<n;i++){s+=d[i][k];if(i>=N)s-=d[i-N][k];out.push(i>=N-1?s/N*m:null)}return out}
+ case'rsi':return rsi(d,N);case'prev':return d.map((x,i)=>i?d[i-1].close:null);case'num':return d.map(()=>+o.n||0)}return d.map(()=>null)}
+function calc(d){if(!C.rules.length)return[];const n=d.length,rs=C.rules.map(r=>{const a=arr(d,r.a),b=arr(d,r.b),f=new Array(n).fill(false);
+  for(let i=0;i<n;i++){const x=a[i],y=b[i];if(x==null||y==null)continue;const px=a[i-1],py=b[i-1];
+   f[i]=r.c==='gt'?x>y:r.c==='lt'?x<y:r.c==='ge'?x>=y:r.c==='le'?x<=y:px==null||py==null?false:r.c==='xu'?px<=py&&x>y:px>=py&&x<y}return f});
+ const ok=[];for(let i=0;i<n;i++)ok.push(C.logic==='or'?rs.some(f=>f[i]):rs.every(f=>f[i]));
+ const hits=[];for(let i=0;i<n;i++)if(ok[i]&&(!C.first||!ok[i-1]))hits.push(i);return hits}
+const marks=p=>{if(!C.on||!C.rules.length)return[];try{const d=p.view();return calc(d).map(i=>({time:d[i].time,position:C.shape==='arrowDown'?'aboveBar':'belowBar',shape:C.shape,color:C.color,text:C.text||undefined}))}catch{return[]}};
+function patch(p){if(p._cm)return;p._cm=1;const o=p.candle.setMarkers.bind(p.candle);p.candle.setMarkers=m=>{p._sm=m;o(m.concat(marks(p)).sort((a,b)=>a.time-b.time))};
+ const r=p.render.bind(p);p.render=function(...a){r(...a);if(!C.on&&!p._cmOn)return;const d=p.view?.()||[];const k=C.on+JSON.stringify(C)+d.length+'|'+(d.at(-1)?.close);if(k===p._cmK)return;p._cmK=k;p._cmOn=C.on;p.candle.setMarkers(p._sm||[])}}
+function refresh(){panes.forEach(p=>{patch(p);p._cmK=null;p.render()})}
+patch&&panes.forEach(patch);
+function cond(){
+ if(window.gzApproved&&!window.gzApproved()){window.gzGate&&window.gzGate();return}
+ let d=q('#condDlg');if(!d){d=document.createElement('dialog');d.id='condDlg';document.body.append(d)}
+ const opt=(list,v)=>list.map(([k,n])=>`<option value="${k}"${k===v?' selected':''}>${n}</option>`).join('');
+ const opn=(o,s)=>`<select data-s="${s}t">${opt(OPS,o.t)}</select>${o.t in NPAR?`<input type="number" step="any" data-s="${s}n" value="${o.n??NPAR[o.t]}">`:''}${o.t==='volma'?`<small>×</small><input type="number" step="any" data-s="${s}k" value="${o.k??1}">`:''}`;
+ function draw(){
+  d.innerHTML=`<h4>條件指標　<small>條件成立的 K 棒會在圖上標記</small></h4>
+  <div class="pre">${Object.keys(PRE).map(k=>`<button data-pre="${k}">${k}</button>`).join('')}</div>
+  <div class="opt">符合<select data-g="logic"><option value="and"${C.logic==='and'?' selected':''}>全部條件</option><option value="or"${C.logic==='or'?' selected':''}>任一條件</option></select>就標記</div>
+  ${C.rules.map((r,i)=>`<div class="cr" data-i="${i}">${opn(r.a,'a')}<select data-s="c">${opt(CMP,r.c)}</select>${opn(r.b,'b')}<button class="cx" data-del="${i}" title="刪除">✕</button></div>`).join('')}
+  <div class="cr"><button id="cAdd">＋ 加一條條件</button></div>
+  <div class="opt"><label><input type="checkbox" id="cFirst"${C.first?' checked':''}> 連續成立只標第一根</label>
+   樣式<select id="cShape"><option value="arrowUp"${C.shape==='arrowUp'?' selected':''}>▲ 箭頭（K 棒下方）</option><option value="arrowDown"${C.shape==='arrowDown'?' selected':''}>▼ 箭頭（K 棒上方）</option><option value="circle"${C.shape==='circle'?' selected':''}>● 圓點</option></select>
+   顏色<select id="cColor">${[['#26a69a','綠'],['#ef5350','紅'],['#f0b90b','黃'],['#2962ff','藍'],['#ab47bc','紫']].map(([c,n])=>`<option value="${c}"${C.color===c?' selected':''}>${n}</option>`).join('')}</select>
+   文字<input type="text" id="cText" maxlength="6" value="${C.text||''}"></div>
+  <div class="res" id="cRes"></div><small>多個條件用「全部／任一」組合；RSI、EMA、SMA 的數字可自己改。僅供輔助，不構成投資建議。</small>
+  <div class="row"><button id="cOff">${C.on?'停用並清除標記':'啟用'}</button><button id="cX">完成</button></div>`;
+  info()}
+ function info(){const p=pane_();let m='';try{const dd=p.view(),h=calc(dd);m=C.on?`目前圖上共 ${h.length} 個訊號${h.length?`，最近一次：${new Date((dd[h.at(-1)].time-28800)*1000).toLocaleString('zh-TW',{hour12:false,timeZone:'Asia/Taipei'})}（距今 ${dd.length-1-h.at(-1)} 根）`:''}`:'已停用'}catch{}d.querySelector('#cRes').textContent=m}
+ d.onchange=d.oninput=e=>{const t=e.target,s=t.dataset.s,g=t.dataset.g;
+  if(g){C[g]=t.value}else if(s){const row=t.closest('.cr'),r=C.rules[+row.dataset.i];const side=s[0]==='c'?null:s[0],f=s.slice(side?1:0);
+   if(!side)r.c=t.value;else{const o=r[side];if(f==='t'){r[side]={t:t.value,n:NPAR[t.value]};if(t.value==='volma')r[side].k=1;draw();C.on=true;sv();refresh();return}o[f]=parseFloat(t.value)}}
+  else if(t.id==='cFirst')C.first=t.checked;else if(t.id==='cShape')C.shape=t.value;else if(t.id==='cColor')C.color=t.value;else if(t.id==='cText')C.text=t.value;else return;
+  C.on=true;sv();refresh();info()};
+ d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.pre){Object.assign(C,JSON.parse(JSON.stringify(PRE[b.dataset.pre])),{on:true,first:true});sv();draw();refresh();return}
+  if(b.dataset.del!=null){C.rules.splice(+b.dataset.del,1);sv();draw();refresh();return}
+  if(b.id==='cAdd'){C.rules.push({a:{t:'close'},c:'gt',b:{t:'ema',n:20}});C.on=true;sv();draw();refresh();return}
+  if(b.id==='cOff'){C.on=!C.on;sv();draw();refresh();return}
+  if(b.id==='cX')d.close()};
+ draw();if(!d.open)d.showModal();
 }
 })();
 </script>
