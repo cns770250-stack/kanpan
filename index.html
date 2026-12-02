@@ -3260,4 +3260,83 @@ boot().catch(e=>{console.warn('GZ 後端載入失敗',e)});
 // 分頁標題跟著目前商品與價格走
 setInterval(()=>{try{const t=document.querySelector('#topSym')?.textContent?.trim(),p=pane_()?.el.querySelector('.price')?.textContent?.trim();const n=(t&&t!=='…'?t:'GZ')+(p?' '+p:'');if(document.title!==n)document.title=n}catch{}},1000);
 </script>
+<script>
+/* ===== 輔助工具選單（☆ 可釘到上方工具列）===== */
+(()=>{
+const q=s=>document.querySelector(s);
+const css=document.createElement('style');css.textContent=`
+#toolsMenu{position:fixed;z-index:90;width:min(360px,94vw);max-height:80vh;overflow:auto;background:#161b24;border:1px solid #2d3340;border-radius:10px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+#toolsMenu h5{font-size:14px;padding:6px 8px 8px;color:#d1d4dc;display:flex;justify-content:space-between;align-items:baseline}#toolsMenu h5 small{color:#787b86;font-weight:400;font-size:11px}
+#toolsMenu .ti{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:8px;cursor:pointer}#toolsMenu .ti:hover{background:#222836}
+#toolsMenu .ti svg{width:22px;height:22px;flex:none;fill:none;stroke:#d1d4dc;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#toolsMenu .tx{flex:1;min-width:0}#toolsMenu .tx b{display:block;font-size:14px;color:#e6e8ee}#toolsMenu .tx span{font-size:12px;color:#787b86}
+#toolsMenu .ti.soon{opacity:.5;cursor:default}#toolsMenu .ti.soon:hover{background:none}#toolsMenu .st{font-size:20px;line-height:1;color:#787b86;padding:2px 4px;border-radius:6px}#toolsMenu .st.on{color:#f0b90b}#toolsMenu .st:hover{background:#2d3340}
+#toolsMenu .tag{font-size:11px;color:#787b86;border:1px solid #3a4152;border-radius:8px;padding:1px 6px}
+#pinTools{display:flex;gap:1px;align-items:center}
+#mtfDlg{border:1px solid #2d3340;border-radius:10px;background:#161b24;color:#d1d4dc;padding:16px;width:min(560px,94vw)}#mtfDlg::backdrop{background:rgba(0,0,0,.55)}
+#mtfDlg h4{font-size:15px;margin-bottom:10px}#mtfDlg table{width:100%;border-collapse:collapse;font-size:13px}#mtfDlg th{color:#787b86;font-weight:400;text-align:left;padding:6px 4px;border-bottom:1px solid #2d3340}#mtfDlg td{padding:8px 4px;border-bottom:1px solid #20263a}
+#mtfDlg .up{color:#26a69a;font-weight:700}#mtfDlg .dn{color:#ef5350;font-weight:700}#mtfDlg .fl{color:#f0b90b;font-weight:700}#mtfDlg .sum{margin:12px 0 4px;font-size:13px;line-height:1.6}#mtfDlg small{color:#787b86}
+#mtfDlg .row{display:flex;gap:8px;margin-top:10px}#mtfDlg .row button{flex:1;padding:8px}
+`;document.head.append(css);
+const P={mtf:'M4 5h16v14H4zM4 10h16M10 10v9',ai:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',risk:'M6 3h12v18H6zM9 7h6M9 11h2M13 11h2M9 15h2M13 15h2M9 18h6',rand:'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2',bt:'M3 18l6-6 4 4 8-9M21 7v5h-5',cond:'M4 16l5-5 4 4 7-8M4 20h16'};
+const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
+const TOOLS=[
+ {k:'bt',t:'策略回測',d:'用過去的 K 棒測試你的買賣規則',soon:1},
+ {k:'mtf',t:'多週期',d:'5 分到日線，各是偏多、偏空還是盤整',run:()=>mtf()},
+ {k:'ai',t:'AI 解說',d:'用幾句白話說明現在這張圖',run:()=>q('#aiBtn').click()},
+ {k:'risk',t:'風控助手',d:'照帳戶金額和停損，算出該下幾手',run:()=>window.riskToggle&&window.riskToggle()},
+ {k:'cond',t:'條件指標',d:'不用寫程式，條件成立的 K 棒自動標記',soon:1},
+ {k:'rand',t:'隨機練習',d:'隨機跳到過去，用模擬交易練習看盤',run:()=>rand()}
+];
+let pins=[];try{pins=store.get('pinTools',[])||[]}catch{}
+const savePins=()=>{try{store.set('pinTools',pins)}catch{}};
+// 工具列按鈕
+const it=q('#itBtn');
+const tb=document.createElement('button');tb.id='toolsBtn';tb.className='icb';tb.title='輔助工具';tb.setAttribute('aria-label','輔助工具');
+tb.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>';
+const pt=document.createElement('span');pt.id='pinTools';
+it.after(tb);tb.after(pt);
+function paintPins(){pt.textContent='';pins.forEach(k=>{const t=TOOLS.find(x=>x.k===k);if(!t||t.soon)return;const b=document.createElement('button');b.className='icb';b.title=t.t;b.setAttribute('aria-label',t.t);b.innerHTML=svg(k);b.onclick=t.run;pt.append(b)})}
+paintPins();
+// 選單
+let menu=null;
+function close(){menu?.remove();menu=null}
+function open(){
+ close();const r=tb.getBoundingClientRect();menu=document.createElement('div');menu.id='toolsMenu';
+ menu.style.top=r.bottom+6+'px';menu.style.left=Math.max(8,Math.min(r.left,innerWidth-Math.min(360,innerWidth*.94)-8))+'px';
+ menu.innerHTML='<h5>輔助工具<small>按 ☆ 收藏，會放到上方工具列</small></h5>';
+ TOOLS.forEach(t=>{const row=document.createElement('div');row.className='ti'+(t.soon?' soon':'');
+  row.innerHTML=`${svg(t.k)}<div class="tx"><b>${t.t}</b><span>${t.d}</span></div>${t.soon?'<span class="tag">即將推出</span>':`<span class="st${pins.includes(t.k)?' on':''}" title="收藏到上方工具列">${pins.includes(t.k)?'★':'☆'}</span>`}`;
+  if(!t.soon){row.onclick=e=>{if(e.target.classList.contains('st')){pins=pins.includes(t.k)?pins.filter(x=>x!==t.k):[...pins,t.k];savePins();paintPins();open();return}close();t.run()}}
+  menu.append(row)});
+ document.body.append(menu);
+}
+tb.onclick=e=>{e.stopPropagation();menu?close():open()};
+document.addEventListener('click',e=>{if(menu&&e.target.isConnected&&!menu.contains(e.target)&&e.target!==tb)close()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+// 隨機練習：從已載入的歷史隨機挑一根開始回放
+function rand(){const p=pane_();if(!p.data.length)return;const n=p.data.length,i=Math.floor(n*.15+Math.random()*n*.6);
+ p.exitReplay(true);setTool('');p.replay=p.data[i].time;p.render();p.rpUI();topSync();
+ try{const ts=p.chart.timeScale();ts.setVisibleLogicalRange({from:i-110,to:i+30})}catch{}}
+// 多週期
+const BARS=[['5m','5 分'],['15m','15 分'],['1H','1 小時'],['4H','4 小時'],['1D','日線']];
+async function mtf(){
+ const p=pane_(),sym=p.sym;let d=q('#mtfDlg');if(!d){d=document.createElement('dialog');d.id='mtfDlg';document.body.append(d)}
+ d.innerHTML=`<h4>多週期　${sym.replace('-SWAP','.P')}</h4><div id="mtfB">讀取中…</div><div class="row"><button id="mtfX">關閉</button></div>`;
+ d.querySelector('#mtfX').onclick=()=>d.close();if(!d.open)d.showModal();
+ const fmt=v=>v==null?'—':v.toFixed(p.prec??2),res=[];
+ for(const[b,n]of BARS){
+  try{const r=await api(`candles?instId=${encodeURIComponent(sym)}&bar=${b}&limit=120`);const c=r.slice().reverse().map(x=>+x[4]);if(c.length<55)throw 0;
+   const e20=ema(c,20).at(-1),e50=ema(c,50).at(-1),last=c.at(-1),chg=(last/c.at(-21)-1)*100;
+   const bias=last>e20&&e20>e50?'up':last<e20&&e20<e50?'dn':'fl';res.push({n,bias,last,e20,e50,chg})}catch{res.push({n,err:1})}
+  const body=d.querySelector('#mtfB');if(!body)return;
+  body.innerHTML=`<table><tr><th>週期</th><th>偏向</th><th>收盤</th><th>EMA20</th><th>EMA50</th><th>近20根</th></tr>${res.map(x=>x.err?`<tr><td>${x.n}</td><td colspan=5><small>讀取失敗</small></td></tr>`:`<tr><td>${x.n}</td><td class="${x.bias}">${{up:'偏多',dn:'偏空',fl:'盤整'}[x.bias]}</td><td>${fmt(x.last)}</td><td>${fmt(x.e20)}</td><td>${fmt(x.e50)}</td><td class="${x.chg>=0?'up':'dn'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</td></tr>`).join('')}</table>`;
+ }
+ const ok=res.filter(x=>!x.err),u=ok.filter(x=>x.bias==='up').length,w=ok.filter(x=>x.bias==='dn').length,body=d.querySelector('#mtfB');if(!body)return;
+ const msg=!ok.length?'':u===ok.length?'所有週期一致偏多':w===ok.length?'所有週期一致偏空':u>w?'偏多週期較多，但有週期尚未同向':w>u?'偏空週期較多，但有週期尚未同向':'多空分歧，週期之間方向不一致';
+ body.insertAdjacentHTML('beforeend',`<div class="sum"><b>${msg}</b></div><small>判斷規則：收盤＞EMA20＞EMA50 為偏多，反之為偏空，其他為盤整。僅供參考，不構成投資建議。</small>`);
+}
+})();
+</script>
+
 </body></html>
