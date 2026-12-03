@@ -259,6 +259,32 @@ const parse=r=>({time:+r[0]/1000+28800,open:+r[1],high:+r[2],low:+r[3],close:+r[
 const FXTF={'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'4h','1Dutc':'1day','1Wutc':'1week','1Mutc':'1month'};
 const FXSYMS=['EUR/USD','GBP/USD','AUD/USD','NZD/USD','USD/JPY','USD/CHF','USD/CAD','EUR/JPY','GBP/JPY','AUD/JPY','CAD/JPY','CHF/JPY','EUR/GBP','EUR/CHF','EUR/AUD','GBP/AUD'];
 const STKSYMS=['AAPL','MSFT','NVDA','TSLA','AMZN','GOOGL','META','AMD','NFLX','COIN','MSTR','SPY','QQQ','IWM','TSM','BABA','INTC','PLTR','SMCI','ARM'].map(x=>'STK/'+x);
+
+// ───────── 台股（FinMind 免費日 K；代號 TW/2330）─────────
+const TWN={'2330':'台積電','2317':'鴻海','2454':'聯發科','2308':'台達電','2412':'中華電','2881':'富邦金','2882':'國泰金','2891':'中信金','1301':'台塑','2303':'聯電','3711':'日月光投控','2603':'長榮','2609':'陽明','2615':'萬海','2002':'中鋼','2886':'兆豐金','2884':'玉山金','1216':'統一','2382':'廣達','3231':'緯創','2357':'華碩','2379':'瑞昱','3008':'大立光','2327':'國巨','0050':'元大台灣50','0056':'元大高股息','00878':'國泰永續高股息','00919':'群益台灣精選高息','00929':'復華台灣科技優息','006208':'富邦台50'};
+const TWSYMS=Object.keys(TWN).map(x=>'TW/'+x);
+const twCache=new Map();
+function twRaw(id,start,ttl){
+ const key=id+'|'+start,c=twCache.get(key);if(c&&Date.now()-c.at<ttl)return c.p;
+ const p=(async()=>{
+  let tok='';try{tok=localStorage.getItem('fm_token')||''}catch{}
+  const r=await fetch(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(id)}&start_date=${start}${tok?'&token='+encodeURIComponent(tok):''}`);
+  const j=await r.json();
+  if(j.status===402||/level|limit|upper/i.test(j.msg||'')&&j.status!==200){let t='';try{t=(prompt('FinMind 免費額度用完。到 finmindtrade.com 免費註冊取得 token，貼在這裡可提高額度（只存在這台瀏覽器）：')||'').trim()}catch{}if(t)try{localStorage.setItem('fm_token',t)}catch{}throw new Error('FinMind 額度已用完，請稍後再試或輸入 token')}
+  if(j.status!==200)throw new Error(j.msg||'FinMind 錯誤');
+  const rows=(j.data||[]).filter(x=>x.open>0).map(x=>[String(Date.parse(x.date+'T00:00:00Z')),x.open,x.max,x.min,x.close,x.Trading_Volume]);
+  if(!rows.length)throw new Error('查無這個台股代號');
+  return rows.reverse()})();
+ twCache.set(key,{at:Date.now(),p});p.catch(()=>twCache.delete(key));return p}
+async function twApi(kind,q,sym){
+ const id=sym.slice(3);
+ if(kind==='ticker'){const d=new Date(Date.now()-20*864e5).toISOString().slice(0,10),r=await twRaw(id,d,600000);return[{last:r[0][4],open24h:(r[1]||r[0])[4]}]}
+ if(kind==='history-candles')return[];
+ const bar=q.get('bar');if(!['1Dutc','1Wutc','1Mutc'].includes(bar))throw new Error('台股免費資料只有日線以上，請改用 D／W／月');
+ const rows=await twRaw(id,'2010-01-01',300000);if(bar==='1Dutc')return rows;
+ const g=new Map();for(const r of rows.slice().reverse()){const d=new Date(+r[0]),k=bar==='1Mutc'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1):+r[0]-((d.getUTCDay()+6)%7)*864e5,x=g.get(k);
+  if(!x)g.set(k,[String(k),r[1],r[2],r[3],r[4],+r[5]]);else{x[2]=Math.max(x[2],r[2]);x[3]=Math.min(x[3],r[3]);x[4]=r[4];x[5]+=+r[5]}}
+ return[...g.values()].reverse().map(x=>x.map((v,i)=>i?String(v):v))}
 const fxCache=new Map(),fxUsed=[];let fxAsked=false;
 function fxKey(){let k='';try{k=localStorage.getItem('td_apikey')||''}catch{}
  if(!k&&!fxAsked){fxAsked=true;k=(prompt('外匯行情需要 Twelve Data 免費 API 金鑰（twelvedata.com 註冊取得，只存在這台瀏覽器）：')||'').trim();if(k)try{localStorage.setItem('td_apikey',k)}catch{}}
@@ -277,6 +303,7 @@ function fxSeries(sym,interval,size,ttl){
  fxCache.set(id,{at:Date.now(),p});return p}
 async function fxApi(path){
  const[kind,qs]=path.split('?'),q=new URLSearchParams(qs),sym=q.get('instId');
+ if(sym.startsWith('TW/'))return twApi(kind,q,sym);
  if(kind==='ticker'){const r=await fxSeries(sym,'1day',2,900000);return[{last:r[0][4],open24h:(r[1]||r[0])[4]}]}
  if(kind==='history-candles')return[];
  const iv=FXTF[q.get('bar')];if(!iv)throw new Error('外匯沒有這個週期，請改用其他週期');
@@ -959,7 +986,7 @@ class Pane{
   this.ema=[line('#00e5ff'),line('#ff6d9d')];this.subs={};
   const inp=el.querySelector('input');inp.value=this.sym;
   inp.onfocus=()=>inp.select();
-  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;if(v){this.sym=v;inp.value=v;this.load()}};
+  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;else if(/^\d{4,6}[A-Z]?$/.test(v))v='TW/'+v;if(v){this.sym=v;inp.value=v;this.load()}};
   el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{this.tf=b.dataset.tf;this.load()});
   this.chart.subscribeCrosshairMove(p=>{this.hover=p.time;this.info()});
   this.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r)return;for(const k in this.subs)this.subs[k].chart.timeScale().setVisibleLogicalRange(r);(this.sx||[]).forEach(x=>x.sub?.chart.timeScale().setVisibleLogicalRange(r));if(r.from<20)this.older()});
@@ -970,7 +997,7 @@ class Pane{
   this.load();
  }
  async load(){
-  const gen=++this.gen;this.exitReplay(true);this.draft=null;if(sel?.pane===this)select(null);store.set('pane'+this.i,{sym:this.sym,tf:this.tf});
+  const gen=++this.gen;if(this.sym.startsWith('TW/')&&!['1Dutc','1Wutc','1Mutc'].includes(this.tf))this.tf='1Dutc';this.exitReplay(true);this.draft=null;if(sel?.pane===this)select(null);store.set('pane'+this.i,{sym:this.sym,tf:this.tf});
   this.el.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===this.tf));
   this.stopWS();this.data=[];this.pending=null;this.done=false;this.busy=true;this.render();
   this.el.querySelector('.price').textContent='';this.msg='載入中…';this.info();
@@ -981,7 +1008,7 @@ class Pane{
    for(let k=0;k<2;k++){const more=await api(`history-candles?${q}&limit=100&after=${rows.at(-1)[0]}`);if(!more.length)break;rows=rows.concat(more)}
    if(gen!==this.gen)return;
    this.merge(rows.map(parse));this.msg='';
-   const p=this.data.at(-1).close,prec=this.sym.startsWith('STK/')?2:this.sym.includes('/')?(this.sym.endsWith('JPY')?3:5):p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
+   const p=this.data.at(-1).close,prec=/^(STK|TW)\//.test(this.sym)?2:this.sym.includes('/')?(this.sym.endsWith('JPY')?3:5):p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
    [this.candle,...this.bb,...this.ema,...Object.values(this.ma)].forEach(s=>s.applyOptions({priceFormat:{type:'price',precision:prec,minMove:10**-prec}}));
    this.prec=prec;this.tick=0;this.render();
    const sym=this.sym;if(!sym.includes('/'))fetch(REST.replace('market/','public/')+`instruments?instType=${/-SWAP$/.test(sym)?'SWAP':/-\d{6}$/.test(sym)?'FUTURES':'SPOT'}&instId=${encodeURIComponent(sym)}`).then(r=>r.json()).then(j=>{if(this.sym===sym&&+j.data?.[0]?.tickSz>0)this.tick=+j.data[0].tickSz}).catch(()=>{});
@@ -2265,29 +2292,30 @@ function openSearch(add){
  const cur=add?'':shortSym(pane_().sym);let tab='all',typed=false;
  const q=el('input',{type:'text',placeholder:'輸入代號，例如 DOGE',className:'sq',value:cur,autocomplete:'off',spellcheck:false}),list=el('div',{className:'sxl'}),tabs=el('div',{className:'sxt'});
  const choose=v=>{d.close();add?addWatch(v):setSymbol(v)};
- const kind=i=>i.startsWith('STK/')?'stk':i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
+ const kind=i=>i.startsWith('TW/')?'tw':i.startsWith('STK/')?'stk':i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
  const norm=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'');
- const info=i=>{const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='stk'?[`${b} 美股／ETF`,'US STOCK','Twelve Data']:t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
+ const info=i=>{const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='tw'?[`${TWN[b]||b} 台股`,'TW STOCK','FinMind 日K']:t==='stk'?[`${b} 美股／ETF`,'US STOCK','Twelve Data']:t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
  const hl=(text,k)=>{const n=k&&text.toUpperCase().indexOf(k);return k&&n>=0?[text.slice(0,n),el('em',{textContent:text.slice(n,n+k.length)}),text.slice(n+k.length)]:[text]};
  const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
- const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=instruments||[...$$('#syms option')].map(o=>o.value);
+ const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=instruments||[...new Set([...$$('#syms option')].map(o=>o.value).concat(FXSYMS,STKSYMS,TWSYMS))];
   const rank=i=>{const x=norm(shortSym(i));return x===k?0:x.startsWith(k)?1:2};
-  const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(norm(shortSym(i)).includes(k)||norm(i).includes(k)))
+  const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
    .sort((a,b)=>(k?rank(a)-rank(b):0)||(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,60);
   list.textContent='';
-  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^STK\//,'').split(/[-\/]/)[0],ic=el('i',{textContent:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
+  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^(STK|TW)\//,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
    return el('button',{type:'button',onclick:()=>choose(i)},ic,el('span',{className:'m'},el('b',{},...hl(shortSym(i),raw)),el('span',{},desc,el('u',{textContent:tag}))),el('span',{className:'ex',textContent:ex}))}));
     if(!add&&(tab==='all'||tab==='fx')&&k&&(['XAUUSD','GOLD','PEPPERSTONE'].some(n=>n.startsWith(k)&&k.length>2)||raw.includes('黃金'))){const ic=el('i',{textContent:'P'});ic.style.background='#b8860b';
    list.prepend(el('button',{type:'button',onclick:()=>{d.close();ppToggle(true)}},ic,el('span',{className:'m'},el('b',{textContent:'XAUUSD'}),el('span',{},'黃金／美元（另開視窗）',el('u',{textContent:'CFD'}))),el('span',{className:'ex',textContent:'Pepperstone'})))}
+  if(/^\d{4,6}[A-Z]?$/.test(raw)&&!hit.some(i=>i==='TW/'+raw)&&(tab==='all'||tab==='tw')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('TW/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以台股代號 ${raw} 開啟`,el('u',{textContent:'TW STOCK'}))),el('span',{className:'ex',textContent:'FinMind'})))}
   if(/^[A-Z]{1,5}$/.test(raw)&&!hit.some(i=>i==='STK/'+raw)&&(tab==='all'||tab==='stk')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('STK/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以美股代號 ${raw} 開啟`,el('u',{textContent:'US STOCK'}))),el('span',{className:'ex',textContent:'Twelve Data'})))}
   if(!list.children.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
- for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股']])
+ for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget));draw()}}));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,list));
  if(!d.open)d.showModal();draw();q.focus();q.select();
- if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(STKSYMS,a.flat());if(q.isConnected)draw()}).catch(()=>{});
+ if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(STKSYMS,TWSYMS,a.flat());if(q.isConnected)draw()}).catch(()=>{});
 }
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
@@ -2377,7 +2405,7 @@ const OPS={cross:'交叉',up:'向上穿越',down:'向下穿越',gt:'大於',lt:'
 const FREQ={once:'僅限一次',every:'每次',bar:'每根K線一次',barclose:'每根K線收盤一次'};
 const tfName=t=>AL_TFN[t]||t;
 const AL_TFN={'1m':'1 分鐘','3m':'3 分鐘','5m':'5 分鐘','15m':'15 分鐘','30m':'30 分鐘','1H':'1 小時','4H':'4 小時','1Dutc':'1 天','1Wutc':'1 週','1Mutc':'1 個月'};
-const shortSym=s=>s.replace(/^STK\//,'').replace('-SWAP','.P').replace('-','');
+const shortSym=s=>s.replace(/^(STK|TW)\//,'').replace('-SWAP','.P').replace('-','');
 const srcName=x=>x.k==='price'?'價格':x.k==='value'?String(x.v):x.k==='ma'?'MA'+x.n:x.k==='ema'?'EMA'+x.n:x.k==='rsi'?'RSI'+x.n:x.k==='bb'?['布林中軌','布林上軌','布林下軌'][x.w]:`${x.name}・${x.plot}`;
 const condText=c=>`${srcName(c.l)} ${OPS[c.op]} ${srcName(c.r)}`;
 // 取得某個來源在整段資料上的數值陣列
@@ -2778,7 +2806,7 @@ function askName(title,old=''){const n=prompt(title,old)?.trim();if(!n||n===old)
 // 清單目前的分段：有自訂板塊就照板塊，否則依商品類型
 function watchGroups(){
  if(watch.some(s=>s.startsWith('###'))){const g=[];for(const s of watch){if(s.startsWith('###'))g.push([s,s.slice(3),[]]);else{if(!g.length)g.push(['','未分類',[]]);g.at(-1)[2].push(s)}}return g}
- return[['fx','外匯'],['stk','美股'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k)]).filter(g=>g[2].length)}
+ return[['fx','外匯'],['stk','美股'],['tw','台股'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k)]).filter(g=>g[2].length)}
 function toSections(){if(!watch.some(s=>s.startsWith('###'))){watch=watchGroups().flatMap(([,n,items])=>['###'+n,...items]);saveWatch()}}
 function addSection(){const n=prompt('板塊名稱')?.trim();if(!n)return;toSections();if(watch.includes('###'+n)){toast('已經有這個板塊');return}watch.push('###'+n);saveWatch();openPanel('watch')}
 function moveToSection(s,head){watch=watch.filter(x=>x!==s);let i=watch.indexOf(head)+1;while(i<watch.length&&!watch[i].startsWith('###'))i++;watch.splice(i,0,s);saveWatch();openPanel('watch')}
@@ -2793,7 +2821,7 @@ function renameSection(key,old){
 function sectionMenu(head,x,y){showMenu([
  ['重新命名板塊',()=>renameSection(head,head.slice(3))],
  ['刪除板塊（保留商品）',()=>{watch=watch.filter(v=>v!==head);saveWatch();openPanel('watch')}]],x,y)}
-const tvSym=s=>s.startsWith('STK/')?s.slice(4):s.includes('/')?'FX:'+s.replace('/',''):'OKX:'+shortSym(s);
+const tvSym=s=>s.startsWith('TW/')?'TWSE:'+s.slice(3):s.startsWith('STK/')?s.slice(4):s.includes('/')?'FX:'+s.replace('/',''):'OKX:'+shortSym(s);
 function fromTv(t){
  t=t.trim();if(!t)return;if(t.startsWith('###'))return t;
  const v=t.toUpperCase().split(':').pop();
@@ -2846,7 +2874,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyW'||!e.shiftKey||e.ctrlKey||e.met
 $('#plusBtn').onclick=()=>{addWatch(pane_().sym)};
 function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none';if(MOBILE)mbar()}
 // ───────── 觀察清單（分組＋商品詳情）─────────
-function watchKind(s){return s.startsWith('STK/')?'stk':s.includes('/')?'fx':s.endsWith('-SWAP')?'swap':'spot'}
+function watchKind(s){return s.startsWith('TW/')?'tw':s.startsWith('STK/')?'stk':s.includes('/')?'fx':s.endsWith('-SWAP')?'swap':'spot'}
 function watchDec(v){return(String(v).split('.')[1]||'').length}
 function watchView(box){
  box.append(el('div',{className:'ph'},el('button',{className:'wln',textContent:watchName+' ⌄',onclick:e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();listMenu(r.left,r.bottom+4)}}),el('button',{textContent:'＋',title:'加入商品',onclick:()=>openSearch(true)}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})),
@@ -2875,7 +2903,7 @@ async function watchDetail(){
  const col=v=>v>=0?cfg.up:cfg.dn,sign=v=>(v>=0?'+':'')+v;
  const tint=(e,v)=>{e.style.color=col(v);return e};
  const kids=[el('b',{className:'t',textContent:shortSym(s).replace('/','')}),
-  el('small',{textContent:kind==='stk'?`${shortSym(s)} 美股 • Twelve Data`:kind==='fx'?`${s.replace('/',' / ')} 外匯 • Twelve Data`:`${shortSym(s).replace('.P','')} ${kind==='swap'?'永續合約':'現貨'} • OKX`})];
+  el('small',{textContent:kind==='tw'?`${s.slice(3)} ${TWN[s.slice(3)]||''} 台股 • FinMind`:kind==='stk'?`${shortSym(s)} 美股 • Twelve Data`:kind==='fx'?`${s.replace('/',' / ')} 外匯 • Twelve Data`:`${shortSym(s).replace('.P','')} ${kind==='swap'?'永續合約':'現貨'} • OKX`})];
  if(last!==undefined){const line=el('div',{className:'p'},el('strong',{textContent:last}),el('small',{textContent:' '+(s.split(/[-\/]/)[1]||'')}));
   if(q)line.append(tint(el('span',{textContent:sign((q.last-q.open).toFixed(watchDec(q.last)))}),q.chg),tint(el('span',{textContent:sign(q.chg.toFixed(2))+'%'}),q.chg));kids.push(line)}
  else kids.push(el('small',{textContent:c.err?'讀取失敗':'讀取中…'}));
@@ -3056,7 +3084,7 @@ function load(s){ if(s in spec)return; spec[s]=null;
     if(!d)throw 0;spec[s]=d.ctType==='linear'?{size:+d.ctVal*(+d.ctMult||1),step:+d.lotSz,min:+d.minSz,unit:'張',coin:d.ctValCcy}:{err:'幣本位合約不支援試算'};calc()})
   .catch(()=>{delete spec[s];v('rkSpec').textContent='讀不到合約規格，5 秒後重試'});
 }
-function current(){if(v('rkMode').value==='chart'&&sym().startsWith('STK/'))return{name:sym().slice(4),err:'股票不支援這個試算（請改選加密貨幣或外匯）'};const raw=v('rkMode').value,m=raw==='chart'&&sym().includes('/')?(sym()==='XAU/USD'?'gold':sym().replace('/','')):raw;
+function current(){if(v('rkMode').value==='chart'&&/^(STK|TW)\//.test(sym()))return{name:shortSym(sym()),err:'股票不支援這個試算（請改選加密貨幣或外匯）'};const raw=v('rkMode').value,m=raw==='chart'&&sym().includes('/')?(sym()==='XAU/USD'?'gold':sym().replace('/','')):raw;
   if(m==='gold')return{size:100,step:.01,min:.01,unit:'手',name:'GOLD',note:'1 手 = 100 盎司・最小 0.01 手（各券商可能不同）'};
   if(m!=='chart'){const ag=m==='XAGUSD',base=m.slice(0,3),quote=m.slice(3),size=ag?5000:1e5;
     return{size,step:.01,min:.01,unit:'手',name:m,base,quote,pip:ag?0:quote==='JPY'?.01:.0001,
