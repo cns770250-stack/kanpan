@@ -3353,6 +3353,10 @@ function open(){
   row.innerHTML=`${svg(t.k)}<div class="tx"><b>${t.t}</b><span>${t.d}</span></div>${t.soon?'<span class="tag">即將推出</span>':`<span class="st${pins.includes(t.k)?' on':''}" title="收藏到上方工具列">${pins.includes(t.k)?'★':'☆'}</span>`}`;
   if(!t.soon){row.onclick=e=>{if(e.target.classList.contains('st')){pins=pins.includes(t.k)?pins.filter(x=>x!==t.k):[...pins,t.k];savePins();paintPins();open();return}close();t.run()}}
   menu.append(row)});
+ {const row=document.createElement('div');row.className='ti';let has='';try{has=localStorage.getItem('fm_token')||''}catch{}
+  row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>FinMind token</b><span>台股資料額度（免費註冊可取得）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
+  row.onclick=()=>{close();let t;try{t=prompt('貼上 FinMind token（留空並確定＝清除）：',has)}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fm_token',t):localStorage.removeItem('fm_token')}catch{}try{twCache.clear()}catch{}};
+  menu.append(row)}
  document.body.append(menu);
 }
 tb.onclick=e=>{e.stopPropagation();menu?close():open()};
