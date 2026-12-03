@@ -51,7 +51,7 @@ dialog h4{margin:12px 0 4px}
 .pane>.props{z-index:16}
 .maxbtn{position:absolute;right:116px;top:4px;z-index:5;padding:0;width:24px;height:22px;line-height:1;font-size:13px;background:#161a23cc;border:1px solid #2d3340;opacity:.6}
 .maxbtn:hover,.max>.maxbtn{opacity:1}
-.props{position:absolute;z-index:8;right:8px;bottom:34px;background:#161a23;border:1px solid #2d3340;border-radius:8px;max-width:calc(100% - 16px)}
+.props.show{cursor:move;touch-action:none}.props.show :is(input,select,button){cursor:pointer}.props{position:absolute;z-index:8;right:8px;bottom:34px;background:#161a23;border:1px solid #2d3340;border-radius:8px;max-width:calc(100% - 16px)}
 .props input[type=color]{width:34px}
 #toolname{color:#64b5f6;font-size:12px}
 .gi{font-size:18px;line-height:1}
@@ -177,7 +177,7 @@ body.m header{padding-right:0}body.m .indnav{width:88px}
 body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width:1000px){body:not(.m) header #alBtn,body:not(.m) header #aiBtn,body:not(.m) header #rpBtn,body:not(.m) header #tradeBtn,body:not(.m) header #saxisBtn,body:not(.m) header #indBtn,body:not(.m) header #tplBtn{font-size:0;gap:0}body:not(.m) header #tplBtn::before{content:'▦';font-size:18px;line-height:1}body:not(.m) header>.grow{min-width:0}}body:not(.m) header .hright{position:static;margin-left:auto}#dlg:has(.sx){width:min(760px,96vw);max-width:96vw;padding:0;overflow:hidden}
 .sx{display:flex;flex-direction:column;height:min(640px,82vh)}.sx h4{margin:0 14px 6px}.sx h4[hidden]{display:none}
 .sxh{display:flex;gap:6px;padding:10px 12px;align-items:center}.sxh input{flex:1;min-width:0;font-size:17px}.sxh button{background:none;border:0}
-.sxt{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;flex:none}.sxt button{flex:none;border-radius:18px;padding:6px 14px;border:0;background:#262a33}.sxt button.on{background:#fff;color:#000}
+.sxt{display:flex;gap:8px;padding:0 12px 8px;overflow-x:auto;flex:none}.sxt button{flex:none;border-radius:18px;padding:6px 14px;border:0;background:#262a33}.sxt button.on{background:#fff;color:#000}.sxt select.chip{flex:none;border-radius:18px;padding:6px 12px;border:0;background:#262a33;color:#d1d4dc}
 .sxl{flex:1;overflow-y:auto}.sxl>button{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:none;border:0;border-radius:0;padding:10px 14px}.sxl>button:hover{background:#252b38}
 .sxl i{flex:none;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:700;color:#fff}
 .sxl .m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.sxl .m b{font-weight:500;font-size:15px}.sxl .m>span{color:#9598a1;font-size:13px}
@@ -233,12 +233,16 @@ for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
 const DEF={...DARK,showGrid:true,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,bgOp:60,bgFit:'cover',...store.get('cfg',{})};
+const idb={o(){return new Promise((ok,no)=>{const q=indexedDB.open('gz_kb',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no()})},
+ async get(k){try{const db=await this.o();return await new Promise(r=>{const t=db.transaction('s').objectStore('s').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r()})}catch{}},
+ async set(k,v){try{const db=await this.o();await new Promise(r=>{const t=db.transaction('s','readwrite');v?t.objectStore('s').put(v,k):t.objectStore('s').delete(k);t.oncomplete=r;t.onerror=r})}catch{}}};
 let bgData=store.get('bgimg','');
 const hexRgb=h=>{h=(h||'#000').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
 const chartBg=()=>bgData?'rgba(0,0,0,0)':cfg.bg;
 function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;
  if(bgData){const a=(1-cfg.bgOp/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
 let bgImgEl=null;function bgLoad(){if(!bgData){bgImgEl=null;return}const i=new Image();i.onload=()=>{bgImgEl=i};i.src=bgData}bgLoad();
+if(bgData){idb.set('bg',bgData);try{localStorage.removeItem('kb_bgimg')}catch{}}else idb.get('bg').then(v=>{if(v){bgData=v;bgLoad();setTimeout(()=>{try{applyCfg()}catch{}},100)}});
 function bgPaint(g,x,y,w,h){g.fillStyle=cfg.bg;g.fillRect(x,y,w,h);if(!bgImgEl)return;const iw=bgImgEl.naturalWidth,ih=bgImgEl.naturalHeight,k=cfg.bgFit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih),dw=iw*k,dh=ih*k;
  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.globalAlpha=cfg.bgOp/100;g.drawImage(bgImgEl,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 const save=()=>store.set('draw',drawings);
@@ -1508,11 +1512,17 @@ function select(s,pane){
  const q=pane.el.querySelector('.props');q.classList.add('show');
  q.style.bottom=pane.sk&&!pane.wrap.classList.contains('max')?pane.el.clientHeight-pane.wrap.offsetTop+4+'px':'';
  const change=f=>{snapshot(pane.key());f();save()};
- q.append(el('b',{textContent:DEFS[s.type].name}),el('input',{type:'color',value:s.color,title:'顏色',onchange:e=>change(()=>s.color=e.target.value)}),
+ if(propPos){q.style.left=propPos.x+'px';q.style.top=propPos.y+'px';q.style.right='auto';q.style.bottom='auto'}
+ q.append(el('b',{textContent:DEFS[s.type].name,title:'按住可拖移'}),el('input',{type:'color',value:s.color,title:'顏色',onchange:e=>change(()=>s.color=e.target.value)}),
   el('select',{title:'粗細',onchange:e=>change(()=>s.width=+e.target.value)},...[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>el('option',{value:v,textContent:v+'px',selected:v===s.width}))),
   el('button',{textContent:'⚙ 設定',onclick:()=>openProps(pane,s)}),el('button',{textContent:s.lock?'🔒':'🔓',title:'鎖定',onclick:()=>{change(()=>s.lock=!s.lock);select(s,pane)}}),el('button',{textContent:'🗑',title:'移除',onclick:removeSel}));
 }
-function removeSel(){if(!sel)return;const{s,pane}=sel;if(s.lock||locked)return;snapshot(pane.key());drawings[pane.key()]=drawings[pane.key()].filter(x=>x!==s);save();select(null)}
+let propPos=null;
+document.addEventListener('pointerdown',e=>{const q=e.target.closest?.('.props.show');if(!q||e.target.closest('input,select,button'))return;e.preventDefault();
+ const pr=q.offsetParent.getBoundingClientRect(),r=q.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+ const mv=ev=>{const x=Math.max(0,Math.min(pr.width-r.width,ev.clientX-pr.left-dx)),y=Math.max(0,Math.min(pr.height-r.height,ev.clientY-pr.top-dy));propPos={x,y};q.style.left=x+'px';q.style.top=y+'px';q.style.right='auto';q.style.bottom='auto'};
+ const up=()=>{removeEventListener('pointermove',mv);removeEventListener('pointerup',up)};addEventListener('pointermove',mv);addEventListener('pointerup',up)});
+function removeSel(){if(!sel)return;const{s,pane}=sel;snapshot(pane.key());drawings[pane.key()]=drawings[pane.key()].filter(x=>x!==s);save();select(null)}
 function restore(from,to){const h=from.pop();if(h){to.push([h[0],JSON.stringify(drawings[h[0]]||[])]);drawings[h[0]]=JSON.parse(h[1]);save();select(null)}}
 function undo(){restore(history_,redo_)}
 function redo(){restore(redo_,history_)}
@@ -1599,7 +1609,7 @@ function openMenu(x,y,pane,s,at){
   ['時間週期的可見性',null,'',[['所有週期顯示',()=>change(()=>delete s.tfs)],[`只在 ${pane.tf.replace('utc','')} 顯示`,()=>change(()=>s.tfs=[pane.tf])],['自訂…',()=>openProps(pane,s)]]],
   ['物件樹',()=>openTree(pane)],null,
   ['克隆',()=>paste(pane,s),'Ctrl+拖曳'],['複製',()=>clip=copyOf(s),'Ctrl+C'],null,
-  [s.lock?'解除鎖定':'鎖定',()=>{change(()=>s.lock=!s.lock);select(s,pane)}],['隱藏',()=>{change(()=>s.hide=true);select(null)}],['移除',!s.lock&&(()=>{select(s,pane);removeSel()}),'Del'],null,
+  [s.lock?'解除鎖定':'鎖定',()=>{change(()=>s.lock=!s.lock);select(s,pane)}],['隱藏',()=>{change(()=>s.hide=true);select(null)}],['移除',()=>{select(s,pane);removeSel()},'Del'],null,
   ['設定…',()=>openProps(pane,s)]],x,y);
 }
 let fibsets=store.get('fibsets',{});
@@ -1902,13 +1912,13 @@ function openSettings(){
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
  d.querySelectorAll('input').forEach(i=>i.onchange=read);
- d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(b.dataset.th==='r'){bgData='';store.set('bgimg','');bgLoad()}cfg=b.dataset.th==='r'?{...DEF,bgOp:60,bgFit:'cover'}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
+ d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(b.dataset.th==='r'){bgData='';idb.set('bg','');bgLoad()}cfg=b.dataset.th==='r'?{...DEF,bgOp:60,bgFit:'cover'}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
  const bf=d.querySelector('#bgFile');d.querySelector('#bgPick').onclick=()=>bf.click();
  bf.onchange=()=>{const f=bf.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>alert('無法讀取這張圖片');
   im.onload=()=>{const m=1920,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
-   const data=cv.toDataURL('image/jpeg',.82);bgData=data;store.set('bgimg',data);if(store.get('bgimg','')!==data)alert('圖片太大，瀏覽器空間不夠，這次只在本次開啟時有效；請換較小的圖片才能長期保存');
+   const data=cv.toDataURL('image/jpeg',.82);bgData=data;idb.set('bg',data);if(0)alert('圖片太大，瀏覽器空間不夠，這次只在本次開啟時有效；請換較小的圖片才能長期保存');
    bgLoad();applyCfg();openSettings()};im.src=u};
- const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';store.set('bgimg','');bgLoad();applyCfg();openSettings()};
+ const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';idb.set('bg','');bgLoad();applyCfg();openSettings()};
  const bt=d.querySelector('#bgFit');if(bt)bt.onchange=()=>{cfg.bgFit=bt.value;bgLoad();applyCfg()};
  d.querySelector('[name=bgOp]')?.addEventListener('input',e=>{cfg.bgOp=+e.target.value;applyCfg()});
  d.oncancel=null;if(!d.open)d.showModal();
@@ -2289,7 +2299,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyS'||!(e.ctrlKey||e.metaKey)||!(e.
 let instruments=null;
 function openSearch(add){
  const d=$('#dlg');d.oncancel=null;d.textContent='';
- const cur=add?'':shortSym(pane_().sym);let tab='all',typed=false;
+ const cur=add?'':shortSym(pane_().sym);let tab='all',typed=false,src='',typ='';
  const q=el('input',{type:'text',placeholder:'輸入代號，例如 DOGE',className:'sq',value:cur,autocomplete:'off',spellcheck:false}),list=el('div',{className:'sxl'}),tabs=el('div',{className:'sxt'});
  const choose=v=>{d.close();add?addWatch(v):setSymbol(v)};
  const kind=i=>i.startsWith('TW/')?'tw':i.startsWith('STK/')?'stk':i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
@@ -2299,7 +2309,7 @@ function openSearch(add){
  const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
  const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=instruments||[...new Set([...$$('#syms option')].map(o=>o.value).concat(FXSYMS,STKSYMS,TWSYMS))];
   const rank=i=>{const x=norm(shortSym(i));return x===k?0:x.startsWith(k)?1:2};
-  const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
+  const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(!src||info(i)[2].startsWith(src))&&(!typ||kind(i)===typ)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
    .sort((a,b)=>(k?rank(a)-rank(b):0)||(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,60);
   list.textContent='';
   list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^(STK|TW)\//,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
@@ -2310,10 +2320,12 @@ function openSearch(add){
   if(/^[A-Z]{1,5}$/.test(raw)&&!hit.some(i=>i==='STK/'+raw)&&(tab==='all'||tab==='stk')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('STK/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以美股代號 ${raw} 開啟`,el('u',{textContent:'US STOCK'}))),el('span',{className:'ex',textContent:'Twelve Data'})))}
   if(!list.children.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
  for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
-  tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget));draw()}}));
+  tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget)); draw()}}));
+ const sel2=(opts,f)=>el('select',{className:'chip',onchange:e=>{f(e.target.value);draw()}},...opts.map(([v,n])=>el('option',{value:v,textContent:n})));
+ const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>src=v),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
-  el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,list));
+  el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,tabs2,list));
  if(!d.open)d.showModal();draw();q.focus();q.select();
  if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(STKSYMS,TWSYMS,a.flat());if(q.isConnected)draw()}).catch(()=>{});
 }
@@ -3054,7 +3066,7 @@ addEventListener('hashchange',fromHash);fromHash();
 #rk .q{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#rk .q button.on{background:#2962ff;color:#fff}
 #rk .out{border:1px dashed #3a4150;border-radius:8px;padding:10px;line-height:1.8}
 #rk .out div{display:flex;justify-content:space-between;gap:8px}#rk .out .big{font-size:17px;font-weight:700}
-#rk small{color:#787b86}
+#rk small{color:#787b86}#rk .ip{position:relative;display:block}#rk .ip input{padding-right:62px}#rk .ip button{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:3px 8px;font-size:12px}#rk #rkSl{border-left:3px solid #ef5350}#rk #rkTp{border-left:3px solid #26a69a}#rk .q button{border-radius:16px}
 @media(max-width:800px){#rk{right:8px;left:8px;width:auto}}
 </style>
 <div id="rk" hidden>
@@ -3064,10 +3076,9 @@ addEventListener('hashchange',fromHash);fromHash();
 <small id="rkSpec"></small>
 <div class="g"><label>帳戶金額<input id="rkAcc" inputmode="decimal"></label><label>每筆最多虧損（%）<input id="rkPct" inputmode="decimal"></label></div>
 <div class="q"><button>0.5%</button><button>1%</button><button>2%</button><button>3%</button></div>
-<div class="g"><label>進場價<input id="rkIn" inputmode="decimal"></label><label>停損價<input id="rkSl" inputmode="decimal"></label>
+<div class="g"><label>進場價<span class="ip"><input id="rkIn" inputmode="decimal"><button id="rkNow" type="button">用現價</button></span></label><label>停損價<input id="rkSl" inputmode="decimal"></label>
 <label>目標價（選填）<input id="rkTp" inputmode="decimal"></label><label id="rkQL">自訂數量（選填）<input id="rkQty" inputmode="decimal"></label></div>
 <label id="rkRateL" hidden><span></span><input id="rkRate" inputmode="decimal"></label>
-<button id="rkNow">進場價用現價</button>
 <div class="out" id="rkOut"></div>
 <small>試算工具，不會下單。未計入手續費、滑價、點差、資金費率與隔夜利息；規格以交易所公布為準。</small>
 </div></div>
