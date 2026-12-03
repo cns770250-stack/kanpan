@@ -258,6 +258,7 @@ const parse=r=>({time:+r[0]/1000+28800,open:+r[1],high:+r[2],low:+r[3],close:+r[
 // ───────── 外匯行情（Twelve Data，代號含「/」）─────────
 const FXTF={'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'4h','1Dutc':'1day','1Wutc':'1week','1Mutc':'1month'};
 const FXSYMS=['EUR/USD','GBP/USD','AUD/USD','NZD/USD','USD/JPY','USD/CHF','USD/CAD','EUR/JPY','GBP/JPY','AUD/JPY','CAD/JPY','CHF/JPY','EUR/GBP','EUR/CHF','EUR/AUD','GBP/AUD'];
+const STKSYMS=['AAPL','MSFT','NVDA','TSLA','AMZN','GOOGL','META','AMD','NFLX','COIN','MSTR','SPY','QQQ','IWM','TSM','BABA','INTC','PLTR','SMCI','ARM'].map(x=>'STK/'+x);
 const fxCache=new Map(),fxUsed=[];let fxAsked=false;
 function fxKey(){let k='';try{k=localStorage.getItem('td_apikey')||''}catch{}
  if(!k&&!fxAsked){fxAsked=true;k=(prompt('外匯行情需要 Twelve Data 免費 API 金鑰（twelvedata.com 註冊取得，只存在這台瀏覽器）：')||'').trim();if(k)try{localStorage.setItem('td_apikey',k)}catch{}}
@@ -269,7 +270,7 @@ function fxSeries(sym,interval,size,ttl){
   // 免費方案每分鐘 8 次
   for(;;){const now=Date.now();while(fxUsed.length&&now-fxUsed[0]>61000)fxUsed.shift();if(fxUsed.length<8)break;await new Promise(r=>setTimeout(r,61000-(now-fxUsed[0])))}
   fxUsed.push(Date.now());
-  const j=await(await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${interval}&outputsize=${size}&timezone=UTC&apikey=${encodeURIComponent(key)}`)).json();
+  const j=await(await fetch(`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym.replace(/^STK\//,''))}&interval=${interval}&outputsize=${size}&timezone=UTC&apikey=${encodeURIComponent(key)}`)).json();
   if(j.status!=='ok'){if(j.code===401){fxAsked=false;try{localStorage.removeItem('td_apikey')}catch{}}throw new Error(j.message||'Twelve Data 錯誤')}
   return j.values.map(x=>[String(Date.parse(x.datetime.length>10?x.datetime.replace(' ','T')+'Z':x.datetime+'T00:00:00Z')),x.open,x.high,x.low,x.close,x.volume||'0']);
  })();
@@ -958,7 +959,7 @@ class Pane{
   this.ema=[line('#00e5ff'),line('#ff6d9d')];this.subs={};
   const inp=el.querySelector('input');inp.value=this.sym;
   inp.onfocus=()=>inp.select();
-  inp.onchange=()=>{const v=inp.value.trim().toUpperCase();if(v){this.sym=v;inp.value=v;this.load()}};
+  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;if(v){this.sym=v;inp.value=v;this.load()}};
   el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{this.tf=b.dataset.tf;this.load()});
   this.chart.subscribeCrosshairMove(p=>{this.hover=p.time;this.info()});
   this.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r)return;for(const k in this.subs)this.subs[k].chart.timeScale().setVisibleLogicalRange(r);(this.sx||[]).forEach(x=>x.sub?.chart.timeScale().setVisibleLogicalRange(r));if(r.from<20)this.older()});
@@ -980,7 +981,7 @@ class Pane{
    for(let k=0;k<2;k++){const more=await api(`history-candles?${q}&limit=100&after=${rows.at(-1)[0]}`);if(!more.length)break;rows=rows.concat(more)}
    if(gen!==this.gen)return;
    this.merge(rows.map(parse));this.msg='';
-   const p=this.data.at(-1).close,prec=this.sym.includes('/')?(this.sym.endsWith('JPY')?3:5):p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
+   const p=this.data.at(-1).close,prec=this.sym.startsWith('STK/')?2:this.sym.includes('/')?(this.sym.endsWith('JPY')?3:5):p>=1000?1:p>=10?2:p>=1?4:p>=.01?5:8;
    [this.candle,...this.bb,...this.ema,...Object.values(this.ma)].forEach(s=>s.applyOptions({priceFormat:{type:'price',precision:prec,minMove:10**-prec}}));
    this.prec=prec;this.tick=0;this.render();
    const sym=this.sym;if(!sym.includes('/'))fetch(REST.replace('market/','public/')+`instruments?instType=${/-SWAP$/.test(sym)?'SWAP':/-\d{6}$/.test(sym)?'FUTURES':'SPOT'}&instId=${encodeURIComponent(sym)}`).then(r=>r.json()).then(j=>{if(this.sym===sym&&+j.data?.[0]?.tickSz>0)this.tick=+j.data[0].tickSz}).catch(()=>{});
@@ -2175,7 +2176,7 @@ const TFN={'1m':'1分','3m':'3分','5m':'5分','15m':'15分','30m':'30分','1H':
 const pane_=()=>panes[active];
 function setActive(i){active=i;panes.forEach((p,k)=>p.el.classList.toggle('act',k===i));topSync()}
 function topSync(){
- const p=pane_();if(!p)return;$('#topSym').textContent=p.sym.replace('-SWAP','.P').replace('-','');
+ const p=pane_();if(!p)return;$('#topSym').textContent=shortSym(p.sym);
  $$('#topTf button').forEach(b=>b.classList.toggle('on',b.dataset.t===p.tf));
  $$('#ranges button').forEach(b=>b.classList.toggle('on',b.dataset.r===p.range));
  $('#rpBtn').classList.toggle('on',!!(p.replay||p.picking));
@@ -2264,9 +2265,9 @@ function openSearch(add){
  const cur=add?'':shortSym(pane_().sym);let tab='all',typed=false;
  const q=el('input',{type:'text',placeholder:'輸入代號，例如 DOGE',className:'sq',value:cur,autocomplete:'off',spellcheck:false}),list=el('div',{className:'sxl'}),tabs=el('div',{className:'sxt'});
  const choose=v=>{d.close();add?addWatch(v):setSymbol(v)};
- const kind=i=>i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
+ const kind=i=>i.startsWith('STK/')?'stk':i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
  const norm=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'');
- const info=i=>{const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
+ const info=i=>{const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='stk'?[`${b} 美股／ETF`,'US STOCK','Twelve Data']:t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
  const hl=(text,k)=>{const n=k&&text.toUpperCase().indexOf(k);return k&&n>=0?[text.slice(0,n),el('em',{textContent:text.slice(n,n+k.length)}),text.slice(n+k.length)]:[text]};
  const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
  const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=instruments||[...$$('#syms option')].map(o=>o.value);
@@ -2274,18 +2275,19 @@ function openSearch(add){
   const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(norm(shortSym(i)).includes(k)||norm(i).includes(k)))
    .sort((a,b)=>(k?rank(a)-rank(b):0)||(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,60);
   list.textContent='';
-  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.split(/[-\/]/)[0],ic=el('i',{textContent:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
+  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^STK\//,'').split(/[-\/]/)[0],ic=el('i',{textContent:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
    return el('button',{type:'button',onclick:()=>choose(i)},ic,el('span',{className:'m'},el('b',{},...hl(shortSym(i),raw)),el('span',{},desc,el('u',{textContent:tag}))),el('span',{className:'ex',textContent:ex}))}));
     if(!add&&(tab==='all'||tab==='fx')&&k&&(['XAUUSD','GOLD','PEPPERSTONE'].some(n=>n.startsWith(k)&&k.length>2)||raw.includes('黃金'))){const ic=el('i',{textContent:'P'});ic.style.background='#b8860b';
    list.prepend(el('button',{type:'button',onclick:()=>{d.close();ppToggle(true)}},ic,el('span',{className:'m'},el('b',{textContent:'XAUUSD'}),el('span',{},'黃金／美元（另開視窗）',el('u',{textContent:'CFD'}))),el('span',{className:'ex',textContent:'Pepperstone'})))}
+  if(/^[A-Z]{1,5}$/.test(raw)&&!hit.some(i=>i==='STK/'+raw)&&(tab==='all'||tab==='stk')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('STK/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以美股代號 ${raw} 開啟`,el('u',{textContent:'US STOCK'}))),el('span',{className:'ex',textContent:'Twelve Data'})))}
   if(!list.children.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
- for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯']])
+ for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget));draw()}}));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,list));
  if(!d.open)d.showModal();draw();q.focus();q.select();
- if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(a.flat());if(q.isConnected)draw()}).catch(()=>{});
+ if(!instruments)Promise.all(['SWAP','SPOT'].map(t=>fetch(REST.replace('market/','public/')+'instruments?instType='+t).then(r=>r.json()).then(j=>j.data.map(x=>x.instId)))).then(a=>{instruments=FXSYMS.concat(STKSYMS,a.flat());if(q.isConnected)draw()}).catch(()=>{});
 }
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
@@ -2375,7 +2377,7 @@ const OPS={cross:'交叉',up:'向上穿越',down:'向下穿越',gt:'大於',lt:'
 const FREQ={once:'僅限一次',every:'每次',bar:'每根K線一次',barclose:'每根K線收盤一次'};
 const tfName=t=>AL_TFN[t]||t;
 const AL_TFN={'1m':'1 分鐘','3m':'3 分鐘','5m':'5 分鐘','15m':'15 分鐘','30m':'30 分鐘','1H':'1 小時','4H':'4 小時','1Dutc':'1 天','1Wutc':'1 週','1Mutc':'1 個月'};
-const shortSym=s=>s.replace('-SWAP','.P').replace('-','');
+const shortSym=s=>s.replace(/^STK\//,'').replace('-SWAP','.P').replace('-','');
 const srcName=x=>x.k==='price'?'價格':x.k==='value'?String(x.v):x.k==='ma'?'MA'+x.n:x.k==='ema'?'EMA'+x.n:x.k==='rsi'?'RSI'+x.n:x.k==='bb'?['布林中軌','布林上軌','布林下軌'][x.w]:`${x.name}・${x.plot}`;
 const condText=c=>`${srcName(c.l)} ${OPS[c.op]} ${srcName(c.r)}`;
 // 取得某個來源在整段資料上的數值陣列
@@ -2776,7 +2778,7 @@ function askName(title,old=''){const n=prompt(title,old)?.trim();if(!n||n===old)
 // 清單目前的分段：有自訂板塊就照板塊，否則依商品類型
 function watchGroups(){
  if(watch.some(s=>s.startsWith('###'))){const g=[];for(const s of watch){if(s.startsWith('###'))g.push([s,s.slice(3),[]]);else{if(!g.length)g.push(['','未分類',[]]);g.at(-1)[2].push(s)}}return g}
- return[['fx','外匯'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k)]).filter(g=>g[2].length)}
+ return[['fx','外匯'],['stk','美股'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k)]).filter(g=>g[2].length)}
 function toSections(){if(!watch.some(s=>s.startsWith('###'))){watch=watchGroups().flatMap(([,n,items])=>['###'+n,...items]);saveWatch()}}
 function addSection(){const n=prompt('板塊名稱')?.trim();if(!n)return;toSections();if(watch.includes('###'+n)){toast('已經有這個板塊');return}watch.push('###'+n);saveWatch();openPanel('watch')}
 function moveToSection(s,head){watch=watch.filter(x=>x!==s);let i=watch.indexOf(head)+1;while(i<watch.length&&!watch[i].startsWith('###'))i++;watch.splice(i,0,s);saveWatch();openPanel('watch')}
@@ -2791,7 +2793,7 @@ function renameSection(key,old){
 function sectionMenu(head,x,y){showMenu([
  ['重新命名板塊',()=>renameSection(head,head.slice(3))],
  ['刪除板塊（保留商品）',()=>{watch=watch.filter(v=>v!==head);saveWatch();openPanel('watch')}]],x,y)}
-const tvSym=s=>s.includes('/')?'FX:'+s.replace('/',''):'OKX:'+shortSym(s);
+const tvSym=s=>s.startsWith('STK/')?s.slice(4):s.includes('/')?'FX:'+s.replace('/',''):'OKX:'+shortSym(s);
 function fromTv(t){
  t=t.trim();if(!t)return;if(t.startsWith('###'))return t;
  const v=t.toUpperCase().split(':').pop();
@@ -2844,7 +2846,7 @@ addEventListener('keydown',e=>{if(e.code!=='KeyW'||!e.shiftKey||e.ctrlKey||e.met
 $('#plusBtn').onclick=()=>{addWatch(pane_().sym)};
 function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none';if(MOBILE)mbar()}
 // ───────── 觀察清單（分組＋商品詳情）─────────
-function watchKind(s){return s.includes('/')?'fx':s.endsWith('-SWAP')?'swap':'spot'}
+function watchKind(s){return s.startsWith('STK/')?'stk':s.includes('/')?'fx':s.endsWith('-SWAP')?'swap':'spot'}
 function watchDec(v){return(String(v).split('.')[1]||'').length}
 function watchView(box){
  box.append(el('div',{className:'ph'},el('button',{className:'wln',textContent:watchName+' ⌄',onclick:e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect();listMenu(r.left,r.bottom+4)}}),el('button',{textContent:'＋',title:'加入商品',onclick:()=>openSearch(true)}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})),
@@ -2873,7 +2875,7 @@ async function watchDetail(){
  const col=v=>v>=0?cfg.up:cfg.dn,sign=v=>(v>=0?'+':'')+v;
  const tint=(e,v)=>{e.style.color=col(v);return e};
  const kids=[el('b',{className:'t',textContent:shortSym(s).replace('/','')}),
-  el('small',{textContent:kind==='fx'?`${s.replace('/',' / ')} 外匯 • Twelve Data`:`${shortSym(s).replace('.P','')} ${kind==='swap'?'永續合約':'現貨'} • OKX`})];
+  el('small',{textContent:kind==='stk'?`${shortSym(s)} 美股 • Twelve Data`:kind==='fx'?`${s.replace('/',' / ')} 外匯 • Twelve Data`:`${shortSym(s).replace('.P','')} ${kind==='swap'?'永續合約':'現貨'} • OKX`})];
  if(last!==undefined){const line=el('div',{className:'p'},el('strong',{textContent:last}),el('small',{textContent:' '+(s.split(/[-\/]/)[1]||'')}));
   if(q)line.append(tint(el('span',{textContent:sign((q.last-q.open).toFixed(watchDec(q.last)))}),q.chg),tint(el('span',{textContent:sign(q.chg.toFixed(2))+'%'}),q.chg));kids.push(line)}
  else kids.push(el('small',{textContent:c.err?'讀取失敗':'讀取中…'}));
@@ -3054,7 +3056,7 @@ function load(s){ if(s in spec)return; spec[s]=null;
     if(!d)throw 0;spec[s]=d.ctType==='linear'?{size:+d.ctVal*(+d.ctMult||1),step:+d.lotSz,min:+d.minSz,unit:'張',coin:d.ctValCcy}:{err:'幣本位合約不支援試算'};calc()})
   .catch(()=>{delete spec[s];v('rkSpec').textContent='讀不到合約規格，5 秒後重試'});
 }
-function current(){const raw=v('rkMode').value,m=raw==='chart'&&sym().includes('/')?(sym()==='XAU/USD'?'gold':sym().replace('/','')):raw;
+function current(){if(v('rkMode').value==='chart'&&sym().startsWith('STK/'))return{name:sym().slice(4),err:'股票不支援這個試算（請改選加密貨幣或外匯）'};const raw=v('rkMode').value,m=raw==='chart'&&sym().includes('/')?(sym()==='XAU/USD'?'gold':sym().replace('/','')):raw;
   if(m==='gold')return{size:100,step:.01,min:.01,unit:'手',name:'GOLD',note:'1 手 = 100 盎司・最小 0.01 手（各券商可能不同）'};
   if(m!=='chart'){const ag=m==='XAGUSD',base=m.slice(0,3),quote=m.slice(3),size=ag?5000:1e5;
     return{size,step:.01,min:.01,unit:'手',name:m,base,quote,pip:ag?0:quote==='JPY'?.01:.0001,
@@ -3413,7 +3415,7 @@ function cond(){
 
 // ===== 策略回測 =====
 const BT={marks:[],pane:null,v:0};
-const BD={dir:'long',entry:{logic:'and',rules:[{a:{t:'ema',n:20},c:'xu',b:{t:'ema',n:50}}]},exit:{logic:'and',rules:[{a:{t:'ema',n:20},c:'xd',b:{t:'ema',n:50}}]},sl:2,tp:4,maxBars:0,fee:0.05,show:true};
+const BD={depth:0,dir:'long',entry:{logic:'and',rules:[{a:{t:'ema',n:20},c:'xu',b:{t:'ema',n:50}}]},exit:{logic:'and',rules:[{a:{t:'ema',n:20},c:'xd',b:{t:'ema',n:50}}]},sl:2,tp:4,maxBars:0,fee:0.05,show:true};
 let B;try{B={...BD,...(store.get('btCfg',null)||{})}}catch{B=JSON.parse(JSON.stringify(BD))}
 const svB=()=>{try{store.set('btCfg',B)}catch{}};
 function okArr(d,rules,logic){const n=d.length,rs=rules.map(r=>{const a=arr(d,r.a),b=arr(d,r.b),f=new Array(n).fill(false);
@@ -3450,10 +3452,17 @@ function bt(){
   <div class="opt">方向<select data-g="dir"><option value="long"${B.dir==='long'?' selected':''}>只做多</option><option value="short"${B.dir==='short'?' selected':''}>只做空</option></select></div>
   ${rl('entry','進場條件','條件「剛成立」的那根收盤確認，下一根開盤進場')}${rl('exit','出場條件（可不設）','不設就只靠停損、停利、持有根數出場')}
   <h6>風險設定</h6><div class="opt">停損 <input type="number" step="any" data-g="sl" value="${B.sl}"> %　停利 <input type="number" step="any" data-g="tp" value="${B.tp}"> %　最長持有 <input type="number" data-g="maxBars" value="${B.maxBars}"> 根　手續費 <input type="number" step="any" data-g="fee" value="${B.fee}"> % / 邊　<small>填 0 代表不使用</small></div>
+  <div class="opt">測試範圍 <select data-g="depth">${[[0,'目前已載入的資料'],[3000,'約 3000 根（自動往前載入）'],[6000,'約 6000 根'],[10000,'約 10000 根']].map(([v,n])=>`<option value="${v}"${(+B.depth||0)===v?' selected':''}>${n}</option>`).join('')}</select> <small>外匯一次最多約 5000 根，無法再往前</small></div>
   <div class="opt"><label><input type="checkbox" data-g="show"${B.show?' checked':''}> 在圖上標出進出場點</label></div>
   <div class="row"><button id="btRun">執行回測</button><button id="btClr">清除標記</button><button id="btX">關閉</button></div>
   <div id="btRes">${res}</div>`}
- function run(){const p=pane_(),dd=p.view();if(dd.length<60){res='<div class="warn">資料太少（需要至少 60 根），請先等圖表載入完成。</div>';draw();return}
+ async function run(){const p=pane_();
+  if(+B.depth>0&&p.data.length<B.depth&&!p.sym.includes('/')){const box=d.querySelector('#btRes');const gen=p.gen;await p.bf;let n=0;const ts=p.chart.timeScale();
+   while(gen===p.gen&&p.data.length<B.depth&&n++<120&&d.open){if(box)box.innerHTML=`<div class="warn">載入歷史資料中… 已有 ${p.data.length} / ${B.depth} 根</div>`;
+    let rows=[];try{rows=await api(`history-candles?instId=${encodeURIComponent(p.sym)}&bar=${p.tf}&limit=100&after=${(p.data[0].time-28800)*1000}`)}catch{break}if(!rows.length)break;
+    const rg=ts.getVisibleLogicalRange(),n0=p.data.length;p.merge(rows.map(parse));const add=p.data.length-n0;if(rg&&!p.replay)ts.setVisibleLogicalRange({from:rg.from+add,to:rg.to+add})}
+   if(gen===p.gen)p.render();if(!d.open)return}
+  const dd=p.view();if(dd.length<60){res='<div class="warn">資料太少（需要至少 60 根），請先等圖表載入完成。</div>';draw();return}
   const r=sim(dd,B),fp=v=>(v>=0?'+':'')+(v*100).toFixed(2)+'%',cl=v=>v>=0?'up':'dn';
   const days=((dd.at(-1).time-dd[0].time)/86400).toFixed(1),f2=v=>v.toFixed(p.prec??2);
   BT.marks=B.show?r.tr.flatMap(t=>{const L=B.dir==='long';return[{time:dd[t.i0].time,position:L?'belowBar':'aboveBar',shape:L?'arrowUp':'arrowDown',color:L?'#26a69a':'#ef5350',text:'進'},{time:dd[t.i1].time,position:L?'aboveBar':'belowBar',shape:'circle',color:t.pnl>=0?'#f0b90b':'#787b86',text:t.why==='未平倉'?'':t.why}]}):[];BT.pane=p;BT.v++;refresh();
@@ -3462,7 +3471,7 @@ function bt(){
   res=`<h6>結果　<small>${dd.length} 根 K 棒（約 ${days} 天）· ${p.sym.replace('-SWAP','.P')} ${p.tf}</small></h6>
   ${r.n?`<div class="grid"><div><span>交易次數</span><b>${r.n}</b></div><div><span>勝率</span><b>${(r.win*100).toFixed(1)}%</b></div><div><span>總報酬（複利）</span><b class="${cl(r.ret)}">${fp(r.ret)}</b></div><div><span>平均每筆</span><b class="${cl(r.avg)}">${fp(r.avg)}</b></div><div><span>獲利因子</span><b>${r.pf===Infinity?'∞':r.pf.toFixed(2)}</b></div><div><span>最大回撤</span><b class="dn">-${(r.mdd*100).toFixed(2)}%</b></div><div><span>最長連虧</span><b>${r.ms} 筆</b></div><div><span>同期買進持有</span><b class="${cl(r.bh)}">${fp(r.bh)}</b></div></div>${svg}
   <div class="tw"><table><tr><th>#</th><th>進場</th><th>出場</th><th>進價</th><th>出價</th><th>原因</th><th>損益</th></tr>${r.tr.slice(-30).reverse().map((t,k)=>`<tr><td>${r.n-k}</td><td>${new Date((dd[t.i0].time-28800)*1000).toLocaleString('zh-TW',{hour12:false,timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${new Date((dd[t.i1].time-28800)*1000).toLocaleString('zh-TW',{hour12:false,timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${f2(t.p0)}</td><td>${f2(t.p1)}</td><td>${t.why}</td><td class="${cl(t.pnl)}">${fp(t.pnl)}</td></tr>`).join('')}</table></div>`:'<div class="warn">這段資料裡沒有觸發任何交易，請放寬進場條件或換較長的週期。</div>'}
-  <div class="warn">注意：只使用目前已載入的歷史 K 棒（約數百根），樣本少、結果僅供參考；以訊號後下一根開盤價成交，未計滑價與資金費率；同一根 K 棒同時碰到停損與停利時，以停損計；過去績效不代表未來，不構成投資建議。</div>`;
+  <div class="warn">注意：只使用圖表已載入的歷史 K 棒，想用更長的資料請在「測試範圍」選更多；以訊號後下一根開盤價成交，未計滑價與資金費率；同一根 K 棒同時碰到停損與停利時，以停損計；過去績效不代表未來，不構成投資建議。</div>`;
   draw();}
  draw();
  d.onchange=d.oninput=e=>{const t=e.target,k=t.dataset.k||t.closest('[data-k]')?.dataset.k,s=t.dataset.s,g=t.dataset.g;
