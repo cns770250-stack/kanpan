@@ -3202,6 +3202,7 @@ const box=$('#pp'),h=box.querySelector('.h');
 // 用跨網域 iframe 嵌入，對方讀不到看盤台存的資料
 function toggle(on=box.hidden){box.hidden=!on;box.querySelector('iframe')?.remove();if(!on)return;
  const q=new URLSearchParams({symbol:'PEPPERSTONE:XAUUSD',interval:'15',theme:'dark',style:'1',timezone:'Asia/Taipei',locale:'zh_TW',withdateranges:'1',hide_side_toolbar:'0',allow_symbol_change:'0'});
+ try{const c=/^#?[0-9a-f]{6}$/i.test(cfg.bg)?cfg.bg.replace('#',''):'',lum=c?(parseInt(c.slice(0,2),16)*299+parseInt(c.slice(2,4),16)*587+parseInt(c.slice(4),16)*114)/1000:0;if(c){q.set('theme',lum>140?'light':'dark');q.set('backgroundColor','#'+c);q.set('toolbarbg',c);q.set('gridColor',cfg.grid&&/^#[0-9a-f]{6}/i.test(cfg.grid)?cfg.grid:'')}}catch{}
  h.after(el('iframe',{src:'https://s.tradingview.com/widgetembed/?'+q,title:'Pepperstone XAUUSD 圖表'}))}
 box.querySelector('[data-a=x]').onclick=()=>toggle(false);
 box.querySelector('[data-a=full]').onclick=()=>box.classList.toggle('full');
