@@ -280,7 +280,7 @@ const FXTF={'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'
 const FXSYMS=['EUR/USD','GBP/USD','AUD/USD','NZD/USD','USD/JPY','USD/CHF','USD/CAD','EUR/JPY','GBP/JPY','AUD/JPY','CAD/JPY','CHF/JPY','EUR/GBP','EUR/CHF','EUR/AUD','GBP/AUD'];
 const STKSYMS=['AAPL','MSFT','NVDA','TSLA','AMZN','GOOGL','META','AMD','NFLX','COIN','MSTR','SPY','QQQ','IWM','TSM','BABA','INTC','PLTR','SMCI','ARM'].map(x=>'STK/'+x);
 
-// ───────── 台股（FinMind 免費日 K；代號 TW/2330）─────────
+// ───────── 台股（日／週／月用 FinMind，分K～4H 用富果；代號 TW/2330）─────────
 const TWN={'2330':'台積電','2317':'鴻海','2454':'聯發科','2308':'台達電','2412':'中華電','2881':'富邦金','2882':'國泰金','2891':'中信金','1301':'台塑','2303':'聯電','3711':'日月光投控','2603':'長榮','2609':'陽明','2615':'萬海','2002':'中鋼','2886':'兆豐金','2884':'玉山金','1216':'統一','2382':'廣達','3231':'緯創','2357':'華碩','2379':'瑞昱','3008':'大立光','2327':'國巨','0050':'元大台灣50','0056':'元大高股息','00878':'國泰永續高股息','00919':'群益台灣精選高息','00929':'復華台灣科技優息','006208':'富邦台50'};
 const TWSYMS=Object.keys(TWN).map(x=>'TW/'+x);
 const twCache=new Map();
@@ -296,11 +296,54 @@ function twRaw(id,start,ttl){
   if(!rows.length)throw new Error('查無這個台股代號');
   return rows.reverse()})();
  twCache.set(key,{at:Date.now(),p});p.catch(()=>twCache.delete(key));return p}
+// 富果分K：每次抓的天數、最早資料日
+const FGTF={'1m':[1,14],'3m':[3,20],'5m':[5,30],'15m':[15,90],'30m':[30,180],'1H':[60,360],'4H':[60,360]},FG_FIRST='2023-05-23';
+const fgCache=new Map(),fgUsed=[];let fgAsked=false;
+function fgKey(){let k='';try{k=localStorage.getItem('fugle_key')||''}catch{}
+ if(!k&&!fgAsked){fgAsked=true;try{k=(prompt('台股分K需要富果行情 API Key（只存在這台瀏覽器，請勿分享給別人）：')||'').trim()}catch{}if(k)try{localStorage.setItem('fugle_key',k)}catch{}}
+ return k}
+function fgGet(path,ttl){
+ const c=fgCache.get(path);if(c&&Date.now()-c.at<ttl)return c.p;
+ const p=(async()=>{
+  const key=fgKey();if(!key)throw new Error('未輸入富果 API Key，可到「輔助工具」選單設定');
+  // 基本方案每分鐘 60 次，留一點餘裕
+  for(;;){const now=Date.now();while(fgUsed.length&&now-fgUsed[0]>61000)fgUsed.shift();if(fgUsed.length<55)break;await new Promise(r=>setTimeout(r,61000-(now-fgUsed[0])))}
+  fgUsed.push(Date.now());
+  let r;try{r=await fetch('https://api.fugle.tw/marketdata/v1.0/stock/'+path,{headers:{'X-API-KEY':key}})}catch{throw new Error('無法連到富果（網路問題，或瀏覽器跨網域限制）')}
+  if(r.status===404)return[];
+  if(r.status===401||r.status===403){fgAsked=false;try{localStorage.removeItem('fugle_key')}catch{}throw new Error('富果 API Key 無效或沒有權限')}
+  if(r.status===429)throw new Error('富果呼叫次數超過限制，請稍後再試');
+  if(!r.ok)throw new Error('富果回應 '+r.status);
+  return((await r.json()).data||[]).filter(x=>x.open>0).map(x=>[String(Date.parse(x.date)),x.open,x.high,x.low,x.close,x.volume||0]);
+ })();
+ fgCache.set(path,{at:Date.now(),p});p.catch(()=>fgCache.delete(path));return p}
+const twDay=ms=>new Date(ms+288e5).toISOString().slice(0,10);
+function fgHist(id,tf,to){
+ const[n,span]=FGTF[tf],end=Date.parse(to+'T00:00:00Z');let from=new Date(end-span*864e5).toISOString().slice(0,10);
+ if(to<FG_FIRST)return Promise.resolve([]);if(from<FG_FIRST)from=FG_FIRST;
+ return fgGet(`historical/candles/${encodeURIComponent(id)}?timeframe=${n}&from=${from}&to=${to}&sort=asc&fields=open,high,low,close,volume`,to>=twDay(Date.now())?300000:864e5)}
+// 時間由舊到新合併；4H 分成 09:00–13:00 與 13:00–13:30 兩根
+function fgRows(list,tf){
+ const m=new Map(list.map(r=>[+r[0],r]));let rows=[...m.keys()].sort((a,b)=>a-b).map(k=>m.get(k));
+ if(tf==='4H'){const g=new Map();for(const r of rows){const day=twDay(+r[0]),h=new Date(+r[0]+288e5).getUTCHours(),k=Date.parse(`${day}T${h<13?'09':'13'}:00:00+08:00`),x=g.get(k);
+   if(!x)g.set(k,[String(k),r[1],r[2],r[3],r[4],+r[5]]);else{x[2]=Math.max(x[2],r[2]);x[3]=Math.min(x[3],r[3]);x[4]=r[4];x[5]+=+r[5]}}
+  rows=[...g.values()]}
+ return rows.reverse().map(r=>r.map(String))}
+async function fgApi(kind,q,id,tf){
+ if(kind==='history-candles'){const after=+q.get('after');if(!after)return[];
+  const to=new Date(Date.parse(twDay(after)+'T00:00:00Z')-864e5).toISOString().slice(0,10);return fgRows(await fgHist(id,tf,to),tf)}
+ const today=await fgGet(`intraday/candles/${encodeURIComponent(id)}?timeframe=${FGTF[tf][0]}`,50000);
+ // limit=100 是定時更新，只要當日資料
+ if(+q.get('limit')<=100)return fgRows(today,tf);
+ const rows=fgRows((await fgHist(id,tf,twDay(Date.now()))).concat(today),tf);
+ if(!rows.length)throw new Error('查無這個台股代號的分K');
+ return rows}
 async function twApi(kind,q,sym){
  const id=sym.slice(3);
  if(kind==='ticker'){const d=new Date(Date.now()-20*864e5).toISOString().slice(0,10),r=await twRaw(id,d,600000);return[{last:r[0][4],open24h:(r[1]||r[0])[4]}]}
+ const bar=q.get('bar');if(FGTF[bar])return fgApi(kind,q,id,bar);
  if(kind==='history-candles')return[];
- const bar=q.get('bar');if(!['1Dutc','1Wutc','1Mutc'].includes(bar))throw new Error('台股免費資料只有日線以上，請改用 D／W／月');
+ if(!['1Dutc','1Wutc','1Mutc'].includes(bar))throw new Error('台股沒有這個週期');
  const rows=await twRaw(id,'2010-01-01',300000);if(bar==='1Dutc')return rows;
  const g=new Map();for(const r of rows.slice().reverse()){const d=new Date(+r[0]),k=bar==='1Mutc'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1):+r[0]-((d.getUTCDay()+6)%7)*864e5,x=g.get(k);
   if(!x)g.set(k,[String(k),r[1],r[2],r[3],r[4],+r[5]]);else{x[2]=Math.max(x[2],r[2]);x[3]=Math.min(x[3],r[3]);x[4]=r[4];x[5]+=+r[5]}}
@@ -1051,7 +1094,7 @@ class Pane{
   this.load();
  }
  async load(){
-  const gen=++this.gen;if(this.sym.startsWith('TW/')&&!['1Dutc','1Wutc','1Mutc'].includes(this.tf))this.tf='1Dutc';this.exitReplay(true);this.draft=null;if(sel?.pane===this)select(null);store.set('pane'+this.i,{sym:this.sym,tf:this.tf});
+  const gen=++this.gen;this.exitReplay(true);this.draft=null;if(sel?.pane===this)select(null);store.set('pane'+this.i,{sym:this.sym,tf:this.tf});
   this.el.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===this.tf));
   this.stopWS();this.data=[];this.pending=null;this.done=false;this.busy=true;this.render();
   this.el.querySelector('.price').textContent='';this.msg='載入中…';this.info();
@@ -1073,6 +1116,7 @@ class Pane{
   if(gen===this.gen){this.busy=false;this.info()}
  }
  async backfill(gen,q){
+  if(this.sym.startsWith('TW/'))return;
   let rows=[],after=(this.data[0].time-28800)*1000;
   for(let k=0;k<15&&gen===this.gen;k++){
    try{const more=await api(`history-candles?${q}&limit=100&after=${after}`);if(!more.length)break;rows=rows.concat(more);after=more.at(-1)[0]}catch{break}
@@ -2396,7 +2440,7 @@ function openSearch(add){
  const choose=v=>{d.close();add?addWatch(v):setSymbol(v)};
  const kind=i=>isEx(i)?(i.endsWith('.P')?'swap':'spot'):i.startsWith('TW/')?'tw':i.startsWith('STK/')?'stk':i.includes('/')?'fx':i.endsWith('-SWAP')?'swap':'spot';
  const norm=v=>v.toUpperCase().replace(/[^A-Z0-9]/g,'');
- const info=i=>{if(isEx(i)){const n=i.slice(3),p=n.endsWith('.P');return[`${n.replace(/\.P$/,'')} ${p?'永續合約':'現貨'}`,p?'SWAP CRYPTO':'SPOT CRYPTO',EXN[i.slice(0,2)]]}const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='tw'?[`${TWN[b]||b} 台股`,'TW STOCK','FinMind 日K']:t==='stk'?[`${b} 美股／ETF`,'US STOCK','Twelve Data']:t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
+ const info=i=>{if(isEx(i)){const n=i.slice(3),p=n.endsWith('.P');return[`${n.replace(/\.P$/,'')} ${p?'永續合約':'現貨'}`,p?'SWAP CRYPTO':'SPOT CRYPTO',EXN[i.slice(0,2)]]}const t=kind(i),[a,b]=i.split(/[-\/]/);return t==='tw'?[`${TWN[b]||b} 台股`,'TW STOCK','FinMind／富果']:t==='stk'?[`${b} 美股／ETF`,'US STOCK','Twelve Data']:t==='fx'?[`${a} / ${b} 外匯`,'FOREX','Twelve Data']:t==='swap'?[`${a}${b} 永續合約`,'SWAP CRYPTO','OKX']:[`${a} / ${b} 現貨`,'SPOT CRYPTO','OKX']};
  const hl=(text,k)=>{const n=k&&text.toUpperCase().indexOf(k);return k&&n>=0?[text.slice(0,n),el('em',{textContent:text.slice(n,n+k.length)}),text.slice(n+k.length)]:[text]};
  const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
  const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=(instruments||[...new Set([...$$('#syms option')].map(o=>o.value).concat(FXSYMS,STKSYMS,TWSYMS))]).concat(exInst);
@@ -3495,6 +3539,10 @@ function open(){
  {const row=document.createElement('div');row.className='ti';let has='';try{has=localStorage.getItem('fm_token')||''}catch{}
   row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>FinMind token</b><span>台股資料額度（免費註冊可取得）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
   row.onclick=()=>{close();let t;try{t=prompt('貼上 FinMind token（留空並確定＝清除）：',has)}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fm_token',t):localStorage.removeItem('fm_token')}catch{}try{twCache.clear()}catch{}};
+  menu.append(row)}
+ {const row=document.createElement('div');row.className='ti';let has='';try{has=localStorage.getItem('fugle_key')||''}catch{}
+  row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>富果 API Key</b><span>台股分K～4H（只存在這台瀏覽器）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
+  row.onclick=()=>{close();let t;try{t=prompt(has?'貼上新的富果 API Key（清空並確定＝清除；取消＝不變）：':'貼上富果 API Key：','')}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fugle_key',t):localStorage.removeItem('fugle_key')}catch{}fgAsked=false;fgCache.clear();panes.forEach(p=>{if(p.sym.startsWith('TW/'))p.load()})};
   menu.append(row)}
  document.body.append(menu);
 }
