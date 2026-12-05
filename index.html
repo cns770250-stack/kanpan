@@ -257,7 +257,8 @@ const chartBg=()=>bgData?'rgba(0,0,0,0)':cfg.bg;
 function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;
  if(bgData){const a=(1-cfg.bgOp/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
 let bgImgEl=null;function bgLoad(){if(!bgData){bgImgEl=null;return}const i=new Image();i.onload=()=>{bgImgEl=i};i.src=bgData}bgLoad();
-if(bgData){idb.set('bg',bgData);try{localStorage.removeItem('kb_bgimg')}catch{}}else idb.get('bg').then(v=>{if(v){bgData=v;bgLoad();setTimeout(()=>{try{applyCfg()}catch{}},100)}});
+try{navigator.storage?.persist?.()}catch{}
+if(bgData){idb.set('bg',bgData)}else idb.get('bg').then(v=>{if(v){bgData=v;bgLoad();setTimeout(()=>{try{applyCfg()}catch{}},100)}});
 function bgPaint(g,x,y,w,h){g.fillStyle=cfg.bg;g.fillRect(x,y,w,h);if(!bgImgEl)return;const iw=bgImgEl.naturalWidth,ih=bgImgEl.naturalHeight,k=cfg.bgFit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih),dw=iw*k,dh=ih*k;
  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.globalAlpha=cfg.bgOp/100;g.drawImage(bgImgEl,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 const save=()=>store.set('draw',drawings);
@@ -1962,13 +1963,14 @@ function openSettings(){
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
  d.querySelectorAll('input').forEach(i=>i.onchange=read);
- d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(b.dataset.th==='r'){bgData='';idb.set('bg','');bgLoad()}cfg=b.dataset.th==='r'?{...DEF,bgOp:60,bgFit:'cover'}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
+ d.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{if(b.dataset.th==='r'){bgData='';idb.set('bg','');store.set('bgimg','');bgLoad()}cfg=b.dataset.th==='r'?{...DEF,bgOp:60,bgFit:'cover'}:{...cfg,...(b.dataset.th==='d'?DARK:LIGHT)};applyCfg();d.close();openSettings()});
  const bf=d.querySelector('#bgFile');d.querySelector('#bgPick').onclick=()=>bf.click();
  bf.onchange=()=>{const f=bf.files[0];if(!f)return;const u=URL.createObjectURL(f),im=new Image();im.onerror=()=>alert('無法讀取這張圖片');
   im.onload=()=>{const m=1920,k=Math.min(1,m/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement('canvas');cv.width=Math.round(im.naturalWidth*k);cv.height=Math.round(im.naturalHeight*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);
-   const data=cv.toDataURL('image/jpeg',.82);bgData=data;idb.set('bg',data);if(0)alert('圖片太大，瀏覽器空間不夠，這次只在本次開啟時有效；請換較小的圖片才能長期保存');
+   let data=cv.toDataURL('image/jpeg',.82);if(data.length>850000){const w=Math.round(cv.width*.7),h=Math.round(cv.height*.7),c2=document.createElement('canvas');c2.width=w;c2.height=h;c2.getContext('2d').drawImage(cv,0,0,w,h);data=c2.toDataURL('image/jpeg',.7)}
+   bgData=data;idb.set('bg',data);if(data.length<=900000)store.set('bgimg',data);
    bgLoad();applyCfg();openSettings()};im.src=u};
- const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';idb.set('bg','');bgLoad();applyCfg();openSettings()};
+ const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';idb.set('bg','');store.set('bgimg','');bgLoad();applyCfg();openSettings()};
  const bt=d.querySelector('#bgFit');if(bt)bt.onchange=()=>{cfg.bgFit=bt.value;bgLoad();applyCfg()};
  d.querySelector('[name=bgOp]')?.addEventListener('input',e=>{cfg.bgOp=+e.target.value;applyCfg()});
  d.oncancel=null;if(!d.open)d.showModal();
