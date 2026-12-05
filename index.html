@@ -61,7 +61,7 @@ dialog h4{margin:12px 0 4px}
 #tools.float button{width:34px}#tools.float hr{border:0;border-left:1px solid #2d3340}
 #tools .grip{cursor:move;touch-action:none;display:none}#tools.float .grip{display:grid}
 .wrap .props{display:none}.pane{position:relative}
-.wrap.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);z-index:15}
+.wrap.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);z-index:15;background:#0e1116}
 .sub.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);height:auto;z-index:15}
 .pane>.props{z-index:16}
 .maxbtn{position:absolute;right:116px;top:4px;z-index:5;padding:0;width:24px;height:22px;line-height:1;font-size:13px;background:#161a23cc;border:1px solid #2d3340;opacity:.6}
@@ -1390,12 +1390,28 @@ class Pane{
    const y=this.candle.priceToCoordinate(pb.close);if(y!=null){g.fillStyle='#2962ff';g.beginPath();g.arc(x,y,5,0,7);g.fill()}
    const text='✂ '+zfmt(pb.time).replace('T',' ');g.font='12px system-ui';const tw=g.measureText(text).width+12,tx=Math.max(0,Math.min(pw-tw,x-tw/2));
    g.fillStyle='#2962ff';g.fillRect(tx,ph-80,tw,20);g.fillStyle='#fff';g.textAlign='left';g.textBaseline='middle';g.fillText(text,tx+6,ph-70);g.restore()}}
+  const guides=this.posGuides();
+  if(guides){g.save();g.lineWidth=1;g.setLineDash([5,4]);
+   for(const q of guides.h){g.strokeStyle=q.c;g.beginPath();g.moveTo(0,q.y);g.lineTo(pw,q.y);g.stroke()}
+   g.strokeStyle='#787b86';for(const x of guides.v){g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke()}
+   g.restore()}
   g.restore();
   if(this.aiSel&&this.aiSel.sym!==this.sym){this.aiSel=null;this.aiCard?.remove();this.aiCard=null}
   paintAiRange(this,g,ph);
   if(!hidden)for(const s of this.list()){if(!isPos(s)||!this.visible(s))continue;const o=posCfg(s);if(!o.priceLabels||!(o.always||sel?.s===s||this.hoverS===s))continue;
    const left=this.side==='left'||this.offX()>0,x0=left?0:this.offX()+pw,wd=left?this.offX():w-x0,dec=decimals(posTick(this));
    s.pts.forEach((q,k)=>{const y=this.Y(q.p);if(!(y>0&&y<ph))return;g.fillStyle=[o.lineColor,o.tpColor,o.slColor][k].slice(0,7);g.fillRect(x0,y-9,wd,18);g.fillStyle='#fff';g.font='12px system-ui';g.fillText(q.p.toFixed(dec),x0+6,y+4)})}
+  if(guides){const left=this.side==='left'||this.offX()>0,x0=left?0:this.offX()+pw,wd=left?this.offX():w-x0;
+   for(const q of guides.h){if(!(q.y>0&&q.y<ph))continue;g.fillStyle=q.c;g.fillRect(x0,q.y-9,wd,18);g.fillStyle='#fff';g.font='12px system-ui';g.fillText(q.text,x0+6,q.y+4)}}
+ }
+ // 拖曳多／空倉位時的輔助虛線：拉哪條就顯示哪條，整個搬移時三條都顯示
+ posGuides(){
+  const d=this.drag;if(!d||hidden||!isPos(d.s)||!this.visible(d.s))return null;
+  const s=d.s,o=posCfg(s),dec=decimals(posTick(this)),colors=[o.lineColor,o.tpColor,o.slColor].map(c=>c.slice(0,7));
+  const idx=d.handle==null?[0,1,2]:d.handle===3?[]:[d.handle];
+  const times=d.handle==null?[s.pts[0].t,s.pts[1].t]:[s.pts[d.handle===3?1:0].t];
+  return{h:idx.map(k=>({y:this.Y(s.pts[k].p),c:colors[k],text:s.pts[k].p.toFixed(dec)})).filter(q=>Number.isFinite(q.y)),
+   v:times.map(t=>this.X(t)).filter(Number.isFinite)};
  }
  // 快訊：只在本頁開啟且圖表顯示該商品時有效
  alerts(){
@@ -2746,7 +2762,7 @@ function toggleMax(pane,box){
  const b=box.querySelector(':scope>.maxbtn');b.textContent='🗗';b.title='還原（Esc）';
 }
 function unmax(pane){
- pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');if(x===pane.wrap)wrapBg(x);else x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
+ pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
   const b=x.querySelector(':scope>.maxbtn');b.textContent='⛶';b.title='單獨放大'});
 }
 function maxButton(pane,box,chart){
