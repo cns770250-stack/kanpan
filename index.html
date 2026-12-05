@@ -2762,7 +2762,7 @@ function toggleMax(pane,box){
  const b=box.querySelector(':scope>.maxbtn');b.textContent='🗗';b.title='還原（Esc）';
 }
 function unmax(pane){
- pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
+ pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');if(x!==pane.wrap)x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
   const b=x.querySelector(':scope>.maxbtn');b.textContent='⛶';b.title='單獨放大'});
 }
 function maxButton(pane,box,chart){
