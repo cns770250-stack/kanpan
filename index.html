@@ -61,7 +61,7 @@ dialog h4{margin:12px 0 4px}
 #tools.float button{width:34px}#tools.float hr{border:0;border-left:1px solid #2d3340}
 #tools .grip{cursor:move;touch-action:none;display:none}#tools.float .grip{display:grid}
 .wrap .props{display:none}.pane{position:relative}
-.wrap.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);z-index:15;background:#0e1116}
+.wrap.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);z-index:15}
 .sub.max{position:absolute;left:0;right:0;bottom:0;top:var(--maxtop);height:auto;z-index:15}
 .pane>.props{z-index:16}
 .maxbtn{position:absolute;right:116px;top:4px;z-index:5;padding:0;width:24px;height:22px;line-height:1;font-size:13px;background:#161a23cc;border:1px solid #2d3340;opacity:.6}
@@ -2746,7 +2746,7 @@ function toggleMax(pane,box){
  const b=box.querySelector(':scope>.maxbtn');b.textContent='🗗';b.title='還原（Esc）';
 }
 function unmax(pane){
- pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
+ pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');if(x===pane.wrap)wrapBg(x);else x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
   const b=x.querySelector(':scope>.maxbtn');b.textContent='⛶';b.title='單獨放大'});
 }
 function maxButton(pane,box,chart){
