@@ -496,12 +496,15 @@ function render(g,pane,s,z,pw,ph){
   let p=a,q=b;if(t==='hline'||t==='cross'){p=P_(0,a.y);q=P_(pw,a.y)}else if(t==='hray'){q=P_(pw,a.y)}else if(p.x>q.x)[p,q]=[q,p];
   const x0=Math.max(0,p.x),x1=Math.max(x0,Math.min(pw,q.x)),x=ph_==='l'?x0+6:ph_==='r'?x1-w-(flat?70:6):(x0+x1-w)/2;
   const m=x+w/2,y=q.x===p.x?(p.y+q.y)/2:p.y+(q.y-p.y)*(m-p.x)/(q.x-p.x),slope=q.x===p.x?0:Math.abs((q.y-p.y)/(q.x-p.x))*w/2;
+  if(!flat&&q.x!==p.x){const k=Math.atan2(q.y-p.y,q.x-p.x);return{rot:k,cx:m,cy:y,off:pv==='t'?-(h/2+3):pv==='b'?h/2+3:0,x,y:0,w,h,cut:pv==='m'}}   // 斜線：文字跟著線的角度轉
   return{x,y:pv==='t'?y-slope-h-3:pv==='b'?y+slope+3:y-h/2,w,h,cut:pv==='m'};
  };
  const name=()=>{
   if(s.showT===false||!s.text||['text','note','pin','table','callout','comment','signpost','pricenote'].includes(t))return;
   if(!POS){if(!['hline','long','short'].includes(t))text(s.text,Math.min(...P.map(p=>p.x))+4,Math.min(...P.map(p=>p.y))-6);return}
-  const onLine=lineText();if(onLine){put(s.text,onLine.x,onLine.y,col);return}
+  const onLine=lineText();if(onLine){
+   if(onLine.rot!==undefined){g.save();g.translate(onLine.cx,onLine.cy);g.rotate(onLine.rot);g.fillStyle=s.textColor||col;g.textAlign='left';String(s.text).split('\n').forEach((l,i)=>g.fillText(l,-onLine.w/2,onLine.off-onLine.h/2+size+i*(size+3)));g.restore();return}
+   put(s.text,onLine.x,onLine.y,col);return}
   const{w,h}=dim(s.text);
   // 圖形類：放在圖形範圍內
   const pts=[...z.seg.flat(),...z.box.flatMap(([x,y,bw,bh])=>[P_(x,y),P_(x+bw,y+bh)])];if(!pts.length)pts.push(...P);
@@ -514,7 +517,9 @@ function render(g,pane,s,z,pw,ph){
  const dashed=(i,j,label)=>{if(!P[i]||!P[j])return;g.setLineDash([3,3]);line(P[i],P[j]);style();const m=mid(P[i],P[j]);if(label)bubble(label,m.x-18,m.y-10,col)};
 
  const gap=lineText();
- if(gap?.cut){g.save();g.beginPath();g.rect(-1e4,-1e4,2e4+pw,2e4+ph);g.rect(gap.x-3,gap.y,gap.w+6,gap.h);g.clip('evenodd')}
+ if(gap?.cut){g.save();g.beginPath();g.rect(-1e4,-1e4,2e4+pw,2e4+ph);
+  if(gap.rot!==undefined){g.save();g.translate(gap.cx,gap.cy);g.rotate(gap.rot);g.rect(-gap.w/2-3,-gap.h/2,gap.w+6,gap.h);g.restore()}else g.rect(gap.x-3,gap.y,gap.w+6,gap.h);
+  g.clip('evenodd')}
  switch(t){
  case'trend':line(a,b);break;
  case'ray':ray(a,b);break;
