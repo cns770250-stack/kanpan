@@ -1407,6 +1407,13 @@ class Pane{
   const ts=this.chart.timeScale(),pw=ts.width(),ph=h-ts.height();
   g.save();g.translate(this.offX(),0);g.beginPath();g.rect(0,0,pw,ph);g.clip();
   if(lockT!=null){const x=this.X(lockT);if(Number.isFinite(x)){g.save();g.strokeStyle='#2962ff';g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke();g.restore()}}
+  // 快訊價位：虛線＋右側箭頭＋左側條件標記
+  if(!hidden){const seen=new Set(),dark=!/^#(f|e|d)/i.test(cfg.bg||'#000'),col=dark?'#ffffff':'#000000';
+   alerts_.forEach((q,qi)=>{if(!q.on||q.sym!==this.sym)return;q.conds.forEach((cd,ci)=>{const v=cd.r?.k==='value'&&cd.l?.k==='price'?+cd.r.v:cd.l?.k==='value'&&cd.r?.k==='price'?+cd.l.v:NaN;
+    if(!Number.isFinite(v)||seen.has(v))return;seen.add(v);const y=this.Y(v);if(!Number.isFinite(y)||y<0||y>ph)return;
+    g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw-12,y);g.stroke();g.setLineDash([]);
+    g.beginPath();g.moveTo(pw-12,y-5);g.lineTo(pw-2,y);g.lineTo(pw-12,y+5);g.closePath();g.fill();
+    g.font='11px system-ui';g.textBaseline='middle';g.fillStyle='#ab47bc';g.fillText('⏰ '+v.toFixed(this.prec),4,y-9);g.restore()})})}
   const over=this.mouse&&this.wrap.matches(':hover')&&!tool&&!this.picking?this.hit(this.mouse):null;this.hoverS=over?.s??null;
   const one=s=>{const z={seg:[],box:[]};this.zones.set(s,z);g.save();try{render(g,this,s,z,pw,ph)}catch(e){this.drawError=s.type+': '+e.message}g.restore()};
   if(!hidden)this.list().filter(s=>this.visible(s)).forEach(one);
@@ -2569,7 +2576,7 @@ function openPosProps(pane,s){
 }
 // ───────── 快訊（網頁開著時，在瀏覽器裡檢查） ─────────
 let alerts_=store.get('alerts',[]),firedLog=store.get('fired',[]);
-const saveAlerts=()=>store.set('alerts',alerts_);
+const saveAlerts=()=>{store.set('alerts',alerts_);try{panes.forEach(p=>p.paint())}catch{}};
 const OPS={cross:'交叉',up:'向上穿越',down:'向下穿越',gt:'大於',lt:'小於'};
 const FREQ={once:'僅限一次',every:'每次',bar:'每根K線一次',barclose:'每根K線收盤一次'};
 const tfName=t=>AL_TFN[t]||t;
