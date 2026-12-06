@@ -1423,8 +1423,8 @@ class Pane{
     if(!Number.isFinite(v)||seen.has(v))return;seen.add(v);const y=this.Y(v);if(!Number.isFinite(y)||y<0||y>ph)return;
     g.save();g.strokeStyle=col;g.fillStyle=col;g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw-12,y);g.stroke();g.setLineDash([]);
     g.beginPath();g.moveTo(pw-12,y-5);g.lineTo(pw-2,y);g.lineTo(pw-12,y+5);g.closePath();g.fill();
-    const tx='⏰ '+v.toFixed(this.prec);g.font='11px system-ui';g.textBaseline='middle';g.fillStyle='#ab47bc';g.fillText(tx,4,y-9);
-    const lx=4+g.measureText(tx).width+6,lk=!q.unlock;g.fillStyle=lk?'#ab47bc':col;g.fillText(lk?'🔒':'🔓',lx,y-9);g.restore();
+    const tx='⏰ '+v.toFixed(this.prec);g.font='11px system-ui';g.textBaseline='middle';const tw=g.measureText(tx).width,rx=pw-16-tw;g.textAlign='left';g.fillStyle='#ab47bc';g.fillText(tx,rx,y-9);
+    const lx=rx-20,lk=!q.unlock;g.fillStyle=lk?'#ab47bc':col;g.fillText(lk?'🔒':'🔓',lx,y-9);g.restore();
     this.alHit.push({q,cd,y,box:[lx+this.offX()-3,y-17,22,16]})})})}
   const over=this.mouse&&this.wrap.matches(':hover')&&!tool&&!this.picking?this.hit(this.mouse):null;this.hoverS=over?.s??null;
   const one=s=>{const z={seg:[],box:[]};this.zones.set(s,z);g.save();try{render(g,this,s,z,pw,ph)}catch(e){this.drawError=s.type+': '+e.message}g.restore()};
@@ -2639,13 +2639,25 @@ function checkAlert(a,data,cache,now=Date.now()){
  a.lastBar=bar;if(a.freq==='once'){a.on=false;a.note='已觸發'}
  saveAlerts();fireAlert(a,data[i]);return true;
 }
-function beep(){try{const ac=beep.ac??=new AudioContext();ac.resume();[0,.25].forEach(t=>{const o=ac.createOscillator();o.connect(ac.destination);o.frequency.value=880;o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.18)})}catch{}}
+const SNDS={beep:'嗶嗶',bell:'鈴聲',alarm:'警報',chime:'鐘聲',up:'上升音',drop:'水滴',custom:'自訂音檔'};
+function beep(k,vol){try{const ac=beep.ac??=new AudioContext();ac.resume();vol=(vol??.6);k=k||'beep';
+ const tone=(f,t,d,ty='sine',v=1)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=ty;o.frequency.value=f;g.gain.setValueAtTime(vol*v*.5,ac.currentTime+t);g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+t+d);o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+d+.02)};
+ if(k==='custom'){const u=store.get('alcustom',null);if(u){const a=new Audio(u);a.volume=vol;a.play().catch(()=>{});return}k='beep'}
+ if(k==='beep')[0,.25].forEach(t=>tone(880,t,.18,'square',.5));
+ else if(k==='bell')[0,.5,1].forEach(t=>{tone(1320,t,.45,'sine');tone(1980,t,.3,'sine',.4)});
+ else if(k==='alarm')for(let i=0;i<6;i++)tone(i%2?740:980,i*.18,.16,'sawtooth',.5);
+ else if(k==='chime')[523,659,784,1047].forEach((f,i)=>tone(f,i*.16,.6,'triangle'));
+ else if(k==='up')[440,554,659,880].forEach((f,i)=>tone(f,i*.1,.22,'sine'));
+ else if(k==='drop'){tone(1200,0,.12);tone(800,.14,.2)}
+}catch{}}
+function vibrate(){try{navigator.vibrate?.([350,150,350,150,500])}catch{}}
 function fireAlert(a,bar){
  const stamp=new Date(Date.now()+28800000).toISOString().slice(5,19).replace('T',' ');
  const msg=(a.msg||`${shortSym(a.sym)} ${a.conds.map(condText).join(' 且 ')}`).replaceAll('{{ticker}}',shortSym(a.sym)).replaceAll('{{close}}',bar.close).replaceAll('{{interval}}',tfName(a.tf)).replaceAll('{{time}}',stamp);
  firedLog.push(`${stamp}　${msg}`);firedLog=firedLog.slice(-50);store.set('fired',firedLog);
  if(a.popup){const t=el('div',{className:'toast',textContent:`⏰ ${msg}（點此關閉）`});t.onclick=()=>t.remove();$('#toasts').append(t)}
- if(a.sound)beep();
+ if(a.sound)beep(a.snd,a.vol);
+ if(a.vib)vibrate();
  if(a.browser&&window.Notification&&Notification.permission==='granted')try{new Notification(`快訊 ${shortSym(a.sym)}`,{body:msg,tag:a.id+stamp})}catch{}
  if(panel==='alert')openPanel('alert');else{unread++;badge()}
 }
@@ -2725,6 +2737,11 @@ function openAlert(pane,{value,edit}={}){
   body.append(row('訊息',el('textarea',{rows:2,value:a.msg,placeholder:'留空＝自動產生；可用 {{ticker}} {{close}} {{interval}} {{time}}',oninput:e=>a.msg=e.target.value})));
   const chk=(k,label)=>el('label',{className:'chk'},el('input',{type:'checkbox',checked:a[k],onchange:e=>{a[k]=e.target.checked;if(k==='browser'&&a[k]){if(!window.Notification){a[k]=e.target.checked=false;alert('這個瀏覽器不支援通知')}else if(Notification.permission!=='granted')Notification.requestPermission().then(p=>{if(p!=='granted'){a.browser=false;e.target.checked=false;alert('瀏覽器沒有允許通知')}})}if(k==='sound'&&a[k])beep()}}),label);
   body.append(row('通知',chk('popup','彈出提示'),chk('sound','聲音'),chk('browser','瀏覽器通知')));
+  const sp=el('select',{onchange:e=>{a.snd=e.target.value;beep(a.snd,a.vol)}},...Object.entries(SNDS).map(([k,n])=>el('option',{value:k,textContent:n,selected:(a.snd||'beep')===k})));
+  const vl=el('input',{type:'range',min:.1,max:1,step:.1,value:a.vol??.6,oninput:e=>a.vol=+e.target.value,title:'音量'});
+  const up=el('input',{type:'file',accept:'audio/*',hidden:true,onchange:e=>{const f=e.target.files[0];if(!f)return;if(f.size>600*1024)return alert('音檔請小於 600KB（約 30 秒內的 mp3）');const r=new FileReader();r.onload=()=>{store.set('alcustom',r.result);a.snd='custom';draw();beep('custom',a.vol)};r.readAsDataURL(f)}});
+  body.append(row('音效',sp,' ',vl,' ',el('button',{type:'button',textContent:'▶ 試聽',onclick:()=>beep(a.snd,a.vol)}),' ',el('button',{type:'button',textContent:'上傳音檔',onclick:()=>up.click()}),up),
+   row('震動',el('label',{className:'chk'},el('input',{type:'checkbox',checked:!!a.vib,onchange:e=>{a.vib=e.target.checked;if(a.vib)vibrate()}}),'觸發時震動（手機 Android；iPhone 不支援）')));
   body.append(el('p',{textContent:'快訊在這個網頁開著時才會檢查；沒有伺服器，無法寄電子郵件或推播到 App。'}));
  };
  const create=()=>{
