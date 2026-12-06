@@ -160,7 +160,7 @@ button.link{background:none;border:0;color:#2962ff;cursor:pointer;padding:0}
 .fibdlg .prow>span:first-child,.fibdlg .prow>label.chk:first-child{width:104px;flex:none;margin:0}.fibdlg .prow select{width:112px}.fibdlg .prow input.wide{flex:1;min-width:0}.fibdlg .prow input[type=number]{width:112px}
 .fibdlg .prow input[type=text],.fibdlg .prow input[type=datetime-local],.fibgrid input[type=number]{background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;padding:6px;font:inherit}
 .fibdlg input[type=color]{width:38px;height:32px;padding:2px;background:#1a1f29;border:1px solid #2d3340;border-radius:6px;flex:none}
-.fibgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:12px 0 6px}.fibgrid>div{display:flex;align-items:center;gap:8px;min-width:0}.fibgrid input[type=number]{flex:1;width:0;min-width:0}.fibgrid .off input[type=number],.fibgrid .off input[type=color]{opacity:.45}
+.fibgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;margin:12px 0 6px}.fibgrid>div{display:flex;align-items:center;gap:8px;min-width:0}.fibgrid input[type=number]{flex:1;width:0;min-width:0}.fibgrid.wide{grid-template-columns:1fr}.fibgrid .wide select{padding:5px 2px;max-width:64px}.fibgrid .off input[type=number],.fibgrid .off input[type=color]{opacity:.45}
 .fibdlg .foot{margin-top:10px}.fibdlg .foot select{background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;padding:6px}
 #dlg>h4:first-child,#dlg>.dh{cursor:move;touch-action:none;user-select:none}
 
@@ -549,7 +549,8 @@ function render(g,pane,s,z,pw,ph){
   const h=s.labH||(s.labelRight?'r':''),vp=s.labV||'t';
   L.forEach(l=>{line(P_(x1,l.y),P_(x2,l.y),l.c);const lab=s.vFmt==='pct'?`${+(l.v*100).toFixed(3)}%`:l.v,str=[s.showV!==false?lab:'',s.showP!==false?`(${f(l.p)})`:''].join(' ').trim();if(!str)return;
    const w=g.measureText(str).width,x=h==='r'?x2+4:h==='c'?(x1+x2-w)/2:h==='l'?x1-w-4:x1+4,y=vp==='m'?l.y+size/2-2:vp==='b'?l.y+size:l.y-2;
-   text(str,Math.max(2,Math.min(x,pw-w-4)),y,l.c)});break}
+   text(str,Math.max(2,Math.min(x,pw-w-4)),y,l.c)});
+  L.forEach(l=>{if(!l.t)return;const w=g.measureText(l.t).width,hh=l.th||'r',x=hh==='r'?x2-w-4:hh==='c'?(x1+x2-w)/2:x1+4,vv=l.tv||'t',y=vv==='m'?l.y+size/2-2:vv==='b'?l.y+size+1:l.y-3;text(l.t,Math.max(2,Math.min(x,pw-w-4)),y,l.tc||l.c)});break}
  case'fibchannel':{const off=pane.Y(q2.p)-pane.Y(pane.lineAt(s,q2.t));levels().forEach(l=>{const o=P_(0,off*l.v),p=add(a,o),q=add(b,o);line(p,s.extR?far(p,q):q,l.c);text(String(l.v),q.x+3,q.y,l.c)});break}
  case'fibtime':case'fibtrendtime':{const l0=pane.toLogical(q0.t),unit=pane.toLogical(q1.t)-l0,from=t==='fibtime'?l0:pane.toLogical(q2.t),ts=pane.chart.timeScale();g.setLineDash([4,3]);line(a,b,'#787b86');if(t!=='fibtime')line(b,c,'#787b86');style();
   levels().forEach(l=>{const x=ts.logicalToCoordinate(Math.round(from+unit*l.v));if(x==null)return;line(P_(x,0),P_(x,ph),l.c);text(String(l.v),x+3,ph-6,l.c)});break}
@@ -1863,10 +1864,15 @@ function openFibProps(pane,s,keep){
    row(check(s.trend!==false,'趨勢線',v=>s.trend=v),color(s.trendColor||'#787b86',v=>s.trendColor=v),sel_(s.trendDash??1,LINES,v=>s.trendDash=+v));
    row('水平線',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
    row('延伸',sel_(s.extL&&s.extR?'lr':s.extL?'l':s.extR?'r':'',[['','不要延長'],['l','向左延伸'],['r','向右延伸'],['lr','兩邊延伸']],v=>{s.extL=v.includes('l');s.extR=v.includes('r')}));
-   const grid=el('div',{className:'fibgrid'});
+   const grid=el('div',{className:'fibgrid'+(s.type==='fib'||s.type==='fibext'?' wide':'')});
    for(const l of s.levels){
     const box=el('div',{className:l.on?'':'off'});
     box.append(el('input',{type:'checkbox',checked:l.on,onchange:e=>{l.on=e.target.checked;box.classList.toggle('off',!l.on)}}),num(l.v,v=>l.v=v),color(l.c,v=>l.c=v));
+    if(s.type==='fib'||s.type==='fibext'){
+     const tx=el('input',{type:'text',placeholder:'文字（選填）',value:l.t||'',style:'flex:1.4;min-width:0;width:0',oninput:e=>l.t=e.target.value});
+     const hs=sel_(l.th||'r',[['l','左'],['c','中'],['r','右']],v=>l.th=v),vs=sel_(l.tv||'t',[['t','線上'],['m','線中'],['b','線下']],v=>l.tv=v);
+     box.append(tx,color(l.tc||l.c,v=>l.tc=v),hs,vs);box.classList.add('wide');
+    }
     grid.append(box);
    }
    body.append(grid,el('button',{type:'button',className:'link',textContent:'＋ 新增比例',onclick:()=>{s.levels.push({v:0,c:'#2962ff',on:true});draw()}}));
