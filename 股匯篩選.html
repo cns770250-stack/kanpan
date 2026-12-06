@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>股匯篩選</title>
+<style>
+:root{--bg:#0b0f17;--panel:#121826;--line:#243049;--text:#d8e1f0;--mute:#8393ad;--acc:#4fd8f0;--up:#26a69a;--dn:#ef5350}
+:root[data-theme="light"]{--bg:#f3f5f9;--panel:#fff;--line:#d5dbe6;--text:#1c2433;--mute:#5d6b85;--acc:#0a8fb0}
+@media (prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f3f5f9;--panel:#fff;--line:#d5dbe6;--text:#1c2433;--mute:#5d6b85;--acc:#0a8fb0}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 system-ui,"Noto Sans TC","Microsoft JhengHei",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:14px 16px 40px}
+h1{font-size:17px;margin:0 0 10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:12px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}
+button,select,input,textarea{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}button.on{background:var(--acc);border-color:var(--acc);color:#04202a;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.row label{display:flex;gap:6px;align-items:center;color:var(--mute);font-size:13px}
+textarea{width:100%;min-height:62px;resize:vertical}
+small,.mute{color:var(--mute);font-size:12px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}
+th{color:var(--mute);font-weight:500;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
+th:first-child,td:first-child{text-align:left}td.l,th.l{text-align:left}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.t-sl{background:rgba(38,166,154,.22);color:var(--up)}.t-l{background:rgba(38,166,154,.1);color:var(--up)}
+.t-n{background:var(--line);color:var(--mute)}
+.t-s{background:rgba(239,83,80,.1);color:var(--dn)}.t-ss{background:rgba(239,83,80,.22);color:var(--dn)}
+.note{font-size:12px;color:var(--mute);margin-top:8px}
+#err{color:var(--dn);font-size:13px;white-space:pre-wrap}
+</style></head><body><div class="wrap">
+<h1>股匯篩選 <small>（規則評分，非 AI 預測；僅供參考，不構成投資建議）</small></h1>
+<div class="tabs"><button id="mTW" class="on">台股</button><button id="mFX">外匯／黃金</button></div>
+
+<div class="card" id="cfgTW">
+ <div class="row"><b>台股清單</b><small>代號以空白或逗號分隔；預設為大型權值股</small></div>
+ <textarea id="twList"></textarea>
+ <div class="row"><label>FinMind Token（選填，提高每小時額度）<input id="fmTok" type="password" placeholder="沒有就留空" style="width:220px"></label></div>
+</div>
+<div class="card" id="cfgFX" hidden>
+ <div class="row"><b>外匯清單</b><small>格式 EUR/USD，黃金 XAU/USD</small></div>
+ <textarea id="fxList"></textarea>
+ <div class="row">
+  <label>Twelve Data 金鑰<input id="tdKey" type="password" placeholder="twelvedata.com 免費註冊" style="width:240px"></label>
+  <label>週期<select id="fxTf"><option value="1h">1 小時</option><option value="4h" selected>4 小時</option><option value="1day">日線</option></select></label>
+ </div>
+ <div class="note">免費方案每分鐘 8 次請求，所以會自動放慢（每個商品約 8 秒）。金鑰只存在這台瀏覽器。</div>
+</div>
+
+<div class="card">
+ <div class="row">
+  <button id="go" class="on">開始篩選</button>
+  <label>顯示<select id="flt"><option value="all">全部</option><option value="long">只看偏多以上</option><option value="short">只看偏空以下</option><option value="strong">只看強訊號</option></select></label>
+  <span class="mute" id="stat"></span>
+ </div>
+ <div class="bar"><i id="prog"></i></div>
+ <div id="err"></div>
+</div>
+
+<div class="card scroll"><table id="tb"><thead><tr>
+ <th class="l" data-k="sym">商品</th><th data-k="price">價格</th><th data-k="chg">漲跌%</th><th data-k="rsi">RSI</th><th data-k="vr">量比</th>
+ <th class="l" data-k="trend">趨勢</th><th class="l" data-k="brk">突破／回測</th><th data-k="score">評分</th><th class="l" data-k="score">訊號</th><th data-k="entry">參考進場</th><th data-k="stop">參考停損</th><th data-k="tp">目標 (1:2)</th>
+</tr></thead><tbody id="tbody"><tr><td colspan="12" class="mute" style="text-align:center;padding:24px">按「開始篩選」</td></tr></tbody></table></div>
+
+<div class="card note">
+ <b>評分規則（−7 ～ +7）</b>：EMA20／50／200 多頭或空頭排列 ±2、收盤在 EMA50 上下 ±1、突破或跌破前 20 根高低點 ±2、MACD 柱狀體方向 ±1、RSI 落在 50–70（多）或 30–50（空）±1；
+ 量比（台股）高於 1.5 倍且順勢時加 1 分。≥5 強多、≥3 偏多、≤−3 偏空、≤−5 強空。RSI 超過 75 或低於 25 會標示過熱。
+ 停損為進場價 ± 1.5 ATR。資料：台股日線 FinMind；外匯 Twelve Data。
+</div>
+</div>
+<script>
+const $=id=>document.getElementById(id);
+const TW0='2330 2317 2454 2308 2412 2882 2881 2891 1301 1303 2002 2603 2609 2615 3711 2382 2357 3034 2379 3008 3045 4904 2886 2892 5880 1216 2207 2303 2327 3231 6505 2395 2301 2408 2344 3037 2353 2356 1590 9910';
+const FX0='EUR/USD GBP/USD USD/JPY AUD/USD USD/CAD USD/CHF NZD/USD XAU/USD EUR/JPY GBP/JPY';
+const sv=(k,v)=>{try{localStorage.setItem('gz_scr_'+k,v)}catch{}},ld=(k,d)=>{try{return localStorage.getItem('gz_scr_'+k)??d}catch{return d}};
+$('twList').value=ld('tw',TW0);$('fxList').value=ld('fx',FX0);$('fmTok').value=ld('fm','');$('tdKey').value=ld('td','');$('fxTf').value=ld('fxtf','4h');
+let mode=ld('mode','TW'),rows=[],sortK='score',sortD=-1,busy=false;
+function setMode(m){mode=m;sv('mode',m);$('mTW').className=m==='TW'?'on':'';$('mFX').className=m==='FX'?'on':'';$('cfgTW').hidden=m!=='TW';$('cfgFX').hidden=m!=='FX';rows=[];render()}
+$('mTW').onclick=()=>setMode('TW');$('mFX').onclick=()=>setMode('FX');setMode(mode);
+
+// ── 指標 ──
+const ema=(a,p)=>{const k=2/(p+1);const o=[];let e=a[0];a.forEach((v,i)=>{e=i?v*k+e*(1-k):v;o.push(e)});return o};
+function rsi(c,p=14){let g=0,l=0;for(let i=1;i<=p;i++){const d=c[i]-c[i-1];d>0?g+=d:l-=d}g/=p;l/=p;for(let i=p+1;i<c.length;i++){const d=c[i]-c[i-1];g=(g*(p-1)+(d>0?d:0))/p;l=(l*(p-1)+(d<0?-d:0))/p}return l===0?100:100-100/(1+g/l)}
+function atr(b,p=14){let a=0;for(let i=1;i<b.length;i++){const tr=Math.max(b[i].h-b[i].l,Math.abs(b[i].h-b[i-1].c),Math.abs(b[i].l-b[i-1].c));a=i<=p?a+tr/p:(a*(p-1)+tr)/p}return a}
+function analyze(b,useVol){
+ if(b.length<60)return null;const c=b.map(x=>x.c),n=c.length-1,px=c[n];
+ const e20=ema(c,20)[n],e50=ema(c,50)[n],e200=b.length>=200?ema(c,200)[n]:null;
+ const m=ema(c,12).map((v,i)=>v-ema(c,26)[i]),sg=ema(m,9),hist=m[n]-sg[n],histP=m[n-1]-sg[n-1];
+ const r=rsi(c),A=atr(b);
+ const hh=Math.max(...b.slice(-21,-1).map(x=>x.h)),ll=Math.min(...b.slice(-21,-1).map(x=>x.l));
+ let s=0,trend='盤整',brk='—';
+ const bull=e200?(e20>e50&&e50>e200):(e20>e50),bear=e200?(e20<e50&&e50<e200):(e20<e50);
+ if(bull){s+=2;trend='多頭排列'}else if(bear){s-=2;trend='空頭排列'}
+ s+=px>e50?1:-1;
+ if(px>hh){s+=2;brk='突破20高'}else if(px<ll){s-=2;brk='跌破20低'}
+ else if(Math.abs(px-e20)<=A&&bull){brk='回測EMA20(多)'}else if(Math.abs(px-e20)<=A&&bear){brk='回測EMA20(空)'}
+ s+=hist>0?(hist>histP?1:.5):-(hist<histP?1:.5);
+ if(r>=50&&r<=70)s+=1;else if(r<=50&&r>=30)s-=1;
+ let vr=null;if(useVol){const v=b.map(x=>x.v),avg=v.slice(-21,-1).reduce((a,x)=>a+x,0)/20;vr=avg?v[n]/avg:null;if(vr>1.5)s+=s>0?1:s<0?-1:0}
+ s=Math.max(-7,Math.min(7,Math.round(s)));
+ const dir=s>0?1:-1,entry=px,stop=px-dir*1.5*A,tp=px+dir*3*A;
+ const prev=c[n-1];
+ return{price:px,chg:(px/prev-1)*100,rsi:r,vr,trend,brk:brk+(r>75?' ·過熱':r<25?' ·超賣':''),score:s,entry:s===0?null:entry,stop:s===0?null:stop,tp:s===0?null:tp};
+}
+const lab=s=>s>=5?['強多','t-sl']:s>=3?['偏多','t-l']:s<=-5?['強空','t-ss']:s<=-3?['偏空','t-s']:['觀望','t-n'];
+const dec=p=>p>=100?2:p>=10?3:5,fx=p=>p==null?'—':p.toFixed(dec(p));
+
+// ── 資料 ──
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function getTW(id){
+ const st=new Date(Date.now()-420*86400000).toISOString().slice(0,10),tok=$('fmTok').value.trim();
+ const u=`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${id}&start_date=${st}${tok?'&token='+encodeURIComponent(tok):''}`;
+ const j=await(await fetch(u)).json();if(j.status!==200)throw new Error(j.msg||'FinMind 錯誤');
+ return j.data.map(d=>({c:+d.close,h:+d.max,l:+d.min,v:+d.Trading_Volume})).filter(x=>x.c>0);
+}
+async function getFX(sym,tf,key){
+ const u=`https://api.twelvedata.com/time_series?symbol=${encodeURIComponent(sym)}&interval=${tf}&outputsize=260&order=ASC&apikey=${encodeURIComponent(key)}`;
+ const j=await(await fetch(u)).json();if(j.status==='error')throw new Error(j.message||'Twelve Data 錯誤');
+ return j.values.map(d=>({c:+d.close,h:+d.high,l:+d.low,v:+(d.volume||0)}));
+}
+
+// ── 執行 ──
+$('go').onclick=async()=>{
+ if(busy)return;const err=$('err');err.textContent='';rows=[];render();
+ const TW=mode==='TW';let list=$(TW?'twList':'fxList').value.split(/[\s,，]+/).map(x=>x.trim().toUpperCase()).filter(Boolean);
+ list=[...new Set(list)];sv(TW?'tw':'fx',list.join(' '));sv('fm',$('fmTok').value);sv('td',$('tdKey').value);sv('fxtf',$('fxTf').value);
+ let key='';if(!TW){key=$('tdKey').value.trim();if(!key){err.textContent='外匯需要 Twelve Data 金鑰（免費註冊即可）';return}if(list.length>40)list=list.slice(0,40)}
+ busy=true;$('go').disabled=true;const fails=[];
+ for(let i=0;i<list.length;i++){
+  const id=list[i];$('stat').textContent=`掃描 ${i+1}/${list.length}　${id}`;$('prog').style.width=(i/list.length*100)+'%';
+  try{const b=TW?await getTW(id):await getFX(id,$('fxTf').value,key);const a=analyze(b,TW);if(a){rows.push({sym:id,...a});render()}else fails.push(id+'（資料不足）')}
+  catch(e){fails.push(id+'：'+e.message);if(/limit|credit|minute|402|429/i.test(e.message)&&!TW)await sleep(30000)}
+  if(!TW)await sleep(8000);else await sleep(120);
+ }
+ $('prog').style.width='100%';$('stat').textContent=`完成：${rows.length} 檔成功`+(fails.length?`，${fails.length} 檔失敗`:'');
+ if(fails.length)err.textContent=fails.slice(0,8).join('\n')+(fails.length>8?`\n…還有 ${fails.length-8} 個`:'');
+ busy=false;$('go').disabled=false;
+};
+document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:-1;sortK=k;render()});
+$('flt').onchange=render;
+function render(){
+ const f=$('flt').value;let r=rows.filter(x=>f==='all'||(f==='long'&&x.score>=3)||(f==='short'&&x.score<=-3)||(f==='strong'&&Math.abs(x.score)>=5));
+ r.sort((a,b)=>{const x=a[sortK],y=b[sortK];return(typeof x==='string'?x.localeCompare(y):(x??-99)-(y??-99))*sortD});
+ $('tbody').innerHTML=r.length?r.map(x=>{const[t,c]=lab(x.score);return`<tr><td><b>${x.sym}</b></td><td>${fx(x.price)}</td><td class="${x.chg>=0?'up':'dn'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</td><td>${x.rsi.toFixed(0)}</td><td>${x.vr==null?'—':x.vr.toFixed(1)}</td><td class="l">${x.trend}</td><td class="l">${x.brk}</td><td class="${x.score>0?'up':x.score<0?'dn':''}">${x.score>0?'+':''}${x.score}</td><td class="l"><span class="tag ${c}">${t}</span></td><td>${fx(x.entry)}</td><td>${fx(x.stop)}</td><td>${fx(x.tp)}</td></tr>`}).join(''):`<tr><td colspan="12" class="mute" style="text-align:center;padding:24px">${rows.length?'沒有符合的商品':'按「開始篩選」'}</td></tr>`;
+}
+</script></body></html>
