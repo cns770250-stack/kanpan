@@ -549,8 +549,8 @@ function render(g,pane,s,z,pw,ph){
   const h=s.labH||(s.labelRight?'r':''),vp=s.labV||'t';
   L.forEach(l=>{line(P_(x1,l.y),P_(x2,l.y),l.c);const lab=s.vFmt==='pct'?`${+(l.v*100).toFixed(3)}%`:l.v,str=[s.showV!==false?lab:'',s.showP!==false?`(${f(l.p)})`:''].join(' ').trim();if(!str)return;
    const w=g.measureText(str).width,x=h==='r'?x2+4:h==='c'?(x1+x2-w)/2:h==='l'?x1-w-4:x1+4,y=vp==='m'?l.y+size/2-2:vp==='b'?l.y+size:l.y-2;
-   text(str,Math.max(2,Math.min(x,pw-w-4)),y,l.c)});
-  L.forEach(l=>{if(!l.t)return;const w=g.measureText(l.t).width,hh=l.th||'r',x=hh==='r'?x2-w-4:hh==='c'?(x1+x2-w)/2:x1+4,vv=l.tv||'t',y=vv==='m'?l.y+size/2-2:vv==='b'?l.y+size+1:l.y-3;text(l.t,Math.max(2,Math.min(x,pw-w-4)),y,l.tc||l.c)});break}
+   const xx=Math.max(2,Math.min(x,pw-w-4));if(vp==='m')g.clearRect(xx-4,l.y-size/2-3,w+8,size+5);text(str,xx,y,l.c)});
+  L.forEach(l=>{if(!l.t)return;const w=g.measureText(l.t).width,hh=l.th||'r',x=hh==='r'?x2-w-4:hh==='c'?(x1+x2-w)/2:x1+4,vv=l.tv||'t',y=vv==='m'?l.y+size/2-2:vv==='b'?l.y+size+1:l.y-3,xx=Math.max(2,Math.min(x,pw-w-4));if(vv==='m')g.clearRect(xx-4,l.y-size/2-3,w+8,size+5);text(l.t,xx,y,l.tc||l.c)});break}
  case'fibchannel':{const off=pane.Y(q2.p)-pane.Y(pane.lineAt(s,q2.t));levels().forEach(l=>{const o=P_(0,off*l.v),p=add(a,o),q=add(b,o);line(p,s.extR?far(p,q):q,l.c);text(String(l.v),q.x+3,q.y,l.c)});break}
  case'fibtime':case'fibtrendtime':{const l0=pane.toLogical(q0.t),unit=pane.toLogical(q1.t)-l0,from=t==='fibtime'?l0:pane.toLogical(q2.t),ts=pane.chart.timeScale();g.setLineDash([4,3]);line(a,b,'#787b86');if(t!=='fibtime')line(b,c,'#787b86');style();
   levels().forEach(l=>{const x=ts.logicalToCoordinate(Math.round(from+unit*l.v));if(x==null)return;line(P_(x,0),P_(x,ph),l.c);text(String(l.v),x+3,ph-6,l.c)});break}
