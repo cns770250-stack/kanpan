@@ -117,7 +117,7 @@ header .circ{width:28px;height:28px;border-radius:50%;border-color:#565c6b;justi
 .wr{display:flex;align-items:center;border-top:1px solid #1d222c}.wr .go{flex:1;display:grid;grid-template-columns:1fr auto 62px;gap:6px;background:none;border:0;text-align:left;padding:8px 4px 8px 10px;min-width:0}.wr .go span:nth-child(n+2){text-align:right}.wr .rm{background:none;border:0;color:#787b86;padding:4px 6px}
 .add{display:flex;gap:6px;padding:4px 10px}.add input{width:100%;min-width:0}
 #bottom{display:flex;align-items:center;gap:6px;padding:2px 8px;border-top:1px solid #252a34;white-space:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}#bottom>*{flex:none}#bottom button{padding:3px 7px;display:flex;align-items:center}#clock{font-variant-numeric:tabular-nums}
-.pane .bar [data-tf],.pane .bar input.sym,.pane .rbtn{display:none}.pane .bar{padding:3px 8px;flex-wrap:nowrap}.pane .bar .price{margin-left:0}.pane .bar::before{content:attr(data-title);font-weight:600}
+.pane .bar [data-tf],.pane .bar input.sym,.pane .rbtn{display:none}.pane .bar{padding:3px 8px;flex-wrap:nowrap}.pane .bar .price{margin-left:0}.pane .bar::before{content:attr(data-title) ' ▾';font-weight:600;cursor:pointer}
 main:not(.one) .pane.act .bar{box-shadow:inset 0 2px #2962ff}
 .slist{display:flex;flex-direction:column;max-height:46vh;overflow-y:auto;margin-top:8px}.slist button{flex:none;text-align:left;border:0;background:none;padding:7px}.slist button:hover{background:#252b38}.sq{width:100%}
 @media(max-width:800px){#panel{position:fixed;right:42px;top:80px;bottom:34px;z-index:15;background:#0e1116}}
@@ -3730,6 +3730,7 @@ function bt(){
 .frr{display:flex;gap:4px;align-items:center;padding:5px 8px}.frr .who{flex:1;min-width:0}.frr small{display:block;color:#787b86;overflow:hidden;text-overflow:ellipsis}
 .note{margin:6px 8px;padding:8px;border:1px solid #8884;border-radius:8px}.note small{color:#787b86}.note .ct{white-space:pre-wrap;word-break:break-word;margin:6px 0}.note a{display:block;color:#5b8cff;margin:4px 0;word-break:break-all}.note .fr{padding:6px 0 0}
 .nimg{display:flex;flex-wrap:wrap;gap:6px}.nimg img{width:84px;height:64px;object-fit:cover;border-radius:6px;cursor:zoom-in}.nimg span{position:relative}.nimg span button{position:absolute;right:0;top:0;padding:0 5px}
+.nfile{display:block;max-width:100%;margin:4px 0;text-align:left;word-break:break-all}.nfiles>div{display:flex;gap:6px;align-items:center}.nfiles span{flex:1;word-break:break-all}
 .nform{display:flex;flex-direction:column;gap:8px}.nform textarea,.nform>input{width:100%;box-sizing:border-box;font:inherit}.nwho{max-height:140px;overflow-y:auto}#dlg .nwho label{justify-content:flex-start;gap:8px}
 .imgzoom{padding:0;border:0;background:none;max-width:96vw;max-height:96vh}.imgzoom img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}.imgzoom::backdrop{background:#000c}
 </style>
@@ -3839,6 +3840,21 @@ function chat(box,g,f){
 }
 
 // ───── 記事本 ─────
+// 附件切塊存進 notes/{id}/blobs（免費方案可用）
+const FEXT=/\.(pptx?|pdf|xlsx?|docx?|csv|txt)$/i,FMAX=5*1024*1024,CHUNK=700000;
+const okFile=f=>f&&/^[a-z0-9]{8}$/.test(f.id)&&typeof f.name==='string'&&FEXT.test(f.name)&&Number.isInteger(f.n)&&f.n>0&&f.n<=10;
+const fsize=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const readB64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=()=>no(new Error('無法讀取檔案'));r.readAsDataURL(f)});
+const blobRef=(g,id,f,i)=>g.fb.doc(g.db,'notes',id,'blobs',f.id+'_'+i);
+const dropFiles=(g,id,files)=>Promise.all(files.filter(okFile).flatMap(f=>Array.from({length:f.n},(_,i)=>g.fb.deleteDoc(blobRef(g,id,f,i)))));
+async function download(g,id,f,btn){
+ const label=btn.textContent;btn.disabled=true;
+ try{let b='';for(let i=0;i<f.n;i++){btn.textContent=`下載中 ${i+1}/${f.n}`;const s=await g.fb.getDoc(blobRef(g,id,f,i));if(!s.exists())throw new Error('檔案不完整');b+=s.data().d}
+  const bin=atob(b),u8=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+  const url=URL.createObjectURL(new Blob([u8],{type:'application/octet-stream'})),a=el('a',{href:url,download:f.name.replace(/[\\\/:*?"<>|\u0000-\u001f\u202a-\u202e\u2066-\u2069]/g,'_')});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)
+ }catch(e){fail(e)}
+ btn.textContent=label;btn.disabled=false;
+}
 const VIS={private:'🔒 私人',public:'🌐 公開',some:'👥 指定好友'};
 const okImg=u=>typeof u==='string'&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(u);
 const okUrl=u=>{try{return new URL(u).protocol==='https:'}catch{return false}};
@@ -3864,9 +3880,10 @@ function notesView(box){
    if(n.text)card.append(el('div',{className:'ct',textContent:n.text}));
    const imgs=(n.images||[]).filter(okImg);if(imgs.length)card.append(el('div',{className:'nimg'},...imgs.map(src=>el('img',{src,alt:'筆記圖片',onclick:()=>zoom(src)}))));
    for(const l of n.links||[])if(okUrl(l))card.append(el('a',{href:l,target:'_blank',rel:'noopener noreferrer',textContent:'📎 '+new URL(l).hostname+'（開啟檔案／PPT）'}));
+   for(const f of(n.files||[]).filter(okFile))card.append(el('button',{className:'nfile',textContent:`⬇ ${f.name}（${fsize(f.size||0)}）`,onclick:e=>download(g,n.id,f,e.currentTarget)}));
    const act=el('div',{className:'fr'});
    if(mine)act.append(el('button',{textContent:'編輯',onclick:()=>edit(g,n)}));
-   if(mine||(g.isAdmin&&n.vis==='public'))act.append(el('button',{textContent:'刪除',onclick:()=>{if(confirm('刪除這則筆記？'))fb.deleteDoc(fb.doc(db,'notes',n.id)).then(()=>openPanel('notes')).catch(fail)}}));
+   if(mine||(g.isAdmin&&n.vis==='public'))act.append(el('button',{textContent:'刪除',onclick:()=>{if(confirm('刪除這則筆記？'))dropFiles(g,n.id,n.files||[]).then(()=>fb.deleteDoc(fb.doc(db,'notes',n.id))).then(()=>openPanel('notes')).catch(fail)}}));
    if(act.childElementCount)card.append(act);list.append(card)}
  }).catch(e=>{list.textContent='';list.append(el('p',{textContent:errText(e)}))});
 }
@@ -3874,6 +3891,7 @@ function edit(g,n){
  const{fb,db,user}=g,uid=user.uid,d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('wide');d.addEventListener('close',()=>d.classList.remove('wide'),{once:true});
  const friends=(S.list||[]).filter(f=>f.status==='ok').map(f=>[other(f,uid),f.names?.[other(f,uid)]||'匿名',f.emails?.[other(f,uid)]||'']);
  const allow=new Set((n?.viewers||[]).filter(i=>friends.some(f=>f[0]===i)));let images=(n?.images||[]).filter(okImg),dirty=false,busy=false;
+ let files=(n?.files||[]).filter(okFile),saved=files.slice(),noteId=n?.id||null;
  const title=el('input',{maxLength:60,placeholder:'標題',value:n?.title||''}),text=el('textarea',{maxLength:5000,rows:8,placeholder:'內容',value:n?.text||''});
  const vis=el('select',{},...Object.entries(VIS).map(([v,t])=>el('option',{value:v,textContent:t})));vis.value=n?.vis||'private';
  const who=el('div',{className:'nwho'}),thumbs=el('div',{className:'nimg'});
@@ -3882,24 +3900,43 @@ function edit(g,n){
   for(const[id,name,mail]of friends){const c=el('input',{type:'checkbox',checked:allow.has(id),onchange:()=>{c.checked?allow.add(id):allow.delete(id);dirty=true}});who.append(el('label',{},c,el('span',{textContent:`${name}（${mail}）`})))}};
  const paintImg=()=>{thumbs.textContent='';images.forEach((src,i)=>thumbs.append(el('span',{},el('img',{src,alt:'圖片'}),el('button',{type:'button',textContent:'✕',onclick:()=>{images.splice(i,1);dirty=true;paintImg()}}))))};
  const file=el('input',{type:'file',accept:'image/*',multiple:true,hidden:true,onchange:async()=>{busy=true;try{for(const f of [...file.files]){if(images.length>=4){alert('每則最多 4 張圖片');break}images.push(await shrink(f));dirty=true;paintImg()}}catch(e){alert(e.message)}busy=false;file.value=''}});
+ const flist=el('div',{className:'nfiles'});
+ const paintFiles=()=>{flist.textContent='';files.forEach((f,i)=>flist.append(el('div',{},el('span',{textContent:`📄 ${f.name}（${fsize(f.size)}）`}),el('button',{type:'button',textContent:'✕',onclick:()=>{files.splice(i,1);dirty=true;paintFiles()}}))))};
+ const doc_=el('input',{type:'file',accept:'.ppt,.pptx,.pdf,.xls,.xlsx,.doc,.docx,.csv,.txt',multiple:true,hidden:true,onchange:()=>{
+  for(const f of[...doc_.files]){if(files.length>=3){alert('每則最多 3 個檔案');break}if(!FEXT.test(f.name)){alert(f.name+'：只支援 PPT、PDF、Excel、Word、CSV、TXT');continue}if(!f.size||f.size>FMAX){alert(f.name+'：檔案需在 5MB 以內');continue}
+   const id=Array.from({length:8},()=>Math.floor(Math.random()*36).toString(36)).join('');files.push({id,name:f.name.slice(-100),size:f.size,n:0,file:f});dirty=true}
+  paintFiles();doc_.value=''}});
  for(const x of[title,text,links])x.oninput=()=>dirty=true;vis.onchange=()=>{dirty=true;paintWho()};
  const submit=el('button',{type:'button',textContent:'儲存',className:'on',onclick:async()=>{
   if(busy)return alert('圖片處理中，請稍候');
   const ls=links.value.split('\n').map(x=>x.trim()).filter(Boolean);
   if(ls.length>5||ls.some(x=>!okUrl(x)||x.length>500))return alert('連結需以 https:// 開頭，最多 5 個');
-  if(!title.value.trim()&&!text.value.trim()&&!images.length&&!ls.length)return alert('內容是空的');
+  if(!title.value.trim()&&!text.value.trim()&&!images.length&&!ls.length&&!files.length)return alert('內容是空的');
   if(vis.value==='some'&&!allow.size)return alert('請至少勾選一位好友');
-  const id=n?.id||(1e13-Date.now()).toString(36).padStart(9,'0')+uid.slice(0,6)+Math.random().toString(36).slice(2,6);
+  const id=noteId||(1e13-Date.now()).toString(36).padStart(9,'0')+uid.slice(0,6)+Math.random().toString(36).slice(2,6);
   submit.disabled=true;
-  try{await fb.setDoc(fb.doc(db,'notes',id),{owner:uid,ownerName:myName(g),title:title.value.trim(),text:text.value,vis:vis.value,viewers:vis.value==='some'?[...allow]:[],images,links:ls,at:fb.serverTimestamp()});
-   dirty=false;d.close();S.noteTab='mine';openPanel('notes')}catch(e){submit.disabled=false;fail(e)}}});
- const shut=()=>{if(!dirty||confirm('放棄未儲存的內容？')){dirty=false;d.close()}};
- d.oncancel=e=>{if(dirty&&!confirm('放棄未儲存的內容？'))e.preventDefault()};
+  const put=list=>{const o={owner:uid,ownerName:myName(g),title:title.value.trim(),text:text.value,vis:vis.value,viewers:vis.value==='some'?[...allow]:[],images,links:ls,at:fb.serverTimestamp()};if(list.length)o.files=list.map(({id,name,size,n})=>({id,name,size,n}));return fb.setDoc(fb.doc(db,'notes',id),o)};
+  const fresh=files.filter(f=>f.file),done=[];
+  try{
+   if(fresh.length){
+    await put(saved.filter(f=>files.includes(f)));noteId=id; // 筆記要先存在，規則才允許寫附件
+    for(const f of fresh){const b=await readB64(f.file),total=Math.ceil(b.length/CHUNK),rec={id:f.id,name:f.name,size:f.size,n:total};
+     for(let i=0;i<total;i++){submit.textContent=`上傳中 ${done.length+1}/${fresh.length}（${Math.round(i/total*100)}%）`;await fb.setDoc(blobRef(g,id,f,i),{d:b.slice(i*CHUNK,(i+1)*CHUNK)});if(!i)done.push({...rec,n:0});done.at(-1).n=i+1}
+     f.n=total}
+   }
+   await put(files);noteId=id;
+   await dropFiles(g,id,saved.filter(f=>!files.includes(f))).catch(e=>console.warn(e));
+   dirty=false;d.close();S.noteTab='mine';openPanel('notes')
+  }catch(e){await dropFiles(g,id,done.filter(f=>f.n)).catch(()=>{});submit.disabled=false;submit.textContent='儲存';fail(e)}}});
+ const shut=()=>{if(submit.disabled)return;if(!dirty||confirm('放棄未儲存的內容？')){dirty=false;d.close()}};
+ d.oncancel=e=>{if(submit.disabled)return e.preventDefault();if(dirty&&!confirm('放棄未儲存的內容？'))e.preventDefault()};
  d.append(el('h4',{textContent:n?'編輯筆記':'新增筆記'}),el('div',{className:'nform'},title,text,el('label',{},el('span',{textContent:'誰能看'}),vis),who,
-  el('div',{},el('button',{type:'button',textContent:'🖼 加圖片',onclick:()=>file.click()}),file),thumbs,links),
+  el('div',{},el('button',{type:'button',textContent:'🖼 加圖片',onclick:()=>file.click()}),file,el('button',{type:'button',textContent:'📄 上傳檔案（PPT／PDF 等，5MB 內）',onclick:()=>doc_.click()}),doc_),thumbs,flist,links),
   el('div',{className:'foot'},el('button',{type:'button',textContent:'取消',onclick:shut}),submit));
- paintWho();paintImg();d.showModal();
+ paintWho();paintImg();paintFiles();d.showModal();
 }
+// 多圖時：點某張圖的標題，替那張圖選商品
+document.addEventListener('click',e=>{if(!e.target.matches?.('.pane .bar'))return;const i=panes.findIndex(p=>p.el.contains(e.target)),price=e.target.querySelector('.price');if(i<0||(price&&e.clientX>price.getBoundingClientRect().left))return;setActive(i);openSearch(false)});
 window.gzSocial={friendsView,notesView,stopChat,leave:()=>{S.peer=null}};
 $('#sFriend').onclick=()=>{S.peer=null;openPanel(panel==='friends'?'':'friends')};
 $('#sNote').onclick=()=>openPanel(panel==='notes'?'':'notes');
