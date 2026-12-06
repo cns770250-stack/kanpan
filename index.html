@@ -1891,7 +1891,8 @@ function openFibProps(pane,s,keep){
    row('字型大小',sel_(s.size||13,[...new Set([8,10,11,12,13,14,16,20,24,28,s.size||13])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
   }
   if(tab==='xy'){
-   s.pts.forEach((q,i)=>row(`#${i+1}（價格，K棒）`,num(+q.p.toFixed(pane.prec??2),v=>q.p=v),num(Math.round(pane.toLogical(q.t)),v=>q.t=pane.toTime(v),{step:1})));
+   {const b0=Math.round(pane.toLogical(s.pts[0].t));
+   s.pts.forEach((q,i)=>{const kn=num(Math.round(pane.toLogical(q.t))-b0,v=>{if(i)q.t=pane.toTime(b0+v)},{step:1});if(!i)(kn.querySelector?.('input')||kn).disabled=true;row(i?`#${i+1}（價格，距 #1 K棒數）`:'#1（價格，K棒）',num(+q.p.toFixed(pane.prec??2),v=>q.p=v),kn)})}
    s.pts.forEach((q,i)=>row(`#${i+1} 時間`,el('input',{type:'datetime-local',value:fmt(q.t),className:'wide',onchange:e=>{const t=Date.parse(e.target.value+'Z')/1000;if(isFinite(t)){q.t=t;draw()}}})));
   }
   if(tab==='vis'){
