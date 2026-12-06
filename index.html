@@ -1765,10 +1765,10 @@ function openProps(pane,s,keep){
   d.append(el('h4',{textContent:'我的範本'}));
   const again=()=>openProps(pane,s,{before,all});
   const pick=el('select',{},el('option',{value:'',textContent:setsOf(s.type).length?'— 選擇已存範本 —':'— 還沒有範本 —'}),...setsOf(s.type).map(n=>el('option',{value:n,textContent:n})));
-  pick.onchange=()=>{if(pick.value){loadFibSet(s,pick.value);const v=pick.value;again();$('#dlg select.fibpick').value=v}};pick.className='fibpick';
-  const nm=el('input',{type:'text',placeholder:'新範本名稱',className:'fibname'});
+  pick.onchange=()=>{if(pick.value){nm.value=pick.value;loadFibSet(s,pick.value);const v=pick.value;again();$('#dlg select.fibpick').value=v;$('#dlg .fibname').value=v}};pick.className='fibpick';
+  const nm=el('input',{type:'text',placeholder:'新範本名稱',className:'fibname',value:pick.value});
   d.append(el('div',{},pick,' ',el('button',{textContent:'刪除範本',onclick:()=>{const v=pick.value;if(v&&confirm(`刪除「${v}」？`)){delete fibsets[s.type][v];saveSets();again()}}})),
-   el('div',{},nm,' ',el('button',{textContent:'另存',onclick:()=>{const v=nm.value.trim();if(!v)return nm.focus();if(saveFibSet(s,v)){again();$('#dlg select.fibpick').value=v}}}),' ',
+   el('div',{},nm,' ',el('button',{textContent:'另存',onclick:()=>{const v=nm.value.trim();if(!v)return nm.focus();if(saveFibSet(s,v)){again();$('#dlg select.fibpick').value=v;$('#dlg .fibname').value=v}}}),' ',
     el('button',{textContent:'設為預設',title:'之後新畫的都用這組',onclick:e=>{templates[s.type]=pickSet(s);store.set('tpl',templates);e.target.textContent='已設為預設'}})));
  }
  row(s.type==='rect'?'邊框顏色':'顏色',input('color',s.color,v=>s.color=v));
