@@ -123,6 +123,7 @@ dialog.sharedlg{width:min(980px,96vw);max-width:96vw}.shhead{display:flex;justif
 .shside{display:flex;flex-direction:column;gap:10px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#8d93a3}.shl input,.shl select{padding:6px;background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;font:inherit;font-size:13px;min-width:0}
 .shtgs{display:flex;gap:16px}.shtg{display:flex;gap:6px;align-items:center;font-size:13px}.shth{display:flex;gap:10px;flex-wrap:wrap}.shth button{width:54px;border:2px solid #2d3340;border-radius:50%;height:54px;cursor:pointer;position:relative;padding:0}.shth button.on{border-color:#d4af37}.shth button i{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:#8d93a3;white-space:nowrap}.shth{padding-bottom:20px}
 .shact{display:flex;gap:8px;justify-content:flex-end}.shact button{padding:8px 14px;border-radius:8px;border:1px solid #2d3340;background:none;color:inherit;cursor:pointer}.shact .pri{background:#2962ff;border-color:#2962ff;color:#fff}
+.posdlg.posadv{width:min(660px,94vw)}.posadv .adl{align-items:stretch;text-align:left}.posadv .adl span{text-align:left}.posadv .adl input{width:100%;box-sizing:border-box}.posadv input.swt{width:44px!important;height:24px!important;padding:0!important;border:0!important;box-sizing:border-box}.posadv .adgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.posadv .adl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8d93a3}.posadv .adl input{padding:8px;background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:8px;font:inherit;font-size:14px;min-width:0}.posadv .adsw{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2d334055}.posadv .adbody{max-height:62vh;overflow:auto;padding:2px 4px}.posadv .foot{display:flex;gap:8px;align-items:center;margin-top:10px}.swt{appearance:none;width:44px;height:24px;border-radius:12px;background:#3a3f4b;position:relative;cursor:pointer;flex:none;transition:.15s}.swt:checked{background:#2962ff}.swt::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.swt:checked::after{left:22px}
 #tick{display:flex;gap:2px;align-items:center;padding:2px 6px;border-top:1px solid #252a34;overflow-x:auto;scrollbar-width:none;flex:none;font-size:12px;white-space:nowrap}#tick[hidden]{display:none}#tick button{flex:none;display:flex;gap:6px;align-items:center;padding:3px 9px;border:1px solid transparent;border-radius:6px;background:none;color:#d1d4dc;font-variant-numeric:tabular-nums}#tick button.cur{background:#252b38;border-color:#2d3340}#tick .tkic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;overflow:hidden;flex:none}#tick .tkic img{width:20px;height:20px;display:block}#tick b{font-weight:600}#tick small{font-size:11px}body.m #tick{display:none}
 #bottom{display:flex;align-items:center;gap:6px;padding:2px 8px;border-top:1px solid #252a34;white-space:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}#bottom>*{flex:none}#bottom button{padding:3px 7px;display:flex;align-items:center}#clock{font-variant-numeric:tabular-nums}
 .pane .bar [data-tf],.pane .bar input.sym,.pane .rbtn{display:none}.pane .bar{padding:3px 8px;flex-wrap:nowrap}.pane .bar .price{margin-left:0}.pane .bar::before{content:attr(data-title) ' ▾';font-weight:600;cursor:pointer}
@@ -449,7 +450,7 @@ const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padSta
 // 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
 function posInfo(pane,s){
  const[en,tp,sl]=s.pts.map(q=>q.p),dir=s.type==='long'?1:-1,c=posCfg(s),account=c.account,want=c.riskMode==='usdt'?c.riskVal:account*c.riskVal/100;
- const units=en!==sl?Math.min(want/Math.abs(en-sl),account*c.lev/Math.abs(en||1)):0,risk=units*Math.abs(en-sl),qty=units/c.lot;
+ const units=c.myLot>0?c.myLot*c.lot:en!==sl?Math.min(want/Math.abs(en-sl),account*c.lev/Math.abs(en||1)):0,risk=units*Math.abs(en-sl),qty=units/c.lot;
  const d=pane.view(),from=Math.max(0,Math.ceil(pane.toLogical(s.pts[0].t))),to=Math.min(d.length-1,Math.floor(pane.toLogical(s.pts[1].t)));
  let price=d.length?(to>=from?d[to].close:d.at(-1).close):en,closed=false,filled=false;
  for(let k=from;k<=to;k++){const c=d[k];if(!filled&&c.low<=en&&c.high>=en)filled=true;if(!filled)continue;
@@ -603,9 +604,11 @@ function render(g,pane,s,z,pw,ph){
  case'timecycle':{const d=b.x-a.x;if(Math.abs(d)<6){line(a,b);break}for(let x=a.x,i=0;i<200&&x<pw&&x>-Math.abs(d);x+=d,i++)ell(x+d/2,a.y,Math.abs(d)/2,Math.abs(d)/2,Math.PI,Math.PI*2);break}
  case'sine':{const d=b.x-a.x||1,m=(a.y+b.y)/2,A=(a.y-b.y)/2,pts=[];for(let x=0;x<=pw;x+=3)pts.push(P_(x,m+A*Math.cos((x-a.x)/d*Math.PI)));path(pts);break}
  case'long':case'short':{const[en,tp,sl]=s.pts.map(q=>q.p),[ye,yt,ys]=P.map(p=>p.y),x=a.x,w=b.x-a.x,i=posInfo(pane,s),o=posCfg(s),tick=posTick(pane),dec=decimals(tick),F=v=>v.toFixed(dec),has_=k=>o.stats.includes(k);
-  box(x,ye,w,yt-ye,rgba(o.tpColor,o.tpA));box(x,ye,w,ys-ye,rgba(o.slColor,o.slA));
+  if(o.showTp!==false)box(x,ye,w,yt-ye,rgba(o.tpColor,o.tpA));if(o.showSl!==false)box(x,ye,w,ys-ye,rgba(o.slColor,o.slA));
   const yc=pane.Y(i.price);if(Number.isFinite(yc))box(x,ye,w,yc-ye,rgba(i.pnl>=0?o.tpColor:o.slColor,Math.min(1,(i.pnl>=0?o.tpA:o.slA)+.06)));
   g.lineWidth=o.lineW;line(P_(x,ye),P_(x+w,ye),o.lineColor);
+  if(o.showEntry===false&&!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
+  if(o.showEntry!==false&&o.priceLabels!==false){const rr_=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2),qq=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),t_=`進場 ${(+en).toFixed(dec)}  風報比 ${rr_}  手數 ${qq}`;g.font=o.txtSize+'px system-ui';const tw_=g.measureText(t_).width+12,px_=Math.min(pw-tw_-2,x+w+6);g.fillStyle='#4b4f5acc';g.beginPath();g.roundRect?g.roundRect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8,4):g.rect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8);g.fill();g.fillStyle=o.txtColor;g.textBaseline='middle';g.fillText(t_,px_+6,ye);g.textBaseline='alphabetic'}
   if(!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
   const fs=o.txtSize;g.font=fs+'px system-ui';
   const pill=(rows,cy,bg)=>{rows=rows.filter(Boolean);if(!rows.length)return;const tw=Math.max(...rows.map(r=>g.measureText(r).width))+16,th=rows.length*(fs+4)+6,px=Math.max(2,Math.min(pw-tw-2,x+w/2-tw/2)),py=cy(th);
@@ -613,8 +616,8 @@ function render(g,pane,s,z,pw,ph){
   const leg=(pre,name,v,amt)=>{const diff=Math.abs(v-en),main=[has_(pre+'Diff')?F(diff):'',has_(pre+'Pct')?`(${(diff/Math.abs(en)*100).toFixed(3)}%)`:'',has_(pre+'Ticks')?String(Math.round(diff/tick)):''].filter(Boolean).join(' '),money=has_(pre+'Amt')?(o.compact?'':'金額：')+(+amt.toFixed(2)):'';
    const str=[main,money].filter(Boolean).join(', ');return str&&(o.compact?str:`${name}：${str}`)};
   const outside=yy=>th=>yy<ye?yy-th-9:yy+9;
-  pill([leg('sl','停損',sl,i.account-i.risk)],outside(ys),rgba(o.slColor,1));
-  pill([leg('tp','目標',tp,i.account+i.units*Math.abs(tp-en))],outside(yt),rgba(o.tpColor,1));
+  if(o.showSl!==false)pill([leg('sl','停損',sl,i.account-i.risk)],outside(ys),rgba(o.slColor,1));
+  if(o.showTp!==false)pill([leg('tp','目標',tp,i.account+i.units*Math.abs(tp-en))],outside(yt),rgba(o.tpColor,1));
   const q=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),ratio=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2);
   const first=[has_('pnl')?(o.compact?'':`${i.closed?'已':'未'}平倉盈虧：`)+F(i.pnl):'',has_('qty')?(o.compact?'':'數量：')+q:''].filter(Boolean).join(', '),second=has_('rr')?(o.compact?'':'風險/報酬比：')+ratio:'';
   pill(o.compact?[[first,second].filter(Boolean).join(' | ')]:[first,second],th=>ys<ye?ye-th-14:ye+14,rgba(i.pnl>=0?o.tpColor:o.slColor,1));
@@ -2603,7 +2606,7 @@ function openSearch(add){
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
 const POS_STATS=[['tpDiff','TP價格偏移'],['tpPct','TP偏移%'],['tpTicks','TP跳動點'],['tpAmt','TP金額'],['slDiff','SL價格偏移'],['slPct','SL偏移%'],['slTicks','SL跳動點'],['slAmt','SL金額'],['pnl','盈虧'],['qty','數量'],['rr','風險/報酬比']];
-const POS_DEF={lot:1,account:1000,riskVal:25,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
+const POS_DEF={lot:1,account:1000,riskVal:25,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
 const POS_VIS=[['m','分鐘',59],['h','小時',24],['d','日',366],['w','週',52],['M','個月',12]];
 const isPos=s=>s.type==='long'||s.type==='short';
 // 舊畫線的欄位（risk、riskPct）沿用
@@ -2614,6 +2617,7 @@ const tfUnit=tf=>tf.endsWith('Mutc')?['M',parseInt(tf)]:tf.endsWith('Wutc')?['w'
 function posVisible(s,tf){const[u,n]=tfUnit(tf),v=s.vis?.[u];return!v||(v.on!==false&&n>=(v.min??1)&&n<=(v.max??1e9))}
 const rgba=(c,a)=>c.slice(0,7)+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 function openPosProps(pane,s){
+ if(store.get('posUI','tv')==='adv')return openPosAdv(pane,s);
  const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg');d.addEventListener('close',()=>d.classList.remove('posdlg'),{once:true});
  const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.key()]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;
  let tab=openPosProps.tab||'in',done=false;
@@ -2677,9 +2681,40 @@ function openPosProps(pane,s){
   if(v==='load'||v==='reset'){KEYS.forEach(k=>delete s[k]);delete s.risk;delete s.riskPct;if(v==='load')Object.assign(s,JSON.parse(JSON.stringify(templates[s.type]||{})))}
   tpl.value='';draw()});
  d.oncancel=ev=>{ev.preventDefault();cancel()};
- d.append(el('div',{className:'dh'},el('b',{textContent:DEFS[s.type].name}),el('button',{type:'button',textContent:'✕',onclick:cancel})),tabs,body,
+ d.append(el('div',{className:'dh'},el('b',{textContent:DEFS[s.type].name}),el('span',{style:'flex:1'}),el('button',{type:'button',textContent:'切換進階面板',title:'換成單頁式進階設定',style:'font-size:12px;border:1px solid #2d3340;border-radius:6px;padding:3px 8px;margin-right:8px',onclick:()=>{store.set('posUI','adv');cancel();openPosAdv(pane,s)}}),el('button',{type:'button',textContent:'✕',onclick:cancel})),tabs,body,
   el('div',{className:'foot'},tpl,el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'確認',className:'on',onclick:ok})));
  draw();d.showModal();d.scrollTop=0;
+}
+
+// 進階面板：單頁式（進場／停損／目標／風報比／步數／手數／顯示開關）
+function openPosAdv(pane,s){
+ const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg','posadv');d.onclose=()=>{if(!d.open)d.classList.remove('posdlg','posadv')};
+ const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.key()]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;let done=false;
+ const [e,tp,sl]=s.pts,inp={},cfg0=posCfg(s);
+ const fld=(label,key,val,on,extra={})=>{const i=el('input',{type:'number',step:'any',value:val,...extra,oninput:ev=>{if(ev.target.value==='')return;const v=+ev.target.value;if(isFinite(v))on(v)}});inp[key]=i;return el('label',{className:'adl'},el('span',{textContent:label}),i)};
+ const rrNow=()=>Math.abs(e.p-sl.p)?+(Math.abs(tp.p-e.p)/Math.abs(e.p-sl.p)).toFixed(2):0;
+ const sync=()=>{inp.en.value=e.p.toFixed(dec);inp.sl.value=sl.p.toFixed(dec);inp.tp.value=tp.p.toFixed(dec);inp.rr.value=rrNow();inp.sls.value=+(Math.abs(e.p-sl.p)/tick).toFixed(1);inp.tps.value=+(Math.abs(tp.p-e.p)/tick).toFixed(1)};
+ const ok_=(en,t,sl_)=>dir*(t-en)>0&&dir*(en-sl_)>0;
+ const grid=el('div',{className:'adgrid'},
+  fld('進場價','en',e.p.toFixed(dec),v=>{if(ok_(v,tp.p,sl.p)){e.p=v;sync()}}),
+  fld('風報比（改目標價會自動換算）','rr',rrNow(),v=>{if(v>0){tp.p=+(e.p+dir*Math.abs(e.p-sl.p)*v).toFixed(dec);sync();inp.rr.value=v}}),
+  fld('停損價','sl',sl.p.toFixed(dec),v=>{if(ok_(e.p,tp.p,v)){sl.p=v;sync()}}),
+  fld('停損步數','sls',+(Math.abs(e.p-sl.p)/tick).toFixed(1),v=>{if(v>0){sl.p=+(e.p-dir*v*tick).toFixed(dec);sync()}}),
+  fld('目標價','tp',tp.p.toFixed(dec),v=>{if(ok_(e.p,v,sl.p)){tp.p=v;sync()}}),
+  fld('目標步數','tps',+(Math.abs(tp.p-e.p)/tick).toFixed(1),v=>{if(v>0){tp.p=+(e.p+dir*v*tick).toFixed(dec);sync()}}),
+  fld('帳戶資金（選填）','acc',cfg0.account,v=>{if(v>0)s.account=v}),
+  fld('每筆風險 %（選填）','risk',cfg0.riskMode==='%'?cfg0.riskVal:'',v=>{if(v>0){s.riskVal=v;s.riskMode='%';delete s.risk;delete s.riskPct}}),
+  fld('自訂手數（選填，填了就用這個手數算金額）','lot',cfg0.myLot||'',v=>{s.myLot=v>0?v:''}));
+ const sw=(label,key,def)=>el('label',{className:'adsw'},el('span',{textContent:label}),el('input',{type:'checkbox',className:'swt',checked:s[key]??def,onchange:ev=>s[key]=ev.target.checked}));
+ const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
+ d.oncancel=ev=>{ev.preventDefault();cancel()};
+ d.append(el('div',{className:'dh'},el('b',{textContent:dir>0?'多單部位':'空單部位'}),el('span',{style:'flex:1'}),el('button',{type:'button',textContent:'切回原版',style:'font-size:12px;border:1px solid #2d3340;border-radius:6px;padding:3px 8px;margin-right:8px',onclick:()=>{store.set('posUI','tv');cancel();openPosProps(pane,s)}}),el('button',{type:'button',textContent:'✕',onclick:cancel})),
+  el('div',{className:'adbody'},grid,sw('圖上顯示進場價與賺賠比','showEntry',true),sw('圖上顯示停利','showTp',true),sw('圖上顯示停損','showSl',true),
+   el('h5',{textContent:'外觀'}),sw('鎖定（不能用滑鼠拖曳）','lock',false),
+   el('p',{className:'mute',style:'font-size:12px',textContent:`一步是這個商品的最小跳動單位：${tick}。也可以直接用滑鼠拖曳圓點調整。`})),
+  el('div',{className:'foot'},el('button',{textContent:'刪除',style:'color:#ef5350',onclick:()=>{done=true;snapshot(pane.key());drawings[pane.key()]=drawings[pane.key()].filter(x=>x!==s);save();d.close();select(null)}}),el('button',{textContent:'複製一份',onclick:()=>{ok();paste(pane,s)}}),el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'套用',className:'on',onclick:ok})));
+ d.showModal();d.scrollTop=0;setTimeout(()=>d.classList.add('posdlg','posadv'),40);
 }
 // ───────── 快訊（網頁開著時，在瀏覽器裡檢查） ─────────
 let alerts_=store.get('alerts',[]),firedLog=store.get('fired',[]);
