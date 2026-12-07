@@ -252,7 +252,10 @@ const MA={m7:[7,'#f6c343'],m21:[21,'#29b6f6'],m60:[60,'#ab47bc'],m200:[200,'#ef5
 const syncMA=()=>Object.keys(MA).forEach((k,i)=>MA[k][0]=cfg['p'+(i+1)]);
 const ind=store.get('ind',{m7:1,m21:1,m60:1,m200:1,bb:0,vol:1});
 let MOBILE=false, aimView=null;
-let drawings=store.get('draw',{}), tool='', history_=[], redo_=[], magnet=false, locked=false, hidden=false, hideInd=false, sel=null, active=0;
+let drawings=store.get('draw',{});
+// 倉位預設風險由 25% 改為 1%：舊倉位若沒存過風險值，固定成當時的 25%，不被新預設改動
+for(const k in drawings)(drawings[k]||[]).forEach(d=>{if((d.type==='long'||d.type==='short')&&d.riskVal==null&&!(d.risk>0)&&!(d.riskPct>0)){d.riskVal=25;d.riskMode='%'}});
+let tool='', history_=[], redo_=[], magnet=false, locked=false, hidden=false, hideInd=false, sel=null, active=0;
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
@@ -613,11 +616,11 @@ function render(g,pane,s,z,pw,ph){
   const fs=o.txtSize;g.font=fs+'px system-ui';
   const pill=(rows,cy,bg)=>{rows=rows.filter(Boolean);if(!rows.length)return;const tw=Math.max(...rows.map(r=>g.measureText(r).width))+16,th=rows.length*(fs+4)+6,px=Math.max(2,Math.min(pw-tw-2,x+w/2-tw/2)),py=cy(th);
    g.fillStyle=bg;g.beginPath();g.roundRect?g.roundRect(px,py,tw,th,4):g.rect(px,py,tw,th);g.fill();g.fillStyle=o.txtColor;g.textAlign='center';rows.forEach((r,k)=>g.fillText(r,px+tw/2,py+fs+3+k*(fs+4)));g.textAlign='left';z.box.push([px,py,tw,th])};
-  const leg=(pre,name,v,amt)=>{const diff=Math.abs(v-en),main=[has_(pre+'Diff')?F(diff):'',has_(pre+'Pct')?`(${(diff/Math.abs(en)*100).toFixed(3)}%)`:'',has_(pre+'Ticks')?String(Math.round(diff/tick)):''].filter(Boolean).join(' '),money=has_(pre+'Amt')?(o.compact?'':'金額：')+(+amt.toFixed(2)):'';
+  const leg=(pre,name,v,amt)=>{const diff=Math.abs(v-en),main=[has_(pre+'Diff')?F(diff):'',has_(pre+'Pct')?`(${(diff/Math.abs(en)*100).toFixed(3)}%)`:'',has_(pre+'Ticks')?String(Math.round(diff/tick)):''].filter(Boolean).join(' '),money=has_(pre+'Amt')?(o.compact?'':'損益：')+(amt>0?'+':'')+(+amt.toFixed(2)):'';
    const str=[main,money].filter(Boolean).join(', ');return str&&(o.compact?str:`${name}：${str}`)};
   const outside=yy=>th=>yy<ye?yy-th-9:yy+9;
-  if(o.showSl!==false)pill([leg('sl','停損',sl,i.account-i.risk)],outside(ys),rgba(o.slColor,1));
-  if(o.showTp!==false)pill([leg('tp','目標',tp,i.account+i.units*Math.abs(tp-en))],outside(yt),rgba(o.tpColor,1));
+  if(o.showSl!==false)pill([leg('sl','停損',sl,-i.risk)],outside(ys),rgba(o.slColor,1));
+  if(o.showTp!==false)pill([leg('tp','目標',tp,i.units*Math.abs(tp-en))],outside(yt),rgba(o.tpColor,1));
   const q=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),ratio=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2);
   const first=[has_('pnl')?(o.compact?'':`${i.closed?'已':'未'}平倉盈虧：`)+F(i.pnl):'',has_('qty')?(o.compact?'':'數量：')+q:''].filter(Boolean).join(', '),second=has_('rr')?(o.compact?'':'風險/報酬比：')+ratio:'';
   pill(o.compact?[[first,second].filter(Boolean).join(' | ')]:[first,second],th=>ys<ye?ye-th-14:ye+14,rgba(i.pnl>=0?o.tpColor:o.slColor,1));
@@ -2606,7 +2609,7 @@ function openSearch(add){
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
 const POS_STATS=[['tpDiff','TP價格偏移'],['tpPct','TP偏移%'],['tpTicks','TP跳動點'],['tpAmt','TP金額'],['slDiff','SL價格偏移'],['slPct','SL偏移%'],['slTicks','SL跳動點'],['slAmt','SL金額'],['pnl','盈虧'],['qty','數量'],['rr','風險/報酬比']];
-const POS_DEF={lot:1,account:1000,riskVal:25,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
+const POS_DEF={lot:1,account:1000,riskVal:1,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
 const POS_VIS=[['m','分鐘',59],['h','小時',24],['d','日',366],['w','週',52],['M','個月',12]];
 const isPos=s=>s.type==='long'||s.type==='short';
 // 舊畫線的欄位（risk、riskPct）沿用
