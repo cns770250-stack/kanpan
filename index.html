@@ -123,7 +123,7 @@ dialog.sharedlg{width:min(980px,96vw);max-width:96vw}.shhead{display:flex;justif
 .shside{display:flex;flex-direction:column;gap:10px}.shgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.shl{display:flex;flex-direction:column;gap:3px;font-size:12px;color:#8d93a3}.shl input,.shl select{padding:6px;background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:6px;font:inherit;font-size:13px;min-width:0}
 .shtgs{display:flex;gap:16px}.shtg{display:flex;gap:6px;align-items:center;font-size:13px}.shth{display:flex;gap:10px;flex-wrap:wrap}.shth button{width:54px;border:2px solid #2d3340;border-radius:50%;height:54px;cursor:pointer;position:relative;padding:0}.shth button.on{border-color:#d4af37}.shth button i{position:absolute;top:58px;left:50%;transform:translateX(-50%);font-style:normal;font-size:11px;color:#8d93a3;white-space:nowrap}.shth{padding-bottom:20px}
 .shact{display:flex;gap:8px;justify-content:flex-end}.shact button{padding:8px 14px;border-radius:8px;border:1px solid #2d3340;background:none;color:inherit;cursor:pointer}.shact .pri{background:#2962ff;border-color:#2962ff;color:#fff}
-.posdlg.posadv{width:min(660px,94vw)}.posadv .adl{align-items:stretch;text-align:left}.posadv .adl span{text-align:left}.posadv .adl input{width:100%;box-sizing:border-box}.posadv input.swt{width:44px!important;height:24px!important;padding:0!important;border:0!important;box-sizing:border-box}.posadv .adgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.posadv .adl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8d93a3}.posadv .adl input{padding:8px;background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:8px;font:inherit;font-size:14px;min-width:0}.posadv .adsw{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2d334055}.posadv .adbody{max-height:62vh;overflow:auto;padding:2px 4px}.posadv .foot{display:flex;gap:8px;align-items:center;margin-top:10px}.swt{appearance:none;width:44px;height:24px;border-radius:12px;background:#3a3f4b;position:relative;cursor:pointer;flex:none;transition:.15s}.swt:checked{background:#2962ff}.swt::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.swt:checked::after{left:22px}
+.posdlg.posadv{width:min(660px,94vw)}.posadv .adl{align-items:stretch!important;justify-content:flex-start!important;text-align:left!important}.posadv .adbody{color-scheme:dark light;scrollbar-width:thin}.posadv .adl span{text-align:left!important;display:block}.posadv .adl input{width:100%;box-sizing:border-box}.posadv input.swt{width:44px!important;height:24px!important;padding:0!important;border:0!important;box-sizing:border-box}.posadv .adgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 14px}.posadv .adl{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#8d93a3}.posadv .adl input{padding:8px;background:#1a1f29;color:inherit;border:1px solid #2d3340;border-radius:8px;font:inherit;font-size:14px;min-width:0}.posadv .adsw{display:flex;justify-content:space-between;align-items:center;padding:12px 0;border-bottom:1px solid #2d334055}.posadv .adbody{max-height:62vh;overflow:auto;padding:2px 4px}.posadv .foot{display:flex;gap:8px;align-items:center;margin-top:10px}.swt{appearance:none;width:44px;height:24px;border-radius:12px;background:#3a3f4b;position:relative;cursor:pointer;flex:none;transition:.15s}.swt:checked{background:#2962ff}.swt::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.15s}.swt:checked::after{left:22px}
 #tick{display:flex;gap:2px;align-items:center;padding:2px 6px;border-top:1px solid #252a34;overflow-x:auto;scrollbar-width:none;flex:none;font-size:12px;white-space:nowrap}#tick[hidden]{display:none}#tick button{flex:none;display:flex;gap:6px;align-items:center;padding:3px 9px;border:1px solid transparent;border-radius:6px;background:none;color:#d1d4dc;font-variant-numeric:tabular-nums}#tick button.cur{background:#252b38;border-color:#2d3340}#tick .tkic{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;color:#fff;font-size:11px;font-weight:700;overflow:hidden;flex:none}#tick .tkic img{width:20px;height:20px;display:block}#tick b{font-weight:600}#tick small{font-size:11px}body.m #tick{display:none}
 #bottom{display:flex;align-items:center;gap:6px;padding:2px 8px;border-top:1px solid #252a34;white-space:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}#bottom>*{flex:none}#bottom button{padding:3px 7px;display:flex;align-items:center}#clock{font-variant-numeric:tabular-nums}
 .pane .bar [data-tf],.pane .bar input.sym,.pane .rbtn{display:none}.pane .bar{padding:3px 8px;flex-wrap:nowrap}.pane .bar .price{margin-left:0}.pane .bar::before{content:attr(data-title) ' ▾';font-weight:600;cursor:pointer}
@@ -453,7 +453,10 @@ const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padSta
 // 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
 function posInfo(pane,s){
  const[en,tp,sl]=s.pts.map(q=>q.p),dir=s.type==='long'?1:-1,c=posCfg(s),account=c.account,want=c.riskMode==='usdt'?c.riskVal:account*c.riskVal/100;
- const units=c.myLot>0?c.myLot*c.lot:en!==sl?Math.min(want/Math.abs(en-sl),account*c.lev/Math.abs(en||1)):0,risk=units*Math.abs(en-sl),qty=units/c.lot;
+ const lot=c.lot>0?c.lot:autoLot(pane.sym,en),raw=en!==sl?Math.min(want/Math.abs(en-sl),account*c.lev/Math.abs(en||1)):0;
+ let units=c.myLot>0?c.myLot*lot:raw,qty=units/lot;
+ if(!(c.lot>0)&&!(c.myLot>0)){qty=Math.floor(qty*100+1e-9)/100;units=qty*lot}   // 自動手數：向下取到 0.01 手，實際風險略小於設定值
+ const risk=units*Math.abs(en-sl);
  const d=pane.view(),from=Math.max(0,Math.ceil(pane.toLogical(s.pts[0].t))),to=Math.min(d.length-1,Math.floor(pane.toLogical(s.pts[1].t)));
  let price=d.length?(to>=from?d[to].close:d.at(-1).close):en,closed=false,filled=false;
  for(let k=from;k<=to;k++){const c=d[k];if(!filled&&c.low<=en&&c.high>=en)filled=true;if(!filled)continue;
@@ -2609,7 +2612,9 @@ function openSearch(add){
 $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
 const POS_STATS=[['tpDiff','TP價格偏移'],['tpPct','TP偏移%'],['tpTicks','TP跳動點'],['tpAmt','TP金額'],['slDiff','SL價格偏移'],['slPct','SL偏移%'],['slTicks','SL跳動點'],['slAmt','SL金額'],['pnl','盈虧'],['qty','數量'],['rr','風險/報酬比']];
-const POS_DEF={lot:1,account:1000,riskVal:1,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
+// 每手單位（自動）：外匯 10 萬、黃金 100、其他依價格大小，讓手數落在合理範圍
+const autoLot=(sym,p)=>/^XAU|^GOLD/i.test(sym)?100:/^[A-Z]{3}\/[A-Z]{3}$/.test(sym)?1e5:p<10?1000:p<100?100:p<1000?10:1;
+const POS_DEF={lot:0,account:1000,riskVal:1,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
 const POS_VIS=[['m','分鐘',59],['h','小時',24],['d','日',366],['w','週',52],['M','個月',12]];
 const isPos=s=>s.type==='long'||s.type==='short';
 // 舊畫線的欄位（risk、riskPct）沿用
@@ -2636,7 +2641,7 @@ function openPosProps(pane,s){
   const c=posCfg(s),[e,tp,sl]=s.pts;
   const setRisk=()=>{s.riskVal=c.riskVal;s.riskMode=c.riskMode;delete s.risk;delete s.riskPct};
   if(tab==='in'){
-   row('手數大小',num(c.lot,v=>{if(v>0)s.lot=v}));
+   row('手數大小（每手單位，留空＝自動）',num(c.lot||'',v=>{s.lot=v>0?v:0},{placeholder:'自動：'+autoLot(pane.sym,e.p)}));
    row('帳戶資金',num(c.account,v=>{if(v>0)s.account=v}),el('span',{className:'u',textContent:'USDT'}));
    row('風險',num(c.riskVal,v=>{if(v>0){c.riskVal=v;setRisk()}}),select_(c.riskMode,[['%','%'],['usdt','USDT']],v=>{c.riskMode=v;setRisk()}));
    const level=(title,q,k)=>{
