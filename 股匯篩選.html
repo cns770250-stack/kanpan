@@ -22,7 +22,7 @@ small,.mute{color:var(--mute);font-size:12px}
 table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;white-space:nowrap}
 th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;font-size:13px}
 th{color:var(--mute);font-weight:500;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--panel)}
-th:first-child,td:first-child{text-align:left}td.l,th.l{text-align:left}
+tbody tr[data-s]{cursor:pointer}tbody tr[data-s]:hover{background:rgba(79,216,240,.08)}th:first-child,td:first-child{text-align:left}td.l,th.l{text-align:left}
 .up{color:var(--up)}.dn{color:var(--dn)}
 .tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;font-weight:600}
 .t-sl{background:rgba(38,166,154,.22);color:var(--up)}.t-l{background:rgba(38,166,154,.1);color:var(--up)}
@@ -140,9 +140,10 @@ $('go').onclick=async()=>{
 };
 document.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:-1;sortK=k;render()});
 $('flt').onchange=render;
+$('tbody').onclick=e=>{const tr=e.target.closest('tr[data-s]');if(!tr)return;const id=tr.dataset.s,sym=mode==='TW'?'TW/'+id:id;try{parent.postMessage({saxisChart:sym},'*')}catch{}};
 function render(){
  const f=$('flt').value;let r=rows.filter(x=>f==='all'||(f==='long'&&x.score>=3)||(f==='short'&&x.score<=-3)||(f==='strong'&&Math.abs(x.score)>=5));
  r.sort((a,b)=>{const x=a[sortK],y=b[sortK];return(typeof x==='string'?x.localeCompare(y):(x??-99)-(y??-99))*sortD});
- $('tbody').innerHTML=r.length?r.map(x=>{const[t,c]=lab(x.score);return`<tr><td><b>${x.sym}</b></td><td>${fx(x.price)}</td><td class="${x.chg>=0?'up':'dn'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</td><td>${x.rsi.toFixed(0)}</td><td>${x.vr==null?'—':x.vr.toFixed(1)}</td><td class="l">${x.trend}</td><td class="l">${x.brk}</td><td class="${x.score>0?'up':x.score<0?'dn':''}">${x.score>0?'+':''}${x.score}</td><td class="l"><span class="tag ${c}">${t}</span></td><td>${fx(x.entry)}</td><td>${fx(x.stop)}</td><td>${fx(x.tp)}</td></tr>`}).join(''):`<tr><td colspan="12" class="mute" style="text-align:center;padding:24px">${rows.length?'沒有符合的商品':'按「開始篩選」'}</td></tr>`;
+ $('tbody').innerHTML=r.length?r.map(x=>{const[t,c]=lab(x.score);return`<tr data-s="${x.sym}" title="點一下在看盤台開啟"><td><b>${x.sym}</b></td><td>${fx(x.price)}</td><td class="${x.chg>=0?'up':'dn'}">${x.chg>=0?'+':''}${x.chg.toFixed(2)}%</td><td>${x.rsi.toFixed(0)}</td><td>${x.vr==null?'—':x.vr.toFixed(1)}</td><td class="l">${x.trend}</td><td class="l">${x.brk}</td><td class="${x.score>0?'up':x.score<0?'dn':''}">${x.score>0?'+':''}${x.score}</td><td class="l"><span class="tag ${c}">${t}</span></td><td>${fx(x.entry)}</td><td>${fx(x.stop)}</td><td>${fx(x.tp)}</td></tr>`}).join(''):`<tr><td colspan="12" class="mute" style="text-align:center;padding:24px">${rows.length?'沒有符合的商品':'按「開始篩選」'}</td></tr>`;
 }
 </script></body></html>

@@ -3374,7 +3374,7 @@ applyDevice();
 matchMedia('(pointer:coarse)').addEventListener?.('change',applyDevice);
 addEventListener('orientationchange',()=>setTimeout(applyDevice,200));
 // 由賽克斯開啟時帶入幣種：index.html#sym=BTC-USDT-SWAP
-const fromHash=()=>{const m=/^#sym=([A-Z0-9-]+)$/.exec(location.hash);if(m){setSymbol(m[1]);history.replaceState(null,'',location.pathname+location.search)}};
+const fromHash=()=>{const m=/^#sym=([A-Z0-9\/%-]+)$/.exec(location.hash);if(m){setSymbol(decodeURIComponent(m[1]));history.replaceState(null,'',location.pathname+location.search)}};
 addEventListener('hashchange',fromHash);fromHash();
 </script><style>
 #rk{position:fixed;right:52px;top:60px;width:340px;max-width:calc(100vw - 16px);max-height:calc(100vh - 80px);overflow:auto;z-index:40;background:#151a23;color:#d1d4dc;border:1px solid #2d3340;border-radius:12px;box-shadow:0 8px 30px #0008;font-size:13px}
