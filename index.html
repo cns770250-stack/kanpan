@@ -649,12 +649,28 @@ function render(g,pane,s,z,pw,ph){
    for(let k=0;k<n;k++){const o=p0+dp*k,cl=o+dp,x=ts.logicalToCoordinate(l0+k+1);if(x==null)continue;const w=amp*(.4+Math.abs(Math.sin((l0+k)*12.9))),cc=cl>=o?cfg.up:cfg.dn;line(P_(x,pane.Y(Math.max(o,cl)+w)),P_(x,pane.Y(Math.min(o,cl)-w)),cc);box(x-bw/2,Math.min(pane.Y(o),pane.Y(cl)),bw,Math.max(1,Math.abs(pane.Y(o)-pane.Y(cl))),hex(cc,.5))}}break}
  case'sector':{const r=len(sub(b,a)),k1=Math.atan2(b.y-a.y,b.x-a.x);let d=Math.atan2(c.y-a.y,c.x-a.x)-k1;d=Math.atan2(Math.sin(d),Math.cos(d));const pts=[a];for(let i=0;i<=40;i++){const k=k1+d*i/40;pts.push(P_(a.x+r*Math.cos(k),a.y+r*Math.sin(k)))}path(pts,true,hex(col,fa));break}
  case'avwap':{const v=pane.view(),i0=pane.bar(q0.t);let pv=0,vv=0;const pts=[];for(let i=i0;i<v.length;i++){const x=v[i];pv+=(x.high+x.low+x.close)/3*x.vol;vv+=x.vol;if(vv)pts.push(P_(pane.X(x.time),pane.Y(pv/vv)))}path(pts);if(pts.length){const e=pts.at(-1);text('VWAP '+f(pv/vv),e.x+4,e.y)}line(P_(a.x,a.y-12),P_(a.x,a.y+12));break}
- case'frvp':case'avp':{const v=pane.view(),d=t==='avp'?v.slice(pane.bar(q0.t)):pane.slice(q0.t,q1.t);if(!d.length)break;const hi=Math.max(...d.map(x=>x.high)),lo=Math.min(...d.map(x=>x.low)),N=Math.round(s.bins||24),step=(hi-lo)/N||1,bin=Array(N).fill(0);
-  d.forEach(x=>{const i=Math.max(0,Math.min(N-1,Math.floor((x.low-lo)/step))),j=Math.max(i,Math.min(N-1,Math.floor((x.high-lo)/step)));for(let k=i;k<=j;k++)bin[k]+=x.vol/(j-i+1)});
-  const max=Math.max(...bin)||1,poc=bin.indexOf(max),total=bin.reduce((p,q)=>p+q,0);let l=poc,h=poc,sum=max;while(sum<total*.7&&(l>0||h<N-1)){if(h>=N-1||(l>0&&bin[l-1]>=bin[h+1]))sum+=bin[--l];else sum+=bin[++h]}
-  const x0=pane.X(d[0].time),x1=pane.X(d.at(-1).time),W=Math.max(80,(x1-x0)*.6);
-  bin.forEach((q,i)=>{const y1=pane.Y(lo+step*(i+1)),y2=pane.Y(lo+step*i);box(x0,y1,W*q/max,Math.max(1,y2-y1-1),hex(i>=l&&i<=h?col:'#787b86',.35))});
-  [[lo+step*(poc+.5),'POC','#f23645'],[lo+step*(h+1),'VAH',col],[lo+step*l,'VAL',col]].forEach(([p,n,cc])=>{const y=pane.Y(p);line(P_(x0,y),P_(Math.max(x1,x0+W),y),cc);text(`${n} ${f(p)}`,Math.max(x1,x0+W)+4,y+4,cc)});break}
+ case'frvp':case'avp':{const v=pane.view(),d=t==='avp'?v.slice(pane.bar(q0.t)):pane.slice(q0.t,q1.t);if(!d.length)break;
+  const hi=Math.max(...d.map(x=>x.high)),lo=Math.min(...d.map(x=>x.low)),tk=Math.max(1e-9,s.tickSz||(hi-lo)/24),N=Math.max(2,Math.min(300,s.rowMode==='ticks'?Math.ceil((hi-lo)/tk):Math.round(s.rows||s.bins||24))),step=(hi-lo)/N||1;
+  const cL=(k,def)=>s[k]||def,up=Array(N).fill(0),dn=Array(N).fill(0);
+  const feed=(x,U,D)=>{const i=Math.max(0,Math.min(N-1,Math.floor((x.low-lo)/step))),j=Math.max(i,Math.min(N-1,Math.floor((x.high-lo)/step)));for(let k=i;k<=j;k++)(x.close>=x.open?U:D)[k]+=x.vol/(j-i+1)};
+  const vaOf=(U,D,pct)=>{const bin=U.map((q,i)=>q+D[i]),mx=Math.max(...bin)||1,pc=bin.indexOf(mx),tot=bin.reduce((p,q)=>p+q,0);let l=pc,h=pc,sum=mx;while(sum<tot*pct&&(l>0||h<N-1)){if(h>=N-1||(l>0&&bin[l-1]>=bin[h+1]))sum+=bin[--l];else sum+=bin[++h]}return{bin,mx,pc,l,h}};
+  d.forEach(x=>feed(x,up,dn));
+  const pct=Math.max(10,Math.min(100,s.va||70))/100,R=vaOf(up,dn,pct),{bin,pc:poc,l,h}=R;
+  const mode=s.volMode||'ud',val=i=>mode==='delta'?up[i]-dn[i]:bin[i],mx2=Math.max(...bin.map((_,i)=>Math.abs(val(i))))||1;
+  const x0=pane.X(d[0].time),x1=pane.X(d.at(-1).time),W=Math.max(40,(x1-x0)*(s.wPct||40)/100),right=s.pos==='right',cw=pane.plot().w,xe=s.ext===false?x1:cw;
+  const aC=(k,def,al)=>hex(cL(k,def),al);
+  if(s.show!==false)for(let i=0;i<N;i++){const y1=pane.Y(lo+step*(i+1)),y2=pane.Y(lo+step*i),H=Math.max(1,y2-y1-1),inVA=i>=l&&i<=h,uc=inVA?aC('upVA','#2962ff',.55):aC('upC','#2962ff',.28),dc=inVA?aC('dnVA','#fbc02d',.55):aC('dnC','#fbc02d',.28);
+   const xs=right?x1:x0,dir=right?-1:1,rect=(a,w,c)=>{if(w<=0)return;g.fillStyle=c;const xx=dir>0?xs+a:xs-a-w;g.fillRect(xx,y1,w,H);z.box.push([xx,y1,w,H])};
+   if(mode==='ud'){const wu=W*up[i]/mx2,wd=W*dn[i]/mx2;rect(0,wu,uc);rect(wu,wd,dc)}
+   else if(mode==='total')rect(0,W*bin[i]/mx2,uc);
+   else{const q=val(i);rect(0,W*Math.abs(q)/mx2,q>=0?uc:dc)}
+   if(s.showNum){g.fillStyle=cL('numC',txtCol);g.font='10px system-ui';g.fillText(Math.round(bin[i]).toLocaleString(),(right?x1-W:x0+W)+(right?-4:4)-(right?g.measureText(Math.round(bin[i]).toLocaleString()).width:0),y1+H/2+3)}}
+  const L=(p,n,k,c,on)=>{if(on===false)return;const y=pane.Y(p),cc=cL(k,c);g.save();g.setLineDash([]);g.lineWidth=1;line(P_(x0,y),P_(xe,y),cc);if(s.showLbl!==false)text(`${n} ${f(p)}`,xe>=cw?cw-4:xe+4,y-3,cc,xe>=cw?'right':'left');g.restore()};
+  L(lo+step*(h+1),'VAH','vahC','#2962ff',s.vah);L(lo+step*l,'VAL','valC','#673ab7',s.valL);L(lo+step*(poc+.5),'POC','pocC','#f23645',s.pocOn);
+  if(s.devPoc||s.devVa){const U=Array(N).fill(0),D=Array(N).fill(0),P1=[],P2=[],P3=[];d.forEach(x=>{feed(x,U,D);const r=vaOf(U,D,pct),X=pane.X(x.time);P1.push(P_(X,pane.Y(lo+step*(r.pc+.5))));P2.push(P_(X,pane.Y(lo+step*(r.h+1))));P3.push(P_(X,pane.Y(lo+step*r.l)))});
+   g.save();g.setLineDash([]);g.lineWidth=1;const pl=(P,c)=>{g.strokeStyle=c;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke()};
+   if(s.devPoc)pl(P1,cL('devPocC','#fbc02d'));if(s.devVa){pl(P2,cL('devVaC','#2962ff'));pl(P3,cL('devVaC','#2962ff'))}g.restore()}
+  break}
  case'pricerange':case'daterange':case'dprange':case'measure':{const x=a.x,y=a.y,w=b.x-a.x,h=b.y-a.y;box(x,y,w,h,hex(col,fa));
   if(t!=='daterange'){const m=x+w/2;line(P_(x,y),P_(x+w,y));line(P_(x,b.y),P_(x+w,b.y));line(P_(m,y),P_(m,b.y));head(P_(m,y),P_(m,b.y))}
   if(t==='daterange'||t==='dprange'){const m=y+h/2;line(P_(x,y),P_(x,b.y));line(P_(b.x,y),P_(b.x,b.y));line(P_(x,m),P_(b.x,m));head(P_(x,m),P_(b.x,m))}
@@ -1812,7 +1828,7 @@ function openTree(pane){
 const TPOS=[['tl','左上'],['tc','置頂'],['tr','右上'],['ml','靠左'],['mc','置中'],['mr','靠右'],['bl','左下'],['bc','置下'],['br','右下']];
 function openProps(pane,s,keep){
  if(isPos(s))return openPosProps(pane,s);
- if(s.type==='fib'||s.type==='fibext')return openFibProps(pane,s);
+ if(s.type==='fib'||s.type==='fibext'||s.type==='frvp'||s.type==='avp')return openFibProps(pane,s);
  const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
  const input=(type,value,on,extra={})=>el('input',{type,value,...extra,oninput:e=>on(e.target.value,e.target)});
@@ -1877,7 +1893,7 @@ const FIB_MORE=[1.272,1.414,2.618,3.618,4.236,1.13,.705,.79];
 function openFibProps(pane,s,keep){
  const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg','fibdlg');d.addEventListener('close',()=>d.classList.remove('posdlg','fibdlg'),{once:true});
  const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
- let tab=openFibProps.tab||'st',done=false;
+ const isV=s.type==='frvp'||s.type==='avp';let tab=openFibProps.tab||'st',done=false;if(isV&&!['in','st','xy','vis'].includes(tab))tab='in';if(!isV&&tab==='in')tab='st';
  const body=el('div',{className:'fibbody'}),tabs=el('div',{className:'tabs'});
  // 補上常用比例（預設不勾選），格子才和 TradingView 一樣可以直接勾
  const pad=()=>{for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
@@ -1889,7 +1905,29 @@ function openFibProps(pane,s,keep){
  const LINES=[[0,'──── 實線'],[1,'- - - 虛線'],[2,'····· 點線']],H=[['l','左'],['c','中心'],['r','右']],V=[['t','上'],['m','中間'],['b','下']];
  const draw=()=>{
   openFibProps.tab=tab;body.textContent='';[...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===tab));
-  if(tab==='st'){
+  if(isV&&tab==='in'){
+   row('行版面',sel_(s.rowMode||'rows',[['rows','行數'],['ticks','Ticks 每行']],v=>{s.rowMode=v;draw()}));
+   if((s.rowMode||'rows')==='rows')row('行數',num(s.rows||s.bins||24,v=>s.rows=Math.max(2,Math.min(300,Math.round(v)))));
+   else row('每行價格範圍',num(s.tickSz||0,v=>s.tickSz=Math.max(0,v),{min:0}),el('span',{textContent:'0 = 自動',style:'opacity:.6;font-size:12px'}));
+   row('成交量',sel_(s.volMode||'ud',[['ud','上漲/下跌'],['total','總計'],['delta','差額']],v=>s.volMode=v));
+   row('數值區成交量 %',num(s.va||70,v=>s.va=Math.max(10,Math.min(100,v))));
+   row(check(s.ext!==false,'向右延伸',v=>s.ext=v));
+  }
+  if(isV&&tab==='st'){
+   const cc=(k,def)=>color(s[k]||def,v=>s[k]=v);
+   row(check(s.show!==false,'成交量分佈',v=>s.show=v),sel_(s.pos||'left',[['left','靠左'],['right','靠右']],v=>s.pos=v));
+   row('寬度 %',num(s.wPct||40,v=>s.wPct=Math.max(5,Math.min(100,v))));
+   row('上漲量',cc('upC','#2962ff'),el('span',{textContent:'下跌量',style:'margin-left:8px'}),cc('dnC','#fbc02d'));
+   row('數值區 上漲',cc('upVA','#2962ff'),el('span',{textContent:'下跌',style:'margin-left:8px'}),cc('dnVA','#fbc02d'));
+   row(check(s.showNum||false,'顯示成交量數值',v=>s.showNum=v));
+   row(check(s.pocOn!==false,'POC',v=>s.pocOn=v),cc('pocC','#f23645'));
+   row(check(s.vah!==false,'VAH（數值區上緣）',v=>s.vah=v),cc('vahC','#2962ff'));
+   row(check(s.valL!==false,'VAL（數值區下緣）',v=>s.valL=v),cc('valC','#673ab7'));
+   row(check(s.showLbl!==false,'線的標籤',v=>s.showLbl=v));
+   row(check(!!s.devPoc,'發展中 POC',v=>s.devPoc=v),cc('devPocC','#fbc02d'));
+   row(check(!!s.devVa,'發展中 VA 上/下緣',v=>s.devVa=v),cc('devVaC','#2962ff'));
+  }
+  if(tab==='st'&&!isV){
    pad();
    row(check(s.trend!==false,'趨勢線',v=>s.trend=v),color(s.trendColor||'#787b86',v=>s.trendColor=v),sel_(s.trendDash??1,LINES,v=>s.trendDash=+v));
    row('水平線',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
@@ -1940,7 +1978,7 @@ function openFibProps(pane,s,keep){
    }
   }
  };
- for(const[k,n]of[['st','樣式'],['xy','坐標'],['vis','可見性']]){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
+ for(const[k,n]of(isV?[['in','輸入']]:[]).concat([['st','樣式'],['xy','坐標'],['vis','可見性']])){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
  const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['55688','套用 55688 比例'],['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
@@ -1954,7 +1992,7 @@ function openFibProps(pane,s,keep){
   tpl.replaceChildren(...tplOpts().map(([v,t])=>el('option',{value:v,textContent:t})));tpl.value='';draw()});
  d.oncancel=ev=>{ev.preventDefault();cancel()};
  d.append(el('div',{className:'dh'},el('b',{textContent:DEFS[s.type].name}),el('button',{type:'button',textContent:'✕',onclick:cancel})),tabs,body,
-  el('div',{className:'foot'},tpl,el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'確認',className:'on',onclick:ok})));
+  el('div',{className:'foot'},isV?el('span'):tpl,el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'確認',className:'on',onclick:ok})));
  draw();d.showModal();d.scrollTop=0;body.scrollTop=0;
 }
 
