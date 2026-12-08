@@ -421,7 +421,21 @@ async function fxApi(path){
  if(kind==='history-candles')return[];
  const iv=FXTF[q.get('bar')];if(!iv)throw new Error('外匯沒有這個週期，請改用其他週期');
  return fxSeries(sym,iv,+q.get('limit')>100?5000:100,55000)}
-async function api(path){{const[k0,qs0]=path.split('?'),q0=new URLSearchParams(qs0),i0=q0.get('instId');if(isEx(i0))return exApi(k0,q0,i0);if(i0?.includes('/'))return fxApi(path)}const r=await fetch(REST+path);const j=await r.json();if(j.code!=='0')throw new Error(j.msg||j.code);return j.data}
+async function api(path){{const[k0,qs0]=path.split('?'),q0=new URLSearchParams(qs0),i0=q0.get('instId');if(isEx(i0))return exApi(k0,q0,i0);if(i0?.includes('/'))return fxApi(path)}const j=await okxGet(REST+path);if(j.code!=='0')throw new Error(j.msg||j.code);return j.data}
+// OKX 限流保護：排隊＋間隔（約 8 次/秒）＋相同請求共用＋遇到 429／忙碌自動等待重試
+const okxQ={last:0,chain:Promise.resolve(),inflight:new Map(),cache:new Map()};
+function okxGet(url){
+ const hit=okxQ.cache.get(url);if(hit&&Date.now()-hit.t<(/candles/.test(url)?1500:5000))return Promise.resolve(hit.j);
+ if(okxQ.inflight.has(url))return okxQ.inflight.get(url);
+ const run=async()=>{
+  for(let n=0;;n++){
+   const slot=okxQ.chain.then(async()=>{const w=okxQ.last+125-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w));okxQ.last=Date.now()});okxQ.chain=slot.catch(()=>{});await slot;
+   let r,j=null;try{r=await fetch(url);try{j=await r.json()}catch{}}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,500*2**n));continue}
+   const busy=r.status===429||r.status===503||j?.code==='50011'||j?.code==='50061';
+   if(busy&&n<5){okxQ.last=Date.now()+700*2**n;await new Promise(r=>setTimeout(r,700*2**n));continue}
+   if(!j)throw new Error('交易所回應 '+r.status);
+   if(j.code==='0')okxQ.cache.set(url,{t:Date.now(),j});return j}};
+ const p=run().finally(()=>okxQ.inflight.delete(url));okxQ.inflight.set(url,p);return p}
 
 // ───────── 工具定義：[id, 名稱, 點數(0=拖曳,-1=多點), 額外設定] ─────────
 const GROUPS=[
