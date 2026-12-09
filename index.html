@@ -1220,6 +1220,7 @@ class Pane{
   this.chart.applyOptions({layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}});
   this.candle.applyOptions({upColor:cfg.up,downColor:cfg.dn,wickUpColor:cfg.up,wickDownColor:cfg.dn});
   wrapBg(this.wrap);this.legend.style.color=cfg.txt;
+  {const bg={layout:{background:{color:chartBg()},textColor:cfg.txt}};for(const q of[...Object.values(this.subs||{}),...(this.sx||[]).map(x=>x.sub).filter(Boolean)]){try{q.chart.applyOptions(bg);wrapBg(q.el)}catch{}}}
   const none='rgba(0,0,0,0)',plain=ctype==='candle',hollow=ctype==='hollow',other=!plain&&!hollow;
   this.candle.applyOptions({upColor:plain?cfg.up:none,downColor:other?none:cfg.dn,borderVisible:hollow,borderUpColor:cfg.up,borderDownColor:cfg.dn,wickVisible:!other,lastValueVisible:!other,priceLineVisible:!other});
   if(this.alt){this.chart.removeSeries(this.alt);this.alt=null}
@@ -1230,7 +1231,7 @@ class Pane{
  dropSub(k){const s=this.subs[k];if(s){if(sel?.pane===s.view)select(null);s.chart.remove();s.el.remove();delete this.subs[k]}}
  makeSub(k){
   const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';this.el.querySelector('.subs').append(el);
-  const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
+  wrapBg(el);const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
   tzApply(chart,this);const auto=wireSub(this,chart,el,()=>builtinInfo(k));
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
   const series=k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
@@ -1469,6 +1470,14 @@ class Pane{
   const ts=this.chart.timeScale(),pw=ts.width(),ph=h-ts.height();
   g.save();g.translate(this.offX(),0);g.beginPath();g.rect(0,0,pw,ph);g.clip();
   if(lockT!=null){const x=this.X(lockT);if(Number.isFinite(x)){g.save();g.strokeStyle='#2962ff';g.lineWidth=1;g.setLineDash([5,4]);g.beginPath();g.moveTo(x,0);g.lineTo(x,ph);g.stroke();g.restore()}}
+  // 主圖畫的線，副圖同一時間也看得到（垂直線／區間框的左右邊界）
+  if(this.sk){const mp=Object.getPrototypeOf(this),SPAN=['rect','daterange','dprange','pricerange','measure','frvp','avp','long','short','fib','fibext','xabcd'];
+   for(const q of drawings[mp.key()]||[]){if(q.hide||!q.pts?.length)continue;const vl=q.type==='vline';if(!vl&&!SPAN.includes(q.type))continue;
+    const xs=q.pts.map(p=>this.X(p.t)).filter(Number.isFinite);if(!xs.length)continue;const a=Math.min(...xs),b=Math.max(...xs);
+    g.save();g.strokeStyle=q.color||'#2962ff';g.lineWidth=1;
+    if(vl){g.beginPath();g.moveTo(a,0);g.lineTo(a,ph);g.stroke()}
+    else{g.globalAlpha=.07;g.fillStyle=q.color||'#2962ff';g.fillRect(a,0,b-a,ph);g.globalAlpha=.6;g.setLineDash([4,4]);g.beginPath();g.moveTo(a,0);g.lineTo(a,ph);g.moveTo(b,0);g.lineTo(b,ph);g.stroke()}
+    g.restore()}}
   // 快訊價位：虛線＋右側箭頭＋左側條件標記
   this.alHit=[];
   if(!hidden){const seen=new Set(),dark=!/^#(f|e|d)/i.test(cfg.bg||'#000'),col=dark?'#ffffff':'#000000';
@@ -2305,9 +2314,9 @@ function runScripts(pane,d){
    const r=pineRun(compile(code),d,infoOf(pane,name)),x={name,series:[],lines:[],prims:[],sub:null},old=keep.get(name);keep.delete(name);pane.sx.push(x);
    let chart=pane.chart;
    if(!r.overlay){
-    const key=pane.sym+pane.tf,look={layout:{background:{color:cfg.bg},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}};
+    const key=pane.sym+pane.tf,look={layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}}};
     if(old){x.sub=old.sub;chart=x.sub.chart;chart.applyOptions(look);if(x.sub.key!==key)x.sub.auto()}
-    else{const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';pane.el.querySelector('.subs').append(el);
+    else{const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';wrapBg(el);pane.el.querySelector('.subs').append(el);
      chart=L.createChart(el.firstChild,{autoSize:true,...look,timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});tzApply(chart,pane);
      const box={chart,el,auto:wireSub(pane,chart,el,()=>scriptInfo(name))};x.sub=box;box.view=subView(pane,name,el,chart,()=>box.main);
      const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>openParams(name)}
@@ -2529,7 +2538,7 @@ function shotCanvas(){
    g.fillText(`${p.sym}　${TFN[p.tf]}　${now} (${zoneOffset(zone)})`,pr.left-x0+8,pr.top-y0+16,pr.width-16);
    for(const{box,chart,cv}of parts){
     const r=box.getBoundingClientRect(),x=r.left-x0,y=r.top-y0;
-    if(box===p.wrap&&bgImgEl)bgPaint(g,x,y,r.width,r.height);
+    if(bgImgEl)bgPaint(g,x,y,r.width,r.height);
     g.drawImage(chart.takeScreenshot(),x,y,r.width,r.height);
     if(cv?.width)g.drawImage(cv,x,y,r.width,r.height);
     for(const e of box.querySelectorAll(':scope>.legend,:scope>span,:scope>.pslot,:scope>.axcd'))if(e.offsetParent)html(e);
