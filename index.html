@@ -24,6 +24,12 @@ main.dense .bar{padding:2px 4px;gap:3px}main.dense .bar button{padding:1px 5px;f
 main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{display:none}
 .laym{position:fixed;z-index:80;background:#171b24;border:1px solid #2d3340;border-radius:6px;padding:4px;display:flex;flex-direction:column;min-width:150px;box-shadow:0 8px 24px #0008}.laym button{text-align:left;background:none;border-color:transparent}.laym button.on{background:#2962ff}
 #panel.show.wide{display:flex;flex-direction:column;overflow:hidden;width:340px}#panel.show.wide.cal{width:380px}#panel.wide>*{flex:none}
+#panel .bktabs{display:flex;gap:14px;padding:6px 12px;border-bottom:1px solid #252a34}#panel .bktabs button{background:none;border:0;color:#787b86;font-size:13px;padding:4px 0;cursor:pointer;border-bottom:2px solid transparent}#panel .bktabs button.on{color:#e6e8ee;border-color:#e6e8ee}
+#panel .bkbody{flex:1!important;overflow-y:auto;padding:4px 0;font-variant-numeric:tabular-nums;font-size:12px}#panel .bkh,#panel .bkr{display:grid;grid-template-columns:1.1fr 1fr 1fr;padding:2px 12px;text-align:right}#panel .bkh{color:#787b86;font-size:11px}#panel .bkh span:first-child,#panel .bkr span:first-child{text-align:left}
+#panel .bkr{position:relative;line-height:20px}#panel .bkr::before{content:'';position:absolute;right:0;top:1px;bottom:1px;width:var(--w,0);opacity:.2}#panel .bkr.ask::before{background:#f23645}#panel .bkr.bid::before{background:#26a69a}#panel .bkr.ask span:first-child{color:#f23645}#panel .bkr.bid span:first-child{color:#26a69a}#panel .bkr.tr::before{display:none}
+#panel .bkmid{font-size:18px;font-weight:700;padding:6px 12px}#panel .bkmid.up{color:#26a69a}#panel .bkmid.dn{color:#f23645}
+#panel .bkratio{display:flex;margin:8px 12px;height:20px;font-size:11px;line-height:20px}#panel .bkratio i{background:#26a69a33;color:#26a69a;font-style:normal;padding:0 6px;border:1px solid #26a69a;min-width:50px;box-sizing:border-box}#panel .bkratio u{flex:1;background:#f2364533;color:#f23645;text-decoration:none;text-align:right;padding:0 6px;border:1px solid #f23645}
+#panel .bkmsg{padding:20px 14px;color:#787b86;font-size:12px}
 #panel .catq{margin:6px 8px;width:calc(100% - 16px);box-sizing:border-box}#panel .catl{flex:1!important;overflow-y:auto}#panel .catl h5{margin:8px 10px 2px;color:#787b86;font-size:11px;font-weight:600}
 #panel .chm{flex:1!important;overflow-y:auto;padding:6px 8px;display:flex;flex-direction:column;gap:6px}
 #panel .cm{background:#171b24;border-radius:6px;padding:5px 8px;position:relative}#panel .cm.me{background:#1d2a4a}#panel .cm b{font-size:11px;color:#9bb4ff;margin-right:6px}#panel .cm span{font-size:10px;color:#787b86}#panel .cm .ct{white-space:pre-wrap;word-break:break-word;margin-top:2px}#panel .cm i{position:absolute;right:6px;top:4px;font-style:normal;color:#787b86;cursor:pointer}#panel .cm i:hover{color:#ef5350}
@@ -228,7 +234,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 </header>
 <div id="strip"><span id="chips"></span><span id="toolname"></span></div>
 <div id="indPop" class="pop"><h5>內建指標（點一下開關）</h5><div class="indg"><button data-ind="m7"></button><button data-ind="m21"></button><button data-ind="m60"></button><button data-ind="m200"></button><button data-ind="ema">EMA</button><button data-ind="bb">布林</button><button data-ind="vol">成交量</button><button data-ind="rsi">RSI</button><button data-ind="macd">MACD</button></div><h5>自訂指標</h5><button id="edBtn">{ } 指標代碼</button></div><div id="ctPop" class="pop"></div>
-<div class="body"><nav id="tools"></nav><main></main><aside id="panel"></aside><nav id="side"><button id="sWatch" title="觀察清單" aria-label="觀察清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z"/><path d="M9 8h6M9 11h6"/></svg></button><button id="sAlert" title="快訊清單" aria-label="快訊清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4"/></svg><i style="display:none"></i></button><button id="sFriend" title="好友／密語" aria-label="好友／密語"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M18 8v6M15 11h6"/></svg><i style="display:none"></i></button><button id="sNote" title="記事本" aria-label="記事本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5"/></svg></button><button id="sCat" title="商品總覽" aria-label="商品總覽"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button><button id="sCal" title="經濟日曆" aria-label="經濟日曆"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h.01M12 14h.01M16 14h.01"/></svg></button><button id="sChat" title="討論區" aria-label="討論區"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8.5a1.5 1.5 0 01-1.5 1.5h-6.5L8 20.5V17H5a1.5 1.5 0 01-1.5-1.5V7A1.5 1.5 0 015 5.5z"/><path d="M8 10h8M8 13h5"/></svg></button><button id="sTree" title="物件樹" aria-label="物件樹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button><button id="sCode" title="指標代碼" aria-label="指標代碼"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16"/></svg></button><button id="sTpl" title="版面模板與備份" aria-label="版面模板與備份"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button><span class="grow"></span><button id="sHelp" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 115 0c0 2-2.500 2-2.500 4M12 17v.5"/></svg></button></nav></div>
+<div class="body"><nav id="tools"></nav><main></main><aside id="panel"></aside><nav id="side"><button id="sWatch" title="觀察清單" aria-label="觀察清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-7-4-7 4z"/><path d="M9 8h6M9 11h6"/></svg></button><button id="sAlert" title="快訊清單" aria-label="快訊清單"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V10a6 6 0 0112 0v7l2 1H4zM10 21h4"/></svg><i style="display:none"></i></button><button id="sFriend" title="好友／密語" aria-label="好友／密語"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-4 3-6 6-6s6 2 6 6M18 8v6M15 11h6"/></svg><i style="display:none"></i></button><button id="sNote" title="記事本" aria-label="記事本"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h13v18H6zM3 7h5M3 12h5M3 17h5M11 8h5M11 12h5"/></svg></button><button id="sCat" title="商品總覽" aria-label="商品總覽"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg></button><button id="sCal" title="經濟日曆" aria-label="經濟日曆"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5.5" width="16" height="14.5" rx="2.5"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4M8 14h.01M12 14h.01M16 14h.01"/></svg></button><button id="sBook" title="訂單表／最新成交" aria-label="訂單表／最新成交"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h9M4 9h6M4 13h9M4 17h6M16 5v14M13 16l3 3 3-3"/></svg></button><button id="sChat" title="討論區" aria-label="討論區"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5.5h14a1.5 1.5 0 011.5 1.5v8.5a1.5 1.5 0 01-1.5 1.5h-6.5L8 20.5V17H5a1.5 1.5 0 01-1.5-1.5V7A1.5 1.5 0 015 5.5z"/><path d="M8 10h8M8 13h5"/></svg></button><button id="sTree" title="物件樹" aria-label="物件樹"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button><button id="sCode" title="指標代碼" aria-label="指標代碼"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 6l-5 6 5 6M16 6l5 6-5 6M14 4l-4 16"/></svg></button><button id="sTpl" title="版面模板與備份" aria-label="版面模板與備份"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8"/><rect x="13" y="3" width="8" height="8"/><rect x="3" y="13" width="8" height="8"/><rect x="13" y="13" width="8" height="8"/></svg></button><span class="grow"></span><button id="sHelp" title="操作說明" aria-label="操作說明"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.500 9.500a2.500 2.500 0 115 0c0 2-2.500 2-2.500 4M12 17v.5"/></svg></button></nav></div>
 <div id="tick"></div>
 <footer id="bottom"><span id="ranges"></span><span class="sp"></span><button id="gotoBtn" title="跳到日期" aria-label="跳到日期" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="1"/><path d="M3 10h18M8 3v4M16 3v4M8 15h7M12 12l3 3-3 3"/></svg></button><span class="grow"></span><button id="gridBtn">網格</button><span class="stat">OKX</span><span id="clock"></span></footer>
 <section id="ed"><div class="edbar"><b>指標代碼</b><input id="edName" aria-label="腳本名稱"><button id="edAdd" class="on">▷ 新增到圖表</button><button id="edSave">儲存</button><button id="edNew">新增空白</button><select id="edSel"></select><button id="edDel">刪除</button><button id="edClose">✕</button></div><textarea id="edCode" spellcheck="false" aria-label="指標代碼"></textarea><div id="edMsg"></div></section><dialog id="dlg"></dialog><div id="fav"></div><div id="toasts"></div>
@@ -3313,6 +3319,52 @@ async function watchDetail(){
  box.replaceChildren(...kids);paintWatch();
 }
 
+// 訂單表／最新成交（OKX 公開 WebSocket，不需金鑰）
+function bookView(box){
+ box.append(el('div',{className:'ph'},el('b',{textContent:'訂單表'}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})));
+ const tabs=el('div',{className:'bktabs'}),body=el('div',{className:'bkbody'});box.append(tabs,body);
+ let tab=store.get('bookTab','book'),sym='',ws=null,ping=0,retry=0,gen=0,asks=new Map(),bids=new Map(),trades=[],dirty=false,last=0,prev=0;
+ const num=v=>+v,isOkx=x=>x&&/^[A-Z0-9]+-[A-Z0-9]+(-SWAP|-FUTURES)?$/.test(x)&&!x.includes('/');
+ const unit=()=>sym.endsWith('-SWAP')||/-\d{6}$/.test(sym)?'張':sym.split('-')[0];
+ const dec=x=>{const t=String(x),i=t.indexOf('.');return i<0?0:t.length-i-1};
+ let prec=2;
+ const fmtV=v=>v>=1e6?(v/1e6).toFixed(2)+'M':v>=1e3?(v/1e3).toFixed(2)+'K':v.toFixed(v<1?4:2);
+ const stop=()=>{gen++;clearInterval(ping);clearTimeout(retry);if(ws){ws.onclose=null;try{ws.close()}catch{}ws=null}};
+ window.__bookStop=()=>{stop();clearInterval(tm);clearInterval(wt);window.__bookStop=null};
+ const conn=()=>{
+  stop();const g=gen;asks.clear();bids.clear();trades=[];last=prev=0;if(!isOkx(sym)){paint();return}
+  const open=()=>{if(g!==gen)return;ws=new WebSocket('wss://ws.okx.com:8443/ws/v5/public');
+   ws.onopen=()=>{ws.send(JSON.stringify({op:'subscribe',args:[{channel:'books',instId:sym},{channel:'trades',instId:sym}]}));ping=setInterval(()=>ws.readyState===1&&ws.send('ping'),20000)};
+   ws.onmessage=e=>{if(g!==gen||e.data==='pong')return;let j;try{j=JSON.parse(e.data)}catch{return}if(!j.data)return;
+    if(j.arg.channel==='books'){for(const d of j.data){if(j.action==='snapshot'){asks.clear();bids.clear()}
+      for(const[p,q]of d.asks){q==0?asks.delete(p):asks.set(p,+q);prec=Math.min(8,Math.max(prec,dec(p)))}for(const[p,q]of d.bids){q==0?bids.delete(p):bids.set(p,+q);prec=Math.min(8,Math.max(prec,dec(p)))}}}
+    else for(const d of j.data){trades.unshift({p:d.px,q:+d.sz,s:d.side,t:+d.ts});prev=last;last=+d.px}
+    if(trades.length>60)trades.length=60;dirty=true};
+   ws.onclose=()=>{clearInterval(ping);if(g===gen)retry=setTimeout(open,3000)}};
+  open()};
+ const paint=()=>{
+  tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.k===tab));body.textContent='';
+  if(!isOkx(sym)){body.append(el('div',{className:'bkmsg',textContent:'目前商品不是 OKX 商品，沒有訂單表。請切到 BTC-USDT-SWAP 之類的 OKX 商品。'}));return}
+  const head=(a,b,c)=>el('div',{className:'bkh'},el('span',{textContent:a}),el('span',{textContent:b}),el('span',{textContent:c}));
+  if(tab==='book'){
+   const N=10,A=[...asks].sort((x,y)=>x[0]-y[0]).slice(0,N),B=[...bids].sort((x,y)=>y[0]-x[0]).slice(0,N);
+   let ca=0,cb=0;const ac=A.map(([p,q])=>(ca+=q)),bc=B.map(([p,q])=>(cb+=q)),mx=Math.max(ca,cb)||1;
+   body.append(head(`價格`,`數量 (${unit()})`,`合計 (${unit()})`));
+   const row=(p,q,c,col,w)=>{const r=el('div',{className:'bkr '+col},el('span',{textContent:(+p).toFixed(prec)}),el('span',{textContent:fmtV(q)}),el('span',{textContent:fmtV(c)}));r.style.setProperty('--w',(w*100).toFixed(1)+'%');return r};
+   [...A].reverse().forEach(([p,q],i)=>{const k=A.length-1-i;body.append(row(p,q,ac[k],'ask',ac[k]/mx))});
+   body.append(el('div',{className:'bkmid '+(last>=prev?'up':'dn'),textContent:last?last.toFixed(prec):'—'}));
+   B.forEach(([p,q],i)=>body.append(row(p,q,bc[i],'bid',bc[i]/mx)));
+   const tot=ca+cb||1;body.append(el('div',{className:'bkratio'},el('i',{style:`width:${cb/tot*100}%`,textContent:'B '+(cb/tot*100).toFixed(2)+'%'}),el('u',{textContent:(ca/tot*100).toFixed(2)+'% S'})));
+  }else{
+   body.append(head('價格',`數量 (${unit()})`,'時間'));
+   for(const t of trades){const d=new Date(t.t+28800000).toISOString().slice(11,19);body.append(el('div',{className:'bkr tr '+(t.s==='buy'?'bid':'ask')},el('span',{textContent:(+t.p).toFixed(prec)}),el('span',{textContent:fmtV(t.q)}),el('span',{textContent:d})))}
+   if(!trades.length)body.append(el('div',{className:'bkmsg',textContent:'等待成交…'}));
+  }};
+ for(const[k,n]of[['book','訂單表'],['trades','最新成交']]){const b=el('button',{textContent:n,onclick:()=>{tab=k;store.set('bookTab',k);paint()}});b.dataset.k=k;tabs.append(b)}
+ const tm=setInterval(()=>{if(dirty&&!document.hidden){dirty=false;paint()}},400);
+ const wt=setInterval(()=>{const x=pane_()?.sym;if(x!==sym){sym=x;prec=2;conn();paint()}},500);
+ sym=pane_()?.sym;conn();paint();
+}
 function catView(box){
  const cr=['BTC','ETH','SOL','XRP','DOGE','BNB','ADA','AVAX','LINK','LTC','DOT','TRX','BCH','ETC','ATOM','NEAR','SUI','APT','ARB','OP','PEPE','WIF','TON','INJ'];
  const groups=[['外匯／貴金屬',FXSYMS],['美股／ETF',STKSYMS],['台股',TWSYMS],['加密貨幣（OKX 永續）',cr.map(c=>c+'-USDT-SWAP')],['加密貨幣（OKX 現貨）',cr.slice(0,12).map(c=>c+'-USDT')],['Binance 永續',cr.slice(0,8).map(c=>'BN:'+c+'USDT.P')],['Bybit 永續',cr.slice(0,8).map(c=>'BY:'+c+'USDT.P')],['Bitget 永續',cr.slice(0,8).map(c=>'BG:'+c+'USDT.P')]];
@@ -3344,11 +3396,11 @@ function calView(box){
  const f=el('iframe',{src:'https://www.tradingview-widget.com/embed-widget/events/?locale=zh_TW#'+encodeURIComponent(JSON.stringify(o)),title:'經濟日曆'});f.style.cssText='flex:1;border:0;width:100%;min-height:0';
  box.append(f,el('p',{textContent:'資料由 TradingView 提供，樣式無法自訂。'}))}
 function openPanel(name){
- panel=name;store.set('panel',name);const box=$('#panel');box.textContent='';box.classList.toggle('show',!!name);
+ window.__bookStop?.();panel=name;store.set('panel',name);const box=$('#panel');box.textContent='';box.classList.toggle('show',!!name);
  if(window.__chatUnsub){try{window.__chatUnsub()}catch{}window.__chatUnsub=null}
  window.gzSocial?.stopChat();$('#sFriend').classList.toggle('on',name==='friends');$('#sNote').classList.toggle('on',name==='notes');
- $('#sWatch').classList.toggle('on',name==='watch');$('#sAlert').classList.toggle('on',name==='alert');$('#sCat').classList.toggle('on',name==='cat');$('#sCal').classList.toggle('on',name==='cal');$('#sChat').classList.toggle('on',name==='chat');box.classList.toggle('wide',['cat','cal','chat','friends','notes'].includes(name));box.classList.toggle('cal',name==='cal');
- if(name==='cat')catView(box);if(name==='cal')calView(box);if(name==='chat')chatView(box);if(name==='friends')window.gzSocial?.friendsView(box);if(name==='notes')window.gzSocial?.notesView(box);
+ $('#sWatch').classList.toggle('on',name==='watch');$('#sAlert').classList.toggle('on',name==='alert');$('#sCat').classList.toggle('on',name==='cat');$('#sCal').classList.toggle('on',name==='cal');$('#sChat').classList.toggle('on',name==='chat');$('#sBook').classList.toggle('on',name==='book');box.classList.toggle('wide',['cat','cal','chat','friends','notes','book'].includes(name));box.classList.toggle('cal',name==='cal');
+ if(name==='cat')catView(box);if(name==='cal')calView(box);if(name==='chat')chatView(box);if(name==='book')bookView(box);if(name==='friends')window.gzSocial?.friendsView(box);if(name==='notes')window.gzSocial?.notesView(box);
  box.classList.toggle('wl',name==='watch');
  if(name==='watch'){watchView(box);paintWatch();pollWatch()}
  if(name==='alert'){
@@ -3364,7 +3416,7 @@ function openPanel(name){
 }
 setInterval(()=>{if(!document.hidden)pollWatch()},5000);
 let watchCur='';setInterval(()=>{if(panel==='watch'&&pane_()?.sym!==watchCur){watchCur=pane_()?.sym;watchDetail()}},500);
-$('#sWatch').onclick=()=>openPanel(panel==='watch'?'':'watch');$('#sCat').onclick=()=>openPanel(panel==='cat'?'':'cat');$('#sCal').onclick=()=>openPanel(panel==='cal'?'':'cal');$('#sChat').onclick=()=>openPanel(panel==='chat'?'':'chat');
+$('#sWatch').onclick=()=>openPanel(panel==='watch'?'':'watch');$('#sCat').onclick=()=>openPanel(panel==='cat'?'':'cat');$('#sCal').onclick=()=>openPanel(panel==='cal'?'':'cal');$('#sChat').onclick=()=>openPanel(panel==='chat'?'':'chat');$('#sBook').onclick=()=>openPanel(panel==='book'?'':'book');
 $('#tradeBtn').onclick=()=>goTrade(pane_().sym);
 $('#saxisBtn').onclick=()=>window.open('saxis.html#sym='+encodeURIComponent(pane_().sym),'_blank','noopener');
 $('#sAlert').onclick=()=>openPanel(panel==='alert'?'':'alert');$('#alBtn').onclick=()=>openAlert(pane_());
