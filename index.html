@@ -3062,12 +3062,12 @@ function toggleMax(pane,box){
  const on=!box.classList.contains('max');unmax(pane);
  if(!on)return;
  pane.el.style.setProperty('--maxtop',pane.wrap.offsetTop+'px');
- if(box!==pane.wrap)box.style.background=cfg.bg;
+ if(box!==pane.wrap)wrapBg(box);
  box.classList.add('max');box.kbChart?.applyOptions({timeScale:{visible:true,timeVisible:true,secondsVisible:false},localization:{locale:'zh-TW',dateFormat:'yyyy-MM-dd'}});
  const b=box.querySelector(':scope>.maxbtn');b.textContent='🗗';b.title='還原（Esc）';
 }
 function unmax(pane){
- pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');if(x!==pane.wrap)x.style.background='';x.kbChart?.applyOptions({timeScale:{visible:false}});
+ pane.el.querySelectorAll('.max').forEach(x=>{x.classList.remove('max');if(x!==pane.wrap)wrapBg(x);x.kbChart?.applyOptions({timeScale:{visible:false}});
   const b=x.querySelector(':scope>.maxbtn');b.textContent='⛶';b.title='單獨放大'});
 }
 function maxButton(pane,box,chart){
