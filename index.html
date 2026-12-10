@@ -421,8 +421,6 @@ function exLoad(done){
  exJ('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES').then(j=>add(j.data.map(x=>x.symbol),'BG:','.P')).catch(()=>{});
  exJ('https://api.gateio.ws/api/v4/spot/tickers').then(j=>add(j.map(x=>x.currency_pair),'GT:','')).catch(()=>{});
  exJ('https://api.gateio.ws/api/v4/futures/usdt/tickers').then(j=>add(j.map(x=>x.contract),'GT:','.P')).catch(()=>{});
- exJ('https://api.pionex.com/api/v1/market/tickers').then(j=>add(j.data.tickers.map(x=>x.symbol),'PX:','')).catch(()=>{});
- exJ('https://api.pionex.com/api/v1/market/tickers?type=PERP').then(j=>add(j.data.tickers.map(x=>x.symbol.replace(/_PERP$/,'')),'PX:','.P')).catch(()=>{});
  exJ('https://api.exchange.coinbase.com/products').then(j=>add(j.filter(x=>x.status==='online').map(x=>x.id),'CB:','',/-(USD|USDT|USDC)$/)).catch(()=>{});
 }
 const fxCache=new Map(),fxUsed=[];let fxAsked=false;
@@ -2689,7 +2687,7 @@ function openSearch(add){
  for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget)); draw()}}));
  const sel2=(opts,f)=>el('select',{className:'chip',onchange:e=>{f(e.target.value);draw()}},...opts.map(([v,n])=>el('option',{value:v,textContent:n})));
- const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['Pionex','Pionex（派網）'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>src=v),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
+ const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>src=v),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,tabs2,list));
