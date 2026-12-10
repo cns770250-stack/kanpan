@@ -379,12 +379,14 @@ const EXI={
  BY:{'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1H':'60','4H':'240','1Dutc':'D','1Wutc':'W','1Mutc':'M'},
  BGs:{'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'4h','1Dutc':'1day','1Wutc':'1week','1Mutc':'1M'},
  GT:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1H':'1h','4H':'4h','1Dutc':'1d','1Wutc':'7d','1Mutc':'30d'},
+ MXp:{'1m':'Min1','5m':'Min5','15m':'Min15','30m':'Min30','1H':'Min60','4H':'Hour4','1Dutc':'Day1','1Wutc':'Week1','1Mutc':'Month1'},
+ KCp:{'1m':1,'5m':5,'15m':15,'30m':30,'1H':60,'4H':240,'1Dutc':1440,'1Wutc':10080},
  MX:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1H':'60m','4H':'4h','1Dutc':'1d','1Wutc':'1W','1Mutc':'1M'},
  KC:{'1m':'1min','3m':'3min','5m':'5min','15m':'15min','30m':'30min','1H':'1hour','4H':'4hour','1Dutc':'1day','1Wutc':'1week','1Mutc':'1month'},
  CB:{'1m':60,'5m':300,'15m':900,'1H':3600,'1Dutc':86400},
  PX:{'1m':'1M','5m':'5M','15m':'15M','30m':'30M','1H':'60M','4H':'4H','1Dutc':'1D'},
  BGp:{'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1H':'1H','4H':'4H','1Dutc':'1D','1Wutc':'1W','1Mutc':'1M'}};
-const PXH=['api.mexc.com','api.kucoin.com','api.pionex.com','api.exchange.coinbase.com'],gzProxy=()=>{try{return(localStorage.getItem('gz_proxy')||'').replace(/\/+$/,'')}catch{return''}};
+const PXH=['api.mexc.com','api.kucoin.com','contract.mexc.com','api-futures.kucoin.com','api.exchange.coinbase.com'],gzProxy=()=>{try{return(localStorage.getItem('gz_proxy')||'').replace(/\/+$/,'')}catch{return''}};
 const exQ={chain:{},last:{},cache:new Map()};
 const exJ=async u=>{const h=u.split('/')[2],px=PXH.includes(h);let url=u;
  if(px){const p=gzProxy();if(p)url=p+'/'+u.slice(8);else if(h!=='api.exchange.coinbase.com')throw new Error('這個交易所需要先設定中轉伺服器')}
@@ -401,18 +403,22 @@ async function exApi(kind,q,sym){
   if(ex==='BY'){const t=(await exJ(`https://api.bybit.com/v5/market/tickers?category=${perp?'linear':'spot'}&symbol=${id}`)).result.list[0];return[{last:t.lastPrice,open24h:t.prevPrice24h,bidPx:t.bid1Price,askPx:t.ask1Price}]}
   if(ex==='GT'){const t=(await exJ(perp?`https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${id}`:`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${id}`))[0],l=+t.last;return[{last:t.last,open24h:String(l/(1+(+t.change_percentage||0)/100)),bidPx:t.highest_bid,askPx:t.lowest_ask}]}
   if(ex==='PX'){const t=(await exJ(`https://api.pionex.com/api/v1/market/tickers?symbol=${id}${perp?'_PERP':''}`)).data.tickers[0];return[{last:t.close,open24h:t.open,bidPx:t.close,askPx:t.close}]}
+  if(ex==='MX'&&perp){const t=(await exJ(`https://contract.mexc.com/api/v1/contract/ticker?symbol=${id}`)).data,l=+t.lastPrice;return[{last:String(l),open24h:String(l/(1+(+t.riseFallRate||0))),bidPx:String(t.bid1),askPx:String(t.ask1)}]}
+  if(ex==='KC'&&perp){const t=(await exJ(`https://api-futures.kucoin.com/api/v1/contracts/${id}`)).data,l=+t.lastTradePrice;return[{last:String(l),open24h:String(l/(1+(+t.priceChgPct||0))),bidPx:String(l),askPx:String(l)}]}
   if(ex==='MX'){const t=await exJ(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${id}`);return[{last:t.lastPrice,open24h:t.openPrice,bidPx:t.bidPrice,askPx:t.askPrice}]}
   if(ex==='KC'){const t=(await exJ(`https://api.kucoin.com/api/v1/market/stats?symbol=${id}`)).data;return[{last:t.last,open24h:String(+t.last-(+t.changePrice||0)),bidPx:t.buy,askPx:t.sell}]}
   if(ex==='CB'){const t=await exJ(`https://api.exchange.coinbase.com/products/${id}/stats`);return[{last:t.last,open24h:t.open,bidPx:t.last,askPx:t.last}]}
   const t=(await exJ(perp?`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${id}&productType=USDT-FUTURES`:`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${id}`)).data[0];return[{last:t.lastPr,open24h:t.open24h??t.open??t.lastPr,bidPx:t.bidPr,askPx:t.askPr}]}
  if(kind==='history-candles'&&!after)return[];
  const end=after?+after-1:0,lim=kind==='history-candles'?500:Math.min(+q.get('limit')||300,300);let rows;
- const iv=ex==='BG'?(perp?EXI.BGp[bar]:EXI.BGs[bar]):EXI[ex][bar];if(!iv)throw new Error('這個交易所沒有這個週期');
+ const iv=ex==='BG'?(perp?EXI.BGp[bar]:EXI.BGs[bar]):EXI[ex+(perp&&(ex==='MX'||ex==='KC')?'p':'')][bar];if(!iv)throw new Error('這個交易所沒有這個週期');
  if(ex==='BN'){const j=await exJ(`https://${perp?'fapi':'api'}.binance.com/${perp?'fapi/v1':'api/v3'}/klines?symbol=${id}&interval=${iv}&limit=${lim}${end?'&endTime='+end:''}`);rows=j.reverse().map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]])}
  else if(ex==='BY'){const j=await exJ(`https://api.bybit.com/v5/market/kline?category=${perp?'linear':'spot'}&symbol=${id}&interval=${iv}&limit=${lim}${end?'&end='+end:''}`);if(j.retCode)throw new Error(j.retMsg||'Bybit 錯誤');rows=j.result.list.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5]])}
  else if(ex==='GT'){const to=end?'&to='+Math.floor(end/1000):'',j=await exJ(perp?`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${id}&interval=${iv}&limit=${Math.min(lim,1000)}${to}`:`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${id}&interval=${iv}&limit=${Math.min(lim,1000)}${to}`);
   rows=(perp?j.map(x=>[String(x.t*1000),x.o,x.h,x.l,x.c,x.v]):j.map(x=>[String(x[0]*1000),x[5],x[3],x[4],x[2],x[6]])).reverse()}
  else if(ex==='PX'){const j=await exJ(`https://api.pionex.com/api/v1/market/klines?symbol=${id}${perp?'_PERP':''}&interval=${iv}&limit=${Math.min(lim,500)}${end?'&endTime='+end:''}`);if(!j.result)throw new Error(j.message||'Pionex 錯誤');rows=j.data.klines.slice().sort((a,b)=>b.time-a.time).map(x=>[String(x.time),x.open,x.high,x.low,x.close,x.volume])}
+ else if(ex==='MX'&&perp){const e=end?Math.floor(end/1000):Math.floor(Date.now()/1000),j=await exJ(`https://contract.mexc.com/api/v1/contract/kline/${id}?interval=${iv}&end=${e}&start=${e-({Min1:60,Min5:300,Min15:900,Min30:1800,Min60:3600,Hour4:14400,Day1:86400,Week1:604800,Month1:2592000}[iv])*Math.min(lim,1500)}`);if(!j.success)throw new Error('MEXC 錯誤');const d=j.data;rows=d.time.map((t,i)=>[String(t*1000),d.open[i],d.high[i],d.low[i],d.close[i],d.vol[i]]).reverse()}
+ else if(ex==='KC'&&perp){const e=end||Date.now(),j=await exJ(`https://api-futures.kucoin.com/api/v1/kline/query?symbol=${id}&granularity=${iv}&from=${e-iv*60000*Math.min(lim,200)}&to=${e}`);if(j.code!=='200000')throw new Error(j.msg||'KuCoin 錯誤');rows=j.data.map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]]).reverse()}
  else if(ex==='MX'){const j=await exJ(`https://api.mexc.com/api/v3/klines?symbol=${id}&interval=${iv}&limit=${Math.min(lim,500)}${end?'&endTime='+end:''}`);rows=j.reverse().map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]])}
  else if(ex==='KC'){const SEC={'1min':60,'3min':180,'5min':300,'15min':900,'30min':1800,'1hour':3600,'4hour':14400,'1day':86400,'1week':604800,'1month':2592000},e=end?Math.floor(end/1000):Math.floor(Date.now()/1000),j=await exJ(`https://api.kucoin.com/api/v1/market/candles?type=${iv}&symbol=${id}&startAt=${e-SEC[iv]*Math.min(lim,1500)}&endAt=${e+1}`);if(j.code!=='200000')throw new Error(j.msg||'KuCoin 錯誤');rows=j.data.map(x=>[String(x[0]*1000),x[1],x[3],x[4],x[2],x[5]])}
  else if(ex==='CB'){const e=end?end:Date.now(),n=Math.min(lim,300),j=await exJ(`https://api.exchange.coinbase.com/products/${id}/candles?granularity=${iv}&start=${new Date(e-iv*1000*n).toISOString()}&end=${new Date(e).toISOString()}`);rows=j.map(x=>[String(x[0]*1000),x[3],x[2],x[1],x[4],x[5]])}
@@ -431,9 +437,9 @@ function exLoad(done){
  exJ('https://api.gateio.ws/api/v4/spot/tickers').then(j=>add(j.map(x=>x.currency_pair),'GT:','')).catch(()=>{});
  exJ('https://api.gateio.ws/api/v4/futures/usdt/tickers').then(j=>add(j.map(x=>x.contract),'GT:','.P')).catch(()=>{});
  if(gzProxy()){exJ('https://api.mexc.com/api/v3/ticker/price').then(j=>add(j.map(x=>x.symbol),'MX:','')).catch(()=>{});
-  exJ('https://api.kucoin.com/api/v1/market/allTickers').then(j=>add(j.data.ticker.map(x=>x.symbol),'KC:','')).catch(()=>{});
-  exJ('https://api.pionex.com/api/v1/market/tickers').then(j=>add(j.data.tickers.map(x=>x.symbol),'PX:','')).catch(()=>{});
-  exJ('https://api.pionex.com/api/v1/market/tickers?type=PERP').then(j=>add(j.data.tickers.map(x=>x.symbol.replace(/_PERP$/,'')),'PX:','.P')).catch(()=>{})}
+  exJ('https://contract.mexc.com/api/v1/contract/ticker').then(j=>add(j.data.map(x=>x.symbol),'MX:','.P')).catch(()=>{});
+  exJ('https://api-futures.kucoin.com/api/v1/contracts/active').then(j=>add(j.data.map(x=>x.symbol),'KC:','.P',/USDTM$/)).catch(()=>{});
+  exJ('https://api.kucoin.com/api/v1/market/allTickers').then(j=>add(j.data.ticker.map(x=>x.symbol),'KC:','')).catch(()=>{});}
  exJ('https://api.exchange.coinbase.com/products').then(j=>add(j.filter(x=>x.status==='online').map(x=>x.id),'CB:','',/-(USD|USDT|USDC)$/)).catch(()=>{});
 }
 const fxCache=new Map(),fxUsed=[];let fxAsked=false;
@@ -2700,7 +2706,7 @@ function openSearch(add){
  for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget)); draw()}}));
  const sel2=(opts,f)=>el('select',{className:'chip',onchange:e=>{f(e.target.value);draw()}},...opts.map(([v,n])=>el('option',{value:v,textContent:n})));
- const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC（需中轉）'],['KuCoin','KuCoin（需中轉）'],['Pionex','Pionex 派網（需中轉）'],['__proxy','⚙ 設定中轉伺服器網址'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
+ const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC（需中轉）'],['KuCoin','KuCoin（需中轉）'],['__proxy','⚙ 設定中轉伺服器網址'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,tabs2,list));
