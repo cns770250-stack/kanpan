@@ -371,13 +371,17 @@ async function twApi(kind,q,sym){
   if(!x)g.set(k,[String(k),r[1],r[2],r[3],r[4],+r[5]]);else{x[2]=Math.max(x[2],r[2]);x[3]=Math.min(x[3],r[3]);x[4]=r[4];x[5]+=+r[5]}}
  return[...g.values()].reverse().map(x=>x.map((v,i)=>i?String(v):v))}
 
-// ───────── 其他交易所（Binance／Bybit／Bitget，公開行情；代號 BN:BTCUSDT、BN:BTCUSDT.P）─────────
-const EXN={BN:'Binance',BY:'Bybit',BG:'Bitget'},EXTV={BN:'BINANCE',BY:'BYBIT',BG:'BITGET'};
-const isEx=s=>/^(BN|BY|BG):/.test(s||'');
+// ───────── 其他交易所（Binance／Bybit／Bitget／Gate／MEXC／KuCoin／Coinbase，公開行情；代號 BN:BTCUSDT、BN:BTCUSDT.P）─────────
+const EXN={BN:'Binance',BY:'Bybit',BG:'Bitget',GT:'Gate',MX:'MEXC',KC:'KuCoin',CB:'Coinbase'},EXTV={BN:'BINANCE',BY:'BYBIT',BG:'BITGET',GT:'GATEIO',MX:'MEXC',KC:'KUCOIN',CB:'COINBASE'};
+const isEx=s=>/^(BN|BY|BG|GT|MX|KC|CB):/.test(s||'');
 const EXI={
  BN:{'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1H':'1h','4H':'4h','1Dutc':'1d','1Wutc':'1w','1Mutc':'1M'},
  BY:{'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1H':'60','4H':'240','1Dutc':'D','1Wutc':'W','1Mutc':'M'},
  BGs:{'1m':'1min','5m':'5min','15m':'15min','30m':'30min','1H':'1h','4H':'4h','1Dutc':'1day','1Wutc':'1week','1Mutc':'1M'},
+ GT:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1H':'1h','4H':'4h','1Dutc':'1d','1Wutc':'7d','1Mutc':'30d'},
+ MX:{'1m':'1m','5m':'5m','15m':'15m','30m':'30m','1H':'60m','4H':'4h','1Dutc':'1d','1Wutc':'1W','1Mutc':'1M'},
+ KC:{'1m':'1min','3m':'3min','5m':'5min','15m':'15min','30m':'30min','1H':'1hour','4H':'4hour','1Dutc':'1day','1Wutc':'1week','1Mutc':'1month'},
+ CB:{'1m':60,'5m':300,'15m':900,'1H':3600,'1Dutc':86400},
  BGp:{'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1H':'1H','4H':'4H','1Dutc':'1D','1Wutc':'1W','1Mutc':'1M'}};
 const exJ=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('交易所回應 '+r.status);return r.json()};
 async function exApi(kind,q,sym){
@@ -385,24 +389,38 @@ async function exApi(kind,q,sym){
  if(kind==='ticker'){
   if(ex==='BN'){const t=await exJ(`https://${perp?'fapi':'api'}.binance.com/${perp?'fapi/v1':'api/v3'}/ticker/24hr?symbol=${id}`);return[{last:t.lastPrice,open24h:t.openPrice,bidPx:t.bidPrice,askPx:t.askPrice}]}
   if(ex==='BY'){const t=(await exJ(`https://api.bybit.com/v5/market/tickers?category=${perp?'linear':'spot'}&symbol=${id}`)).result.list[0];return[{last:t.lastPrice,open24h:t.prevPrice24h,bidPx:t.bid1Price,askPx:t.ask1Price}]}
+  if(ex==='GT'){const t=(await exJ(perp?`https://api.gateio.ws/api/v4/futures/usdt/tickers?contract=${id}`:`https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${id}`))[0],l=+t.last;return[{last:t.last,open24h:String(l/(1+(+t.change_percentage||0)/100)),bidPx:t.highest_bid,askPx:t.lowest_ask}]}
+  if(ex==='MX'){const t=await exJ(`https://api.mexc.com/api/v3/ticker/24hr?symbol=${id}`);return[{last:t.lastPrice,open24h:t.openPrice,bidPx:t.bidPrice,askPx:t.askPrice}]}
+  if(ex==='KC'){const t=(await exJ(`https://api.kucoin.com/api/v1/market/stats?symbol=${id}`)).data;return[{last:t.last,open24h:String(+t.last-(+t.changePrice||0)),bidPx:t.buy,askPx:t.sell}]}
+  if(ex==='CB'){const t=await exJ(`https://api.exchange.coinbase.com/products/${id}/stats`);return[{last:t.last,open24h:t.open,bidPx:t.last,askPx:t.last}]}
   const t=(await exJ(perp?`https://api.bitget.com/api/v2/mix/market/ticker?symbol=${id}&productType=USDT-FUTURES`:`https://api.bitget.com/api/v2/spot/market/tickers?symbol=${id}`)).data[0];return[{last:t.lastPr,open24h:t.open24h??t.open??t.lastPr,bidPx:t.bidPr,askPx:t.askPr}]}
  if(kind==='history-candles'&&!after)return[];
  const end=after?+after-1:0,lim=kind==='history-candles'?500:Math.min(+q.get('limit')||300,300);let rows;
- const iv=ex==='BN'?EXI.BN[bar]:ex==='BY'?EXI.BY[bar]:perp?EXI.BGp[bar]:EXI.BGs[bar];if(!iv)throw new Error('這個交易所沒有這個週期');
+ const iv=ex==='BG'?(perp?EXI.BGp[bar]:EXI.BGs[bar]):EXI[ex][bar];if(!iv)throw new Error('這個交易所沒有這個週期');
  if(ex==='BN'){const j=await exJ(`https://${perp?'fapi':'api'}.binance.com/${perp?'fapi/v1':'api/v3'}/klines?symbol=${id}&interval=${iv}&limit=${lim}${end?'&endTime='+end:''}`);rows=j.reverse().map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]])}
  else if(ex==='BY'){const j=await exJ(`https://api.bybit.com/v5/market/kline?category=${perp?'linear':'spot'}&symbol=${id}&interval=${iv}&limit=${lim}${end?'&end='+end:''}`);if(j.retCode)throw new Error(j.retMsg||'Bybit 錯誤');rows=j.result.list.map(x=>[x[0],x[1],x[2],x[3],x[4],x[5]])}
+ else if(ex==='GT'){const to=end?'&to='+Math.floor(end/1000):'',j=await exJ(perp?`https://api.gateio.ws/api/v4/futures/usdt/candlesticks?contract=${id}&interval=${iv}&limit=${Math.min(lim,1000)}${to}`:`https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair=${id}&interval=${iv}&limit=${Math.min(lim,1000)}${to}`);
+  rows=(perp?j.map(x=>[String(x.t*1000),x.o,x.h,x.l,x.c,x.v]):j.map(x=>[String(x[0]*1000),x[5],x[3],x[4],x[2],x[6]])).reverse()}
+ else if(ex==='MX'){const j=await exJ(`https://api.mexc.com/api/v3/klines?symbol=${id}&interval=${iv}&limit=${Math.min(lim,500)}${end?'&endTime='+end:''}`);rows=j.reverse().map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]])}
+ else if(ex==='KC'){const SEC={'1min':60,'3min':180,'5min':300,'15min':900,'30min':1800,'1hour':3600,'4hour':14400,'1day':86400,'1week':604800,'1month':2592000},e=end?Math.floor(end/1000):Math.floor(Date.now()/1000),j=await exJ(`https://api.kucoin.com/api/v1/market/candles?type=${iv}&symbol=${id}&startAt=${e-SEC[iv]*Math.min(lim,1500)}&endAt=${e+1}`);if(j.code!=='200000')throw new Error(j.msg||'KuCoin 錯誤');rows=j.data.map(x=>[String(x[0]*1000),x[1],x[3],x[4],x[2],x[5]])}
+ else if(ex==='CB'){const e=end?end:Date.now(),n=Math.min(lim,300),j=await exJ(`https://api.exchange.coinbase.com/products/${id}/candles?granularity=${iv}&start=${new Date(e-iv*1000*n).toISOString()}&end=${new Date(e).toISOString()}`);rows=j.map(x=>[String(x[0]*1000),x[3],x[2],x[1],x[4],x[5]])}
  else{const j=await exJ(perp?`https://api.bitget.com/api/v2/mix/market/candles?symbol=${id}&productType=USDT-FUTURES&granularity=${iv}&limit=${lim}${end?'&endTime='+end:''}`:`https://api.bitget.com/api/v2/spot/market/candles?symbol=${id}&granularity=${iv}&limit=${lim}${end?'&endTime='+end:''}`);if(j.code!=='00000')throw new Error(j.msg||'Bitget 錯誤');rows=j.data.slice().sort((a,b)=>b[0]-a[0]).map(x=>[String(x[0]),x[1],x[2],x[3],x[4],x[5]])}
  return rows}
 let exInst=[],exLoading=false;
 function exLoad(done){
  if(exLoading||exInst.length)return;exLoading=true;
- const add=(a,pre,suf)=>{exInst=exInst.concat(a.filter(s=>/USDT$/.test(s)&&!/(UP|DOWN|BULL|BEAR)USDT$/.test(s)).map(s=>pre+s+suf));done()};
+ const add=(a,pre,suf,re=/USDT$/)=>{exInst=exInst.concat(a.filter(s=>re.test(s)&&!/(UP|DOWN|BULL|BEAR|3L|3S|5L|5S)_?USDT$/.test(s)).map(s=>pre+s+suf));done()};
  exJ('https://api.binance.com/api/v3/ticker/price').then(j=>add(j.map(x=>x.symbol),'BN:','')).catch(()=>{});
  exJ('https://fapi.binance.com/fapi/v1/ticker/price').then(j=>add(j.map(x=>x.symbol),'BN:','.P')).catch(()=>{});
  exJ('https://api.bybit.com/v5/market/tickers?category=spot').then(j=>add(j.result.list.map(x=>x.symbol),'BY:','')).catch(()=>{});
  exJ('https://api.bybit.com/v5/market/tickers?category=linear').then(j=>add(j.result.list.map(x=>x.symbol),'BY:','.P')).catch(()=>{});
  exJ('https://api.bitget.com/api/v2/spot/market/tickers').then(j=>add(j.data.map(x=>x.symbol),'BG:','')).catch(()=>{});
  exJ('https://api.bitget.com/api/v2/mix/market/tickers?productType=USDT-FUTURES').then(j=>add(j.data.map(x=>x.symbol),'BG:','.P')).catch(()=>{});
+ exJ('https://api.gateio.ws/api/v4/spot/tickers').then(j=>add(j.map(x=>x.currency_pair),'GT:','')).catch(()=>{});
+ exJ('https://api.gateio.ws/api/v4/futures/usdt/tickers').then(j=>add(j.map(x=>x.contract),'GT:','.P')).catch(()=>{});
+ exJ('https://api.mexc.com/api/v3/ticker/price').then(j=>add(j.map(x=>x.symbol),'MX:','')).catch(()=>{});
+ exJ('https://api.kucoin.com/api/v1/market/allTickers').then(j=>add(j.data.ticker.map(x=>x.symbol),'KC:','')).catch(()=>{});
+ exJ('https://api.exchange.coinbase.com/products').then(j=>add(j.filter(x=>x.status==='online').map(x=>x.id),'CB:','',/-(USD|USDT|USDC)$/)).catch(()=>{});
 }
 const fxCache=new Map(),fxUsed=[];let fxAsked=false;
 function fxKey(){let k='';try{k=localStorage.getItem('td_apikey')||''}catch{}
@@ -2658,7 +2676,7 @@ function openSearch(add){
   const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(!src||info(i)[2].startsWith(src))&&(!typ||kind(i)===typ)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
    .sort((a,b)=>(k?rank(a)-rank(b):0)||(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,60);
   list.textContent='';
-  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^(STK|TW)\/|^(BN|BY|BG):/,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
+  list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^(STK|TW)\/|^(BN|BY|BG|GT|MX|KC|CB):/,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
    return el('button',{type:'button',onclick:()=>choose(i)},ic,el('span',{className:'m'},el('b',{},...hl(shortSym(i),raw)),el('span',{},desc,el('u',{textContent:tag}))),el('span',{className:'ex',textContent:ex}))}));
     if(!add&&(tab==='all'||tab==='fx')&&k&&(['XAUUSD','GOLD','PEPPERSTONE'].some(n=>n.startsWith(k)&&k.length>2)||raw.includes('黃金'))){const ic=el('i',{textContent:'P'});ic.style.background='#b8860b';
    list.prepend(el('button',{type:'button',onclick:()=>{d.close();ppToggle(true)}},ic,el('span',{className:'m'},el('b',{textContent:'XAUUSD'}),el('span',{},'黃金／美元（另開視窗）',el('u',{textContent:'CFD'}))),el('span',{className:'ex',textContent:'Pepperstone'})))}
@@ -2798,7 +2816,7 @@ const OPS={cross:'交叉',up:'向上穿越',down:'向下穿越',gt:'大於',lt:'
 const FREQ={once:'僅限一次',every:'每次',bar:'每根K線一次',barclose:'每根K線收盤一次'};
 const tfName=t=>AL_TFN[t]||t;
 const AL_TFN={'1m':'1 分鐘','3m':'3 分鐘','5m':'5 分鐘','15m':'15 分鐘','30m':'30 分鐘','1H':'1 小時','4H':'4 小時','1Dutc':'1 天','1Wutc':'1 週','1Mutc':'1 個月'};
-const shortSym=s=>s.replace(/^(STK|TW)\//,'').replace(/^(BN|BY|BG):/,'').replace('-SWAP','.P').replace('-','');
+const shortSym=s=>s.replace(/^(STK|TW)\//,'').replace(/^(BN|BY|BG|GT|MX|KC|CB):/,'').replace('-SWAP','.P').replace(/[-_]/,'');
 const srcName=x=>x.k==='price'?'價格':x.k==='value'?String(x.v):x.k==='ma'?'MA'+x.n:x.k==='ema'?'EMA'+x.n:x.k==='rsi'?'RSI'+x.n:x.k==='bb'?['布林中軌','布林上軌','布林下軌'][x.w]:`${x.name}・${x.plot}`;
 const condText=c=>`${srcName(c.l)} ${OPS[c.op]} ${srcName(c.r)}`;
 // 取得某個來源在整段資料上的數值陣列
