@@ -1039,7 +1039,7 @@ function pineRun(ast,data,info){
   return shape(j<0?null:c.values[j]);
  }
  function call(n){
-  let f=n.fn;if(f===undefined){f=n.name;if(f==='study')f='indicator';else if(/^(sma|ema|rma|wma|vwma|rsi|atr|stdev|highest|lowest|change|crossover|crossunder|cross|pivothigh|pivotlow|macd|barssince|cum|valuewhen)$/.test(f))f='ta.'+f;else if(/^(abs|max|min|round|floor|ceil|sqrt|pow|log|exp|sign|avg|sum)$/.test(f))f='math.'+f;else if(f==='security')f='request.security';else if(f==='tostring')f='str.tostring';n.fn=f}
+  let f=n.fn;if(f===undefined){f=n.name;if(f==='study')f='indicator';else if(/^(sma|ema|rma|wma|hma|vwma|rsi|atr|stdev|highest|lowest|change|crossover|crossunder|cross|pivothigh|pivotlow|macd|barssince|cum|valuewhen)$/.test(f))f='ta.'+f;else if(/^(abs|max|min|round|floor|ceil|sqrt|pow|log|exp|sign|avg|sum)$/.test(f))f='math.'+f;else if(f==='security')f='request.security';else if(f==='tostring')f='str.tostring';n.fn=f}
   const arg=(k,name,def)=>n.named[name]?ev(n.named[name]):n.args[k]?ev(n.args[k]):def;
   const dot=f.indexOf('.'),ns=f.slice(0,dot),method=f.slice(dot+1);
   if(dot>0){const cut=f.lastIndexOf('.'),parts=f.slice(0,cut).split('.');let v=read(parts[0]);
@@ -1113,6 +1113,7 @@ function pineRun(ast,data,info){
    case'ema':return smooth(s,'~e',a[0],a[1],2/(a[1]+1));
    case'rma':return smooth(s,'e',a[0],a[1],1/a[1]);
    case'wma':{const w=win(push(a[0]),a[1]);return w?w.reduce((p,c,j)=>p+c*(j+1),0)/(w.length*(w.length+1)/2):NaN}
+   case'hma':{const h=push(a[0]),L=Math.max(2,Math.round(a[1])),wm=w=>w?w.reduce((p,c,j)=>p+c*(j+1),0)/(w.length*(w.length+1)/2):NaN,half=Math.max(1,Math.floor(L/2)),sq=Math.max(1,Math.round(Math.sqrt(L)));s.d??=[];s.d[i]=2*wm(win(h,half))-wm(win(h,L));return wm(win(s.d,sq))}
    case'vwma':{const v=data[i].vol,x=win(push(a[0]*v),a[1]),w=win(push(v,s.h2),a[1]);return x&&w?mean(x)/mean(w):NaN}
    case'stdev':{const w=win(push(a[0]),a[1]);return w?stdev(w):NaN}
    case'highest':case'lowest':{const one=a.length<2,len=one?a[0]:a[1];const w=win(push(one?(k==='highest'?data[i].high:data[i].low):a[0]),len);return w?Math[k==='highest'?'max':'min'](...w):NaN}
