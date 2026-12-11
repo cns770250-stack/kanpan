@@ -272,16 +272,17 @@ const idb={o(){return new Promise((ok,no)=>{const q=indexedDB.open('gz_kb',1);q.
  async set(k,v){try{const db=await this.o();await new Promise(r=>{const t=db.transaction('s','readwrite');v?t.objectStore('s').put(v,k):t.objectStore('s').delete(k);t.oncomplete=r;t.onerror=r})}catch{}}};
 let bgData=store.get('bgimg','');
 const hexRgb=h=>{h=(h||'#000').replace('#','');if(h.length===3)h=h.replace(/./g,'$&$&');const n=parseInt(h,16)||0;return[n>>16&255,n>>8&255,n&255]};
-const chartBg=()=>bgData?'rgba(0,0,0,0)':cfg.bg;
+const bgShow=()=>!!bgData&&cfg.bgOn!==false;
+const chartBg=()=>bgShow()?'rgba(0,0,0,0)':cfg.bg;
 const isLightBg=()=>{const[r,g,b]=hexRgb(cfg.bg);return r*.299+g*.587+b*.114>140};
 // 淺色底配深色圖片會看不到字，所以淺色另記一個較淡的濃度
 const bgOpKey=()=>isLightBg()?'bgOpL':'bgOp',bgOpNow=()=>cfg[bgOpKey()]??(isLightBg()?25:60);
 function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;
- if(bgData){const a=(1-bgOpNow()/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
+ if(bgShow()){const a=(1-bgOpNow()/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
 let bgImgEl=null;function bgLoad(){if(!bgData){bgImgEl=null;return}const i=new Image();i.onload=()=>{bgImgEl=i};i.src=bgData}bgLoad();
 try{navigator.storage?.persist?.()}catch{}
 if(bgData){idb.set('bg',bgData)}else idb.get('bg').then(v=>{if(v){bgData=v;bgLoad();setTimeout(()=>{try{applyCfg()}catch{}},100)}});
-function bgPaint(g,x,y,w,h){g.fillStyle=cfg.bg;g.fillRect(x,y,w,h);if(!bgImgEl)return;const iw=bgImgEl.naturalWidth,ih=bgImgEl.naturalHeight,k=cfg.bgFit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih),dw=iw*k,dh=ih*k;
+function bgPaint(g,x,y,w,h){g.fillStyle=cfg.bg;g.fillRect(x,y,w,h);if(!bgImgEl||cfg.bgOn===false)return;const iw=bgImgEl.naturalWidth,ih=bgImgEl.naturalHeight,k=cfg.bgFit==='contain'?Math.min(w/iw,h/ih):Math.max(w/iw,h/ih),dw=iw*k,dh=ih*k;
  g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.globalAlpha=bgOpNow()/100;g.drawImage(bgImgEl,x+(w-dw)/2,y+(h-dh)/2,dw,dh);g.restore()}
 const save=()=>store.set('draw',drawings);
 const keysOf=sym=>Object.keys(drawings).filter(k=>k===sym||k.startsWith(sym+'#'));
@@ -2187,7 +2188,7 @@ $$('[data-ind]').forEach(b=>{const k=b.dataset.ind;b.classList.toggle('on',!!ind
 function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle('on',cfg.showGrid);panes.forEach(p=>{p.theme();p.render()})}
 function openSettings(){
  const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
- d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span><button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
+ d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span>${bgData?`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" id="bgOn" ${cfg.bgOn!==false?'checked':''}>顯示</label>`:''}<button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
  <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='range'||i.type==='file')return;if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
@@ -2200,6 +2201,7 @@ function openSettings(){
    bgData=data;idb.set('bg',data);if(data.length<=900000)store.set('bgimg',data);
    bgLoad();applyCfg();openSettings()};im.src=u};
  const bd=d.querySelector('#bgDel');if(bd)bd.onclick=()=>{bgData='';idb.set('bg','');store.set('bgimg','');bgLoad();applyCfg();openSettings()};
+ const bo=d.querySelector('#bgOn');if(bo)bo.onchange=()=>{cfg.bgOn=bo.checked;applyCfg()};
  const bt=d.querySelector('#bgFit');if(bt)bt.onchange=()=>{cfg.bgFit=bt.value;bgLoad();applyCfg()};
  d.querySelector('[name=bgOp]')?.addEventListener('input',e=>{cfg[bgOpKey()]=+e.target.value;d.querySelector('#bgPct').textContent=e.target.value+'%';applyCfg()});
  d.oncancel=null;if(!d.open)d.showModal();
