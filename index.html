@@ -2522,7 +2522,7 @@ function topSync(){
  $$('#ranges button').forEach(b=>b.classList.toggle('on',b.dataset.r===p.range));
  $('#rpBtn').classList.toggle('on',!!(p.replay||p.picking));
 }
-function setSymbol(v){const p=pane_();v=v.trim().toUpperCase();if(!v)return;p.sym=v;p.range=null;p.el.querySelector('input.sym').value=v;p.load();topSync()}
+function setSymbol(v){const p=pane_();v=v.trim().toUpperCase();if(!v)return;if(needKey(v)&&!keyed()){toast('這個商品暫未開放');return}p.sym=v;p.range=null;p.el.querySelector('input.sym').value=v;p.load();topSync()}
 $('#topTf').append(...Object.keys(TF).map(t=>{const b=el('button',{textContent:TFN[t],onclick:()=>{const p=pane_();p.tf=t;p.range=null;p.load();topSync()}});b.dataset.t=t;return b}));
 // 下拉浮層（指標／圖表類型）
 function popup(id,btn){
@@ -2693,20 +2693,20 @@ function openSearch(add){
  const hue=t=>[...t].reduce((h,c)=>(h*31+c.charCodeAt(0))%360,7);
  const draw=()=>{const raw=q.value.trim().toUpperCase(),k=norm(raw);const all=(instruments||[...new Set([...$$('#syms option')].map(o=>o.value).concat(FXSYMS,STKSYMS,TWSYMS))]).concat(exInst);
   const rank=i=>{const x=norm(shortSym(i));return x===k?0:x.startsWith(k)?1:2};
-  const hit=all.filter(i=>(tab==='all'||kind(i)===tab)&&(!src||info(i)[2].startsWith(src))&&(!typ||kind(i)===typ)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
+  const hit=all.filter(i=>(keyed()||!needKey(i))&&(tab==='all'||kind(i)===tab)&&(!src||info(i)[2].startsWith(src))&&(!typ||kind(i)===typ)&&(!k&&!raw?true:!k&&raw?(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw)):norm(shortSym(i)).includes(k)||norm(i).includes(k)||(i.startsWith('TW/')&&raw&&(TWN[i.slice(3)]||'').includes(raw))))
    .sort((a,b)=>(k?rank(a)-rank(b):0)||(b.endsWith('USDT-SWAP')-a.endsWith('USDT-SWAP'))||a.length-b.length).slice(0,60);
   list.textContent='';
   list.append(...hit.map(i=>{const[desc,tag,ex]=info(i),base=i.replace(/^(STK|TW)\/|^(BN|BY|BG|GT|MX|KC|CB|PX):/,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
    return el('button',{type:'button',onclick:()=>choose(i)},ic,el('span',{className:'m'},el('b',{},...hl(shortSym(i),raw)),el('span',{},desc,el('u',{textContent:tag}))),el('span',{className:'ex',textContent:ex}))}));
     if(!add&&(tab==='all'||tab==='fx')&&k&&(['XAUUSD','GOLD','PEPPERSTONE'].some(n=>n.startsWith(k)&&k.length>2)||raw.includes('黃金'))){const ic=el('i',{textContent:'P'});ic.style.background='#b8860b';
    list.prepend(el('button',{type:'button',onclick:()=>{d.close();ppToggle(true)}},ic,el('span',{className:'m'},el('b',{textContent:'XAUUSD'}),el('span',{},'黃金／美元（另開視窗）',el('u',{textContent:'CFD'}))),el('span',{className:'ex',textContent:'Pepperstone'})))}
-  if(/^\d{4,6}[A-Z]?$/.test(raw)&&!hit.some(i=>i==='TW/'+raw)&&(tab==='all'||tab==='tw')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('TW/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以台股代號 ${raw} 開啟`,el('u',{textContent:'TW STOCK'}))),el('span',{className:'ex',textContent:'FinMind'})))}
-  if(/^[A-Z]{1,5}$/.test(raw)&&!hit.some(i=>i==='STK/'+raw)&&(tab==='all'||tab==='stk')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('STK/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以美股代號 ${raw} 開啟`,el('u',{textContent:'US STOCK'}))),el('span',{className:'ex',textContent:'Twelve Data'})))}
+  if(keyed()&&/^\d{4,6}[A-Z]?$/.test(raw)&&!hit.some(i=>i==='TW/'+raw)&&(tab==='all'||tab==='tw')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('TW/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以台股代號 ${raw} 開啟`,el('u',{textContent:'TW STOCK'}))),el('span',{className:'ex',textContent:'FinMind'})))}
+  if(keyed()&&/^[A-Z]{1,5}$/.test(raw)&&!hit.some(i=>i==='STK/'+raw)&&(tab==='all'||tab==='stk')){const ic=el('i',{textContent:raw[0]});ic.style.background=`hsl(${hue(raw)} 60% 45%)`;list.append(el('button',{type:'button',onclick:()=>choose('STK/'+raw)},ic,el('span',{className:'m'},el('b',{textContent:raw}),el('span',{},`以美股代號 ${raw} 開啟`,el('u',{textContent:'US STOCK'}))),el('span',{className:'ex',textContent:'Twelve Data'})))}
   if(!list.children.length)list.append(el('p',{textContent:instruments?'找不到符合的商品':'商品清單載入中…'}))};
- for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
+ for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']].filter(t=>keyed()||!['fx','stk','tw'].includes(t[0])))
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget)); draw()}}));
  const sel2=(opts,f)=>el('select',{className:'chip',onchange:e=>{f(e.target.value);draw()}},...opts.map(([v,n])=>el('option',{value:v,textContent:n})));
- const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC'],['KuCoin','KuCoin'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
+ const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC'],['KuCoin','KuCoin'],['Twelve','Twelve Data'],['FinMind','FinMind']].filter(o=>keyed()||!['Twelve','FinMind'].includes(o[0])),v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,tabs2,list));
@@ -3249,12 +3249,13 @@ if(!watchLists){watchLists={[watchName]:watch};
 watch=watchLists[watchName]||(watchLists[watchName]=watch);saveWatch();
 function saveWatch(){watchLists[watchName]=watch;store.set('watch',watch);store.set('watchName',watchName);store.set('watchLists',watchLists)}
 function useWatch(name){watchName=name;watch=watchLists[name];saveWatch();openPanel('watch')}
-const watchSyms=()=>watch.filter(s=>!s.startsWith('###'));
+const needKey=s=>/^(TW|STK)\//.test(s)||(s.includes('/')&&!isEx(s)),keyed=()=>!!(window.gzIsAdmin&&window.gzIsAdmin());
+const watchSyms=()=>watch.filter(s=>!s.startsWith('###')&&(keyed()||!needKey(s)));
 function askName(title,old=''){const n=prompt(title,old)?.trim();if(!n||n===old)return;if(Object.hasOwn(watchLists,n)||n==='__proto__'){toast('這個名稱不能用或已存在');return}return n}
 // 清單目前的分段：有自訂板塊就照板塊，否則依商品類型
 function watchGroups(){
- if(watch.some(s=>s.startsWith('###'))){const g=[];for(const s of watch){if(s.startsWith('###'))g.push([s,s.slice(3),[]]);else{if(!g.length)g.push(['','未分類',[]]);g.at(-1)[2].push(s)}}return g}
- return[['fx','外匯'],['stk','美股'],['tw','台股'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k)]).filter(g=>g[2].length)}
+ if(watch.some(s=>s.startsWith('###'))){const g=[];for(const s of watch){if(!s.startsWith('###')&&!keyed()&&needKey(s))continue;if(s.startsWith('###'))g.push([s,s.slice(3),[]]);else{if(!g.length)g.push(['','未分類',[]]);g.at(-1)[2].push(s)}}return g}
+ return[['fx','外匯'],['stk','美股'],['tw','台股'],['swap','永續合約'],['spot','現貨']].map(([k,n])=>[k,n,watch.filter(s=>watchKind(s)===k&&(keyed()||!needKey(s)))]).filter(g=>g[2].length)}
 function toSections(){if(!watch.some(s=>s.startsWith('###'))){watch=watchGroups().flatMap(([,n,items])=>['###'+n,...items]);saveWatch()}}
 function addSection(){const n=prompt('板塊名稱')?.trim();if(!n)return;toSections();if(watch.includes('###'+n)){toast('已經有這個板塊');return}watch.push('###'+n);saveWatch();openPanel('watch')}
 function moveToSection(s,head){watch=watch.filter(x=>x!==s);let i=watch.indexOf(head)+1;while(i<watch.length&&!watch[i].startsWith('###'))i++;watch.splice(i,0,s);saveWatch();openPanel('watch')}
@@ -3317,7 +3318,7 @@ function listMenu(x,y){const has=alerts_.some(a=>a.list===watchName);showMenu([
  ['＋ 建立新清單…',()=>{const n=askName('新清單名稱');if(n){watchLists[n]=[];useWatch(n)}}],
  ['⬆ 上傳清單…',uploadWatch],['⬇ 下載清單',downloadWatch],null,
  ['🗀 開啟清單…',()=>openLists(x,y),'Shift+W'],
- ['🔑 外匯 API 金鑰…',()=>{const k=prompt('貼上 Twelve Data 金鑰（只存在這台瀏覽器）')?.trim();if(k){try{localStorage.setItem('td_apikey',k)}catch{}fxCache.clear();pollWatch()}}]],x,y)}
+ ...(keyed()?[['🔑 外匯 API 金鑰…',()=>{const k=prompt('貼上 Twelve Data 金鑰（只存在這台瀏覽器）')?.trim();if(k){try{localStorage.setItem('td_apikey',k)}catch{}fxCache.clear();pollWatch()}}]]:[])],x,y)}
 addEventListener('keydown',e=>{if(e.code!=='KeyW'||!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||$('dialog[open]'))return;e.preventDefault();openLists(innerWidth-300,60)});
 $('#plusBtn').onclick=()=>{addWatch(pane_().sym)};
 function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none';if(MOBILE)mbar()}
@@ -3733,7 +3734,7 @@ async function boot(){
   if(u){try{
     const s=await fb.getDoc(fb.doc(db,'users',u.uid));st=s.exists()?(s.data().status||'pending'):'none';
     try{isAdmin=(await fb.getDoc(fb.doc(db,'admins',u.uid))).exists()}catch{}
-    if(st==='approved'){await pull();try{const k=(await fb.getDoc(fb.doc(db,'config','keys'))).data()||{};for(const[a,b]of[['td','td_apikey'],['fm','fm_token'],['fg','fugle_key']])if(k[a]&&!localStorage.getItem(b))localStorage.setItem(b,k[a])}catch{}}
+    if(st==='approved')await pull();
   }catch(e){console.warn(e)}}
   paint();if(dlg.open)view();
  });
@@ -3755,7 +3756,7 @@ const _set=store.set;store.set=function(k,v){_set.call(store,k,v);if(user&&st===
 addEventListener('pagehide',()=>{if(dirty.size)flush()});
 // ---- 功能鎖 ----
 document.addEventListener('click',e=>{if(st==='approved')return;const b=e.target.closest(GATE.join(','));if(!b)return;e.preventDefault();e.stopImmediatePropagation();open('此功能需註冊並通過審核才能使用')},true);
-window.gzFB=()=>({fb,db,user,st,isAdmin});window.gzGate=()=>open('此功能需註冊並通過審核才能使用');window.gzApproved=()=>st==='approved';
+window.gzFB=()=>({fb,db,user,st,isAdmin});window.gzIsAdmin=()=>isAdmin&&st==='approved';window.gzGate=()=>open('此功能需註冊並通過審核才能使用');window.gzApproved=()=>st==='approved';
 // ---- 公用指標庫：管理員發布、已審核會員自行加入 ----
 (()=>{const msg=t=>{const m=document.getElementById('edMsg');if(m)m.textContent=t};
  const sid=n=>n.replace(/[\/\s.#?\[\]*~]+/g,'_').slice(0,80)||'x';
@@ -3906,15 +3907,11 @@ function open(){
  {const row=document.createElement('div');row.className='ti';let has='';try{has=localStorage.getItem('fm_token')||''}catch{}
   row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>FinMind token</b><span>台股資料額度（免費註冊可取得）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
   row.onclick=()=>{close();let t;try{t=prompt('貼上 FinMind token（留空並確定＝清除）：',has)}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fm_token',t):localStorage.removeItem('fm_token')}catch{}try{twCache.clear()}catch{}};
-  menu.append(row)}
+  menu.append(row);row.style.display='none';setInterval(()=>{row.style.display=keyed()?'':'none'},1000)}
  {const row=document.createElement('div');row.className='ti';let has='';try{has=localStorage.getItem('fugle_key')||''}catch{}
   row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>富果 API Key</b><span>台股分K～4H（只存在這台瀏覽器）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
   row.onclick=()=>{close();let t;try{t=prompt(has?'貼上新的富果 API Key（清空並確定＝清除；取消＝不變）：':'貼上富果 API Key：','')}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fugle_key',t):localStorage.removeItem('fugle_key')}catch{}fgAsked=false;fgCache.clear();panes.forEach(p=>{if(p.sym.startsWith('TW/'))p.load()})};
-  menu.append(row)}
- {const row=document.createElement('div');row.className='ti';row.id='tiKeys';row.style.display='none';
-  row.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>同步金鑰給所有會員</b><span>管理員專用：把你這台的外匯／FinMind／富果金鑰分享給已審核會員</span></div>';
-  row.onclick=async()=>{close();const g=window.gzFB?.();if(!g||!g.isAdmin)return;const L=k=>{try{return localStorage.getItem(k)||''}catch{return''}},d={td:L('td_apikey'),fm:L('fm_token'),fg:L('fugle_key')};if(!confirm('把這台的金鑰同步給所有已審核會員？\n（只有已審核會員讀得到，空白的欄位會清除）'))return;try{await g.fb.setDoc(g.fb.doc(g.db,'config','keys'),d);alert('已同步')}catch(e){alert('失敗：'+e.message+'（請確認已更新 Firestore 規則）')}};
-  menu.append(row);setInterval(()=>{row.style.display=window.gzFB?.().isAdmin&&window.gzApproved?.()?'':'none'},1000)}
+  menu.append(row);row.style.display='none';setInterval(()=>{row.style.display=keyed()?'':'none'},1000)}
  document.body.append(menu);
 }
 tb.onclick=e=>{e.stopPropagation();menu?close():open()};
