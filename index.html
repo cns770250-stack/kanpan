@@ -386,7 +386,7 @@ const EXI={
  CB:{'1m':60,'5m':300,'15m':900,'1H':3600,'1Dutc':86400},
  PX:{'1m':'1M','5m':'5M','15m':'15M','30m':'30M','1H':'60M','4H':'4H','1Dutc':'1D'},
  BGp:{'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1H':'1H','4H':'4H','1Dutc':'1D','1Wutc':'1W','1Mutc':'1M'}};
-const PXH=['api.mexc.com','api.kucoin.com','contract.mexc.com','api-futures.kucoin.com','api.exchange.coinbase.com'],gzProxy=()=>{try{return(localStorage.getItem('gz_proxy')||'').replace(/\/+$/,'')}catch{return''}};
+const PXH=['api.mexc.com','api.kucoin.com','contract.mexc.com','api-futures.kucoin.com','api.exchange.coinbase.com'],GZ_PROXY='https://javascriptexportdefaultasyncfetchrequestcon.cns770250.workers.dev',gzProxy=()=>{try{return(localStorage.getItem('gz_proxy')||GZ_PROXY).replace(/\/+$/,'')}catch{return GZ_PROXY}};
 const exQ={chain:{},last:{},cache:new Map()};
 const exJ=async u=>{const h=u.split('/')[2],px=PXH.includes(h);let url=u;
  if(px){const p=gzProxy();if(p)url=p+'/'+u.slice(8);else if(h!=='api.exchange.coinbase.com')throw new Error('這個交易所需要先設定中轉伺服器')}
@@ -2706,7 +2706,7 @@ function openSearch(add){
  for(const[id,name] of[['all','全部'],['swap','永續合約'],['spot','現貨'],['fx','外匯'],['stk','美股'],['tw','台股']])
   tabs.append(el('button',{type:'button',textContent:name,className:id===tab?'on':'',onclick:e=>{tab=id;[...tabs.children].forEach(x=>x.classList.toggle('on',x===e.currentTarget)); draw()}}));
  const sel2=(opts,f)=>el('select',{className:'chip',onchange:e=>{f(e.target.value);draw()}},...opts.map(([v,n])=>el('option',{value:v,textContent:n})));
- const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC（需中轉）'],['KuCoin','KuCoin（需中轉）'],['__proxy','⚙ 設定中轉伺服器網址'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
+ const tabs2=el('div',{className:'sxt'},sel2([['','全部來源'],['OKX','OKX'],['Binance','Binance'],['Bybit','Bybit'],['Bitget','Bitget'],['Gate','Gate'],['Coinbase','Coinbase'],['MEXC','MEXC'],['KuCoin','KuCoin'],['Twelve','Twelve Data'],['FinMind','FinMind']],v=>{if(v==='__proxy'){const u=prompt('貼上你的 Cloudflare Worker 網址（例如 https://gz-proxy.xxx.workers.dev）：',gzProxy());if(u!==null){try{localStorage.setItem('gz_proxy',u.trim())}catch{}alert('已儲存，請重新整理頁面');}return}src=v}),sel2([['','所有類型'],['spot','現貨'],['swap','永續合約'],['fx','外匯'],['stk','美股'],['tw','台股']],v=>typ=v));
  q.oninput=draw;q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();const v=q.value.trim().toUpperCase();if(!v)return;const first=list.querySelector('button');first?first.click():/[-\/]/.test(v)&&choose(v)}};
  d.append(el('div',{className:'sx'},el('div',{className:'sxh'},q,el('button',{type:'button',textContent:'清除',onclick:()=>{q.value='';draw();q.focus()}}),el('button',{type:'button',textContent:'✕',title:'關閉',onclick:()=>d.close()})),
   el('h4',{textContent:add?'加入觀察清單':'',hidden:!add}),tabs,tabs2,list));
