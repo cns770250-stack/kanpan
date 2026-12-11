@@ -3733,7 +3733,7 @@ async function boot(){
   if(u){try{
     const s=await fb.getDoc(fb.doc(db,'users',u.uid));st=s.exists()?(s.data().status||'pending'):'none';
     try{isAdmin=(await fb.getDoc(fb.doc(db,'admins',u.uid))).exists()}catch{}
-    if(st==='approved')await pull();
+    if(st==='approved'){await pull();try{const k=(await fb.getDoc(fb.doc(db,'config','keys'))).data()||{};for(const[a,b]of[['td','td_apikey'],['fm','fm_token'],['fg','fugle_key']])if(k[a]&&!localStorage.getItem(b))localStorage.setItem(b,k[a])}catch{}}
   }catch(e){console.warn(e)}}
   paint();if(dlg.open)view();
  });
@@ -3911,6 +3911,10 @@ function open(){
   row.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>富果 API Key</b><span>台股分K～4H（只存在這台瀏覽器）</span></div><span class="tag">${has?'已設定':'未設定'}</span>`;
   row.onclick=()=>{close();let t;try{t=prompt(has?'貼上新的富果 API Key（清空並確定＝清除；取消＝不變）：':'貼上富果 API Key：','')}catch{return}if(t===null)return;t=t.trim();try{t?localStorage.setItem('fugle_key',t):localStorage.removeItem('fugle_key')}catch{}fgAsked=false;fgCache.clear();panes.forEach(p=>{if(p.sym.startsWith('TW/'))p.load()})};
   menu.append(row)}
+ {const row=document.createElement('div');row.className='ti';row.id='tiKeys';row.style.display='none';
+  row.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="12" r="4"/><path d="M12 12h9M18 12v3"/></svg><div class="tx"><b>同步金鑰給所有會員</b><span>管理員專用：把你這台的外匯／FinMind／富果金鑰分享給已審核會員</span></div>';
+  row.onclick=async()=>{close();const g=window.gzFB?.();if(!g||!g.isAdmin)return;const L=k=>{try{return localStorage.getItem(k)||''}catch{return''}},d={td:L('td_apikey'),fm:L('fm_token'),fg:L('fugle_key')};if(!confirm('把這台的金鑰同步給所有已審核會員？\n（只有已審核會員讀得到，空白的欄位會清除）'))return;try{await g.fb.setDoc(g.fb.doc(g.db,'config','keys'),d);alert('已同步')}catch(e){alert('失敗：'+e.message+'（請確認已更新 Firestore 規則）')}};
+  menu.append(row);setInterval(()=>{row.style.display=window.gzFB?.().isAdmin&&window.gzApproved?.()?'':'none'},1000)}
  document.body.append(menu);
 }
 tb.onclick=e=>{e.stopPropagation();menu?close():open()};
