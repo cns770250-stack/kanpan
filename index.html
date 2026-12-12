@@ -1039,6 +1039,7 @@ function pineRun(ast,data,info){
   let j=c.j;if(live)while(j+1<c.h.length&&c.h[j+1].time<=data[i].time)j++;
   return shape(j<0?null:c.values[j]);
  }
+ const DTF={};
  function call(n){
   let f=n.fn;if(f===undefined){f=n.name;if(f==='study')f='indicator';else if(/^(sma|ema|rma|wma|hma|vwma|rsi|atr|stdev|highest|lowest|change|crossover|crossunder|cross|pivothigh|pivotlow|macd|barssince|cum|valuewhen)$/.test(f))f='ta.'+f;else if(/^(abs|max|min|round|floor|ceil|sqrt|pow|log|exp|sign|avg|sum)$/.test(f))f='math.'+f;else if(f==='security')f='request.security';else if(f==='tostring')f='str.tostring';n.fn=f}
   const arg=(k,name,def)=>n.named[name]?ev(n.named[name]):n.args[k]?ev(n.args[k]):def;
@@ -1094,6 +1095,7 @@ function pineRun(ast,data,info){
   if(f==='fixnan'){const v=ev(n.args[0]),s=state(n);if(!na(v))s.last=v;return s.last??NaN}
   if(f==='iff'){const[c,a,b]=n.args.map(ev);return truth(c)?a:b}
   if(f==='int'){const v=ev(n.args[0]);return Math.trunc(v)}
+  if((f==='hour'||f==='minute')&&n.args.length){const ms=ev(n.args[0]),tz=n.args[1]?ev(n.args[1]):'UTC';if(na(ms))return NaN;try{DTF[f+tz]??=new Intl.DateTimeFormat('en-GB',{[f]:'2-digit',hourCycle:'h23',timeZone:tz});return+DTF[f+tz].format(ms)}catch{throw Error(`第 ${n.no} 行：不認得時區「${tz}」`)}}
   if(f==='float'||f==='bool'||f==='string'||f==='box'||f==='line'||f==='label'||f==='color')return ev(n.args[0]);
   if(f==='color.new')return alpha(String(ev(n.args[0])).slice(0,7),arg(1,'transp',0));
   if(f==='color.rgb'){const[r,g,b,t=0]=n.args.map(ev);return'#'+[r,g,b,(100-t)*2.55].map(x=>Math.max(0,Math.min(255,Math.round(x))).toString(16).padStart(2,'0')).join('')}
