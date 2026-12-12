@@ -911,7 +911,7 @@ function pineRun(ast,data,info){
  const truth=v=>!na(v)&&!!v;
  const bi={open:j=>data[j].open,high:j=>data[j].high,low:j=>data[j].low,close:j=>data[j].close,volume:j=>data[j].vol,
   hl2:j=>(data[j].high+data[j].low)/2,hlc3:j=>(data[j].high+data[j].low+data[j].close)/3,ohlc4:j=>(data[j].open+data[j].high+data[j].low+data[j].close)/4,
-  time:j=>(data[j].time-28800)*1000,bar_index:j=>j,hour:j=>new Date(data[j].time*1000).getUTCHours(),minute:j=>new Date(data[j].time*1000).getUTCMinutes()};
+  time:j=>(data[j].time-28800)*1000,timenow:j=>Date.now(),time_close:j=>(data[j].time-28800+tfSec(tfp))*1000,last_bar_time:j=>(data[N-1].time-28800)*1000,bar_index:j=>j,hour:j=>new Date(data[j].time*1000).getUTCHours(),minute:j=>new Date(data[j].time*1000).getUTCMinutes()};
  const state=n=>{let s=mem.get(n);if(!s)mem.set(n,s={h:[],h2:[]});return s};
  const win=(h,n)=>{if(!(n>=1)||i-n+1<0)return null;const a=[];for(let j=i-n+1;j<=i;j++){if(h[j]===undefined||na(h[j]))return null;a.push(h[j])}return a};
  const mean=a=>a.reduce((p,c)=>p+c,0)/a.length;
