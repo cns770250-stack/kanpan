@@ -3507,7 +3507,7 @@ function aiDraw(p,r){
 }
 function aiView(box){
  box.append(el('div',{className:'ph'},el('b',{textContent:'AI 標線'}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})));
- const body=el('div',{style:'padding:8px 10px'});box.append(body);
+ const body=el('div',{style:'padding:8px 10px 24px;flex:1 1 auto!important;min-height:0;overflow-y:auto'});box.append(body);
  const run=()=>{const p=pane_();body.textContent='';const r=aiAnalyze(p);if(!r){body.append(el('p',{textContent:'資料太少，無法分析（至少需要 60 根 K 棒）'}));return}
   aiDraw(p,r);const f=v=>(+v.toFixed(Math.abs(v)<10?4:2)).toString();
   const bar=el('div',{style:'display:flex;gap:6px;margin-bottom:8px'},el('button',{textContent:'重新分析',onclick:run}),el('button',{textContent:'清掉 AI 的線',onclick:()=>{aiClear(p);body.textContent='';body.append(el('p',{textContent:'已清除。'}),el('button',{textContent:'重新分析',onclick:run}))}}));
