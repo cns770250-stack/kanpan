@@ -136,7 +136,7 @@ dialog.sharedlg{width:min(980px,96vw);max-width:96vw}.shhead{display:flex;justif
 main:not(.one) .pane.act .bar{box-shadow:inset 0 2px #2962ff}
 .slist{display:flex;flex-direction:column;max-height:46vh;overflow-y:auto;margin-top:8px}.slist button{flex:none;text-align:left;border:0;background:none;padding:7px}.slist button:hover{background:#252b38}.sq{width:100%}
 @media(max-width:800px){#panel{position:fixed;right:42px;top:80px;bottom:34px;z-index:15;background:#0e1116}}
-#toasts{top:auto!important;bottom:44px!important;right:auto!important;left:56px!important}
+#toasts{top:auto!important;bottom:44px!important;right:auto!important;left:56px!important;max-width:60vw}
 .pslot{position:absolute;z-index:5;pointer-events:none;display:flex;flex-direction:column;gap:4px;max-width:70%;max-height:100%;overflow:hidden}
 .pslot[class*=top_]{top:4px}.pslot[class*=bottom_]{bottom:66px}.pslot[class*=middle_]{top:50%;transform:translateY(-50%)}
 .pslot[class*=_left]{left:6px}.pslot[class*=_right]{right:86px}.pslot[class*=_center]{left:50%;transform:translateX(-50%)}.pslot.middle_center{transform:translate(-50%,-50%)}
@@ -769,7 +769,8 @@ function alertPrices(pane,s){
  return[];
 }
 const canAlert=s=>!s.sk&&['hline','hray','cross','pricelabel','fib','trend','ray','extended'].includes(s.type);
-function notify(msg){fired.push(new Date(Date.now()+28800000).toISOString().slice(5,16).replace('T',' ')+'　'+msg);if(panel==='alert')openPanel('alert');else{unread++;badge()}const d=document.createElement('div');d.className='toast';d.textContent='⏰ '+msg+'（點此關閉）';d.onclick=()=>d.remove();$('#toasts').append(d);try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.4)}catch{}}
+function gzToast(text){const box=document.querySelector('#toasts');if(!box)return;[...box.children].forEach(c=>{if(c.dataset.t===text)c.remove()});while(box.children.length>=3)box.firstChild.remove();const d=document.createElement('div');d.className='toast';d.dataset.t=text;const m=document.createElement('span');m.textContent=text;const x=document.createElement('b');x.textContent='  ✕';x.style.cssText='float:right;margin-left:12px;padding:0 4px';d.append(m,x);d.onclick=e=>{e.stopPropagation();d.remove()};box.append(d);setTimeout(()=>d.remove(),10000)}
+function notify(msg){fired.push(new Date(Date.now()+28800000).toISOString().slice(5,16).replace('T',' ')+'　'+msg);if(panel==='alert')openPanel('alert');else{unread++;badge()}gzToast('⏰ '+msg);try{const a=new AudioContext(),o=a.createOscillator();o.connect(a.destination);o.frequency.value=880;o.start();o.stop(a.currentTime+.4)}catch{}}
 // ───────── Pine 直譯器：自行解析、逐根執行（不使用 eval） ─────────
 const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
 // TradingView/ZigZag 函式庫的替代版（自行撰寫）
@@ -2902,7 +2903,7 @@ function fireAlert(a,bar){
  const stamp=new Date(Date.now()+28800000).toISOString().slice(5,19).replace('T',' ');
  const msg=(a.msg||`${shortSym(a.sym)} ${a.conds.map(condText).join(' 且 ')}`).replaceAll('{{ticker}}',shortSym(a.sym)).replaceAll('{{close}}',bar.close).replaceAll('{{interval}}',tfName(a.tf)).replaceAll('{{time}}',stamp);
  firedLog.push(`${stamp}　${msg}`);firedLog=firedLog.slice(-50);store.set('fired',firedLog);
- if(a.popup){const t=el('div',{className:'toast',textContent:`⏰ ${msg}（點此關閉）`});t.onclick=()=>t.remove();$('#toasts').append(t)}
+ if(a.popup)gzToast('⏰ '+msg);
  if(a.sound)beep(a.snd,a.vol);
  if(a.vib)vibrate();
  if(a.browser&&window.Notification&&Notification.permission==='granted')try{new Notification(`快訊 ${shortSym(a.sym)}`,{body:msg,tag:a.id+stamp})}catch{}
