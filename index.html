@@ -228,7 +228,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 #panel .wlgw{display:flex;align-items:center;border-top:1px solid #1d222c}#panel .wlgw .wlg{flex:1;border:0}#panel .wlge{background:none;border:0;color:#787b86;padding:4px 10px}
 #clock{cursor:pointer}.zl{display:flex;flex-direction:column;max-height:60vh;overflow-y:auto;min-width:240px;margin-bottom:8px}.zl button{flex:none;text-align:left;background:none;border:0}.zl button.on{background:#2962ff;color:#fff}
 #panel.wl .ph .wln{flex:0 1 auto;margin-right:auto;font-weight:700;background:none;border:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0}
-</style></head><body>
+.sub{position:relative}.sub .pslot[class*=bottom_]{bottom:6px}.sub .pslot[class*=_right]{right:86px}.sub .pslot.top_left{top:4px}</style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
 </header>
@@ -934,6 +934,7 @@ function pineRun(ast,data,info){
   if(k==='syminfo.ticker'||k==='syminfo.tickerid')return info.sym;
   if(k==='syminfo.mintick')return 10**-prec;
   if(k==='timeframe.period')return tfp;
+  if(k==='timenow'||k==='last_bar_time')return k==='timenow'?Date.now():data[N-1].time*1000;
   if(k==='timeframe.multiplier')return tfp==='D'||tfp==='W'||tfp==='M'?1:+tfp;
   if(k==='timeframe.isintraday')return tfSec(tfp)<86400;
   if(k==='barstate.islast')return i===N-1;
@@ -2349,10 +2350,10 @@ function runScripts(pane,d){
  // 即時跳價時，依上次耗時降低重算頻率，避免大型指標拖慢畫面
  if(pane.live_&&pane.sxLen===d.length&&Date.now()-pane.sxAt<Math.min(15000,(pane.sxCost||0)*8))return;
  const began=Date.now();
- pane.wrap.querySelectorAll('.pslot').forEach(n=>n.remove());
+ pane.wrap.querySelectorAll('.pslot').forEach(n=>n.remove());pane.el.querySelectorAll('.sub .pslot').forEach(n=>n.remove());
  const keep=new Map();
  (pane.sx||[]).forEach(x=>{if(!x.sub)x.series.forEach(s=>pane.chart.removeSeries(s));x.lines.forEach(([s,l])=>s.removePriceLine(l));(x.prims||[]).forEach(([s,q])=>s.detachPrimitive(q));if(x.sub)keep.set(x.name,x)});
- pane.sx=[];const markers=[],errors=[],tables=[];
+ pane.sx=[];const markers=[],errors=[],tables=[],subT=[];
  if(d.length)for(const[name,code]of Object.entries(hideInd?{}:onchart)){
   try{
    const r=pineRun(compile(code),d,infoOf(pane,name)),x={name,series:[],lines:[],prims:[],sub:null},old=keep.get(name);keep.delete(name);pane.sx.push(x);
@@ -2381,7 +2382,7 @@ function runScripts(pane,d){
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
    for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title})]);
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
-   tables.push(...r.tables);
+   if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables);
    markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:safeColor(m.color)||'#2962ff',text:m.text})));
    if(x.sub){const range=pane.chart.timeScale().getVisibleLogicalRange();if(range)chart.timeScale().setVisibleLogicalRange(range)}
    if(r.pending)errors.push(`${name}：多週期資料載入中`);
@@ -2391,7 +2392,7 @@ function runScripts(pane,d){
 // 腳本出錯時保留空的副圖，下面移除已經不在圖上的副圖
  keep.forEach(x=>{if(sel?.pane===x.sub.view)select(null);x.sub.chart.remove();x.sub.el.remove()});
  pane.candle.setMarkers(markers.sort((a,b)=>a.time-b.time));
- drawTables(pane.wrap,tables);
+ drawTables(pane.wrap,tables);subT.forEach(([e,t])=>drawTables(e,t));
  pane.sxLen=d.length;pane.sxAt=Date.now();pane.sxCost=pane.sxAt-began;
  pane.scriptMsg=errors.join('；');
  const em=panes.map(p=>p.scriptMsg).find(Boolean);if(em&&$('#ed').classList.contains('show'))$('#edMsg').textContent=em;
