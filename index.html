@@ -3755,9 +3755,10 @@ async function pull(){
  clearLocal();snap.forEach(d=>{try{localStorage.setItem(d.id,d.data().v)}catch{}});location.reload();
 }
 const dirty=new Set();let tm=0;
-function push(k){dirty.add(k);clearTimeout(tm);tm=setTimeout(flush,2000)}
-async function flush(){if(!user||st!=='approved')return;const ks=[...dirty];dirty.clear();
- for(const k of ks){const v=localStorage.getItem(k);if(v==null||v.length>900000)continue;try{await fb.setDoc(fb.doc(db,'users',user.uid,'kv',k),{v})}catch(e){console.warn(e)}}}
+const sent=new Map();let quotaOff=false;
+function push(k){dirty.add(k);clearTimeout(tm);tm=setTimeout(flush,20000)}
+async function flush(){if(!user||st!=='approved'||quotaOff)return;const ks=[...dirty];dirty.clear();
+ for(const k of ks){const v=localStorage.getItem(k);if(v==null||v.length>900000||sent.get(k)===v)continue;try{await fb.setDoc(fb.doc(db,'users',user.uid,'kv',k),{v});sent.set(k,v)}catch(e){console.warn(e);if(/resource-exhausted|quota/i.test(String(e&&(e.code||e.message)))){quotaOff=true;break}}}}
 const _set=store.set;store.set=function(k,v){_set.call(store,k,v);if(user&&st==='approved')push('kb_'+k)};
 addEventListener('pagehide',()=>{if(dirty.size)flush()});
 // ---- 功能鎖 ----
