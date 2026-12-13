@@ -497,7 +497,7 @@ const GROUPS=[
  ['筆刷/形狀','▭',[['筆刷',[['brush','筆刷',0],['highlighter','螢光筆',0,{color:'#ffeb3b'}]]],['箭頭',[['arrowmark','箭頭標記',2],['arrow','箭頭',2],['arrowup','上箭頭',1,{color:'#26a69a'}],['arrowdown','下箭頭',1,{color:'#ef5350'}]]],
   ['形狀',[['rect','矩形',2,{color:'#b2b5be',init:{width:4,fillColor:'#089981',alpha:.25,mid:true}}],['rotrect','旋轉矩形',3],['path','路徑',-1],['circle','圓',2],['ellipse','橢圓',2],['polyline','折線',-1],['triangle','三角形',3],['arc','弧形',3],['curve','曲線',3]]]]],
  ['文字和筆記','T',[['文字和筆記',[['text','文字',1,{text:'文字'}],['note','筆記',1,{text:'筆記'}],['pricenote','價格筆記',2,{text:''}],['pin','固定',1,{text:'固定'}],['table','表格',1,{text:'欄1|欄2\n值1|值2'}],['callout','標註',2,{text:'標註',color:'#0097a7'}],['comment','評論',1,{text:'評論'}],['pricelabel','價格標籤',1],['signpost','指示牌',1,{text:'指示牌'}],['flag','旗標',1,{color:'#ef5350'}]]]]]];
-const DEFS={airange:{id:'airange',name:'AI 範圍',n:2}};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
+const DEFS={airange:{id:'airange',name:'AI 範圍',n:2},aidot:{id:'aidot',name:'觸碰點',n:1}};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
 const FIBC=['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86','#2962ff','#f23645','#9c27b0','#e91e63'];
 const lv=a=>a.map((v,i)=>({v,c:FIBC[i%FIBC.length],on:true}));
 const defLevels=t=>lv(t==='fibtime'||t==='fibtrendtime'?[0,1,2,3,5,8,13,21]:t==='fibext'?[0,.236,.382,.5,.618,.786,1,1.272,1.618,2.618]:[0,.236,.382,.5,.618,.786,1,1.618]);
@@ -755,6 +755,7 @@ function render(g,pane,s,z,pw,ph){
  case'comment':{if(POS){line(a,note(s.text||'評論',a,col));break}const r=bubble(s.text||'評論',a.x+8,a.y-size-22,hex(col,.95));path([a,P_(a.x+10,a.y-size-22+r.h),P_(a.x+22,a.y-size-22+r.h)],true,col,col,false);break}
  case'pricelabel':{path([a,P_(a.x+12,a.y-14),P_(a.x+24,a.y-14)],true,col,col,false);bubble(f(q0.p),a.x+6,a.y-size-24,col);break}
  case'signpost':if(POS){line(a,note(s.text||'指示牌',a,hex(col,.95)));break}line(a,P_(a.x,a.y-34));bubble(s.text||'指示牌',a.x-g.measureText(s.text||'指示牌').width/2-7,a.y-34-size-11,hex(col,.95));break;
+ case'aidot':ell(a.x,a.y,3.5,3.5,0,Math.PI*2,col,col);break;
  case'flag':line(a,P_(a.x,a.y-28));path([P_(a.x,a.y-28),P_(a.x+20,a.y-22),P_(a.x,a.y-15)],true,col);box(a.x,a.y-28,20,28);break;
  }
  if(gap?.cut){g.restore();g.font=size+'px system-ui'}
@@ -3505,7 +3506,28 @@ function aiAnalyze(p){
  const levels=lv.map(c=>({p:c.ps.reduce((a,b)=>a+b,0)/c.ps.length,names:c.names,stars:Math.min(3,c.names.length)}));
  levels.forEach(l=>l.role=l.p>px?'壓力':'支撐');
  const near=r=>levels.filter(l=>l.role===r).sort((a,b)=>b.stars-a.stars||Math.abs(a.p-px)-Math.abs(b.p-px)).slice(0,3).sort((a,b)=>a.p-b.p);
- return{px,atr,last,zones,lines,levels:[...near('壓力'),...near('支撐')].sort((a,b)=>b.p-a.p),t0:d[0].time,d}
+ // 型態：W底／M頂、頭肩底／頭肩頂（用轉折點序列比對）
+ const alt=[];for(const q of pv){const l=alt.at(-1);if(l&&l.hi===q.hi){if(q.hi?q.p>l.p:q.p<l.p)alt[alt.length-1]=q}else alt.push(q)}
+ const tolP=Math.max(atr*.8,px*.0015),minH=atr*1.5,recent=n-150,pats=[],used=new Set();
+ const lineAt=(a,b,i)=>a.p+(b.p-a.p)/(b.i-a.i)*(i-a.i);
+ for(let k=0;k+4<alt.length;k++){const P=alt.slice(k,k+5);if(P[4].i<recent)continue;
+  for(const top of[true,false]){const [l,n1,h,n2,r]=P;if(l.hi!==top)continue;
+   const sgn=top?1:-1;if(sgn*(h.p-l.p)>=atr*.5&&sgn*(h.p-r.p)>=atr*.5&&Math.abs(l.p-r.p)<=tolP*1.5&&Math.abs(n1.p-n2.p)<=tolP*1.5){
+    const nowV=lineAt(n1,n2,n-1),conf=d.slice(r.i+1).some((x,j)=>top?x.close<lineAt(n1,n2,r.i+1+j):x.close>lineAt(n1,n2,r.i+1+j));
+    pats.push({name:top?'頭肩頂':'頭肩底',bull:!top,pts:P,neck:[n1,n2],conf,last:r.i});P.forEach(q=>used.add(q.i))}}}
+ for(let k=0;k+2<alt.length;k++){const[A,B,C]=alt.slice(k,k+3);if(C.i<recent||used.has(A.i)||used.has(C.i))continue;
+  const top=A.hi,sgn=top?1:-1;
+  if(Math.abs(A.p-C.p)<=tolP&&sgn*(A.p-B.p)>=minH&&C.i-A.i>=8){
+   const conf=d.slice(C.i+1).some(x=>top?x.close<B.p:x.close>B.p);
+   pats.push({name:top?'M頂':'W底',bull:!top,pts:[A,B,C],neck:[B,{...B,i:n-1,t:last.time}],conf,last:C.i,flat:true})}}
+ pats.sort((a,b)=>b.last-a.last);const patterns=pats.slice(0,3);
+ // 觸碰點：K 棒影線尖端進入支撐壓力區，並明顯被推回
+ const dots=[],pad=atr*.15;
+ for(let i=Math.max(0,n-300);i<n;i++){const b=d[i],rg=b.high-b.low;if(!(rg>0))continue;
+  for(const z of zones){if(b.time<z.t0)continue;
+   if(z.role==='壓力'&&b.high>=z.lo-pad&&b.high<=z.hi+pad&&b.close<b.high-rg*.25){dots.push({t:b.time,p:b.high,res:true});break}
+   if(z.role==='支撐'&&b.low<=z.hi+pad&&b.low>=z.lo-pad&&b.close>b.low+rg*.25){dots.push({t:b.time,p:b.low,res:false});break}}}
+ return{px,atr,last,zones,lines,levels:[...near('壓力'),...near('支撐')].sort((a,b)=>b.p-a.p),patterns,dots:dots.slice(-80),t0:d[0].time,d}
 }
 const OKXTF_REV=tf=>({'1m':'1','3m':'3','5m':'5','15m':'15','30m':'30','1H':'60','2H':'120','4H':'240','6Hutc':'360','12Hutc':'720','1Dutc':'D','1Wutc':'W','1Mutc':'M'}[tf]||tf);
 function aiClear(p){const k=p.key(),l=drawings[k]||[];if(!l.some(s=>s.ai))return 0;snapshot(k);drawings[k]=l.filter(s=>!s.ai);save();rerender();return 1}
@@ -3514,6 +3536,12 @@ function aiDraw(p,r){
  for(const z of r.zones){const c=z.role==='壓力'?RED:GRN;add.push({id:uid(),type:'rect',ai:true,color:c,fillColor:c,width:1,dash:0,alpha:.18,text:`${z.role}・碰 ${z.n} 次`,pts:[{t:z.t0,p:z.hi},{t:t1,p:z.lo}],extR:true})}
  for(const q of r.lines)add.push({id:uid(),type:'ray',ai:true,color:q.hi?RED:GRN,width:1.5,dash:0,text:q.name,pts:[{t:q.A.t,p:q.A.p},{t:q.B.t,p:q.B.p}]});
  for(const v of r.levels)add.push({id:uid(),type:'hline',ai:true,color:v.role==='壓力'?RED:GRN,width:1,dash:1,text:'★'.repeat(v.stars)+' '+v.names[0],pts:[{t:t1,p:v.p}]});
+ const op=store.get('aiOpt',{pat:true,dot:true});
+ if(op.pat)for(const q of r.patterns){const c=q.bull?GRN:RED,top=q.pts.reduce((a,b)=>(q.bull?b.p<a.p:b.p>a.p)?b:a);
+  add.push({id:uid(),type:'polyline',ai:true,color:'#c792ea',width:2,dash:0,pts:q.pts.map(x=>({t:x.t,p:x.p}))});
+  add.push({id:uid(),type:q.flat?'ray':'ray',ai:true,color:c,width:1.5,dash:1,pts:[{t:q.neck[0].t,p:q.neck[0].p},{t:q.neck[1].t,p:q.neck[1].p}]});
+  add.push({id:uid(),type:'text',ai:true,color:c,size:13,text:q.name+(q.conf?'（已突破頸線）':'（成形中）'),pts:[{t:top.t,p:top.p}]})}
+ if(op.dot)for(const q of r.dots)add.push({id:uid(),type:'aidot',ai:true,color:q.res?RED:GRN,width:1,pts:[{t:q.t,p:q.p}]});
  drawings[k]=[...l,...add];save();rerender();
 }
 function aiView(box){
@@ -3522,11 +3550,14 @@ function aiView(box){
  const run=()=>{const p=pane_();body.textContent='';const r=aiAnalyze(p);if(!r){body.append(el('p',{textContent:'資料太少，無法分析（至少需要 60 根 K 棒）'}));return}
   aiDraw(p,r);const f=v=>(+v.toFixed(Math.abs(v)<10?4:2)).toString();
   const lk=el('button',{onclick:()=>{const k=p.key(),l=(drawings[k]||[]).filter(s=>s.ai);if(!l.length)return;const to=!l.every(s=>s.lock);snapshot(k);l.forEach(s=>s.lock=to);save();rerender();lk.textContent=to?'🔓 解鎖 AI 的線':'🔒 鎖定 AI 的線'}});lk.textContent=(drawings[p.key()]||[]).filter(s=>s.ai).every(s=>s.lock)?'🔓 解鎖 AI 的線':'🔒 鎖定 AI 的線';
+  const op=store.get('aiOpt',{pat:true,dot:true}),ck=(k,t)=>el('label',{style:'margin-right:10px'},el('input',{type:'checkbox',checked:op[k]!==false,onchange:e=>{store.set('aiOpt',{...store.get('aiOpt',{pat:true,dot:true}),[k]:e.target.checked});run()}}),' '+t);
   const bar=el('div',{style:'display:flex;gap:6px;margin-bottom:8px'},el('button',{textContent:'重新分析',onclick:run}),lk,el('button',{textContent:'清掉 AI 的線',onclick:()=>{aiClear(p);body.textContent='';body.append(el('p',{textContent:'已清除。'}),el('button',{textContent:'重新分析',onclick:run}))}}));
-  body.append(el('div',{style:'font-weight:600;margin-bottom:6px',textContent:`${p.sym}・${tfName(p.tf)}　現價 ${f(r.px)}`}),bar);
+  body.append(el('div',{style:'font-weight:600;margin-bottom:6px',textContent:`${p.sym}・${tfName(p.tf)}　現價 ${f(r.px)}`}),bar,el('div',{style:'margin-bottom:6px'},ck('pat','畫型態'),ck('dot','畫觸碰圓點')));
   const sec=(t,rows)=>{body.append(el('div',{style:'margin:10px 0 4px;color:#9598a1',textContent:t}));if(!rows.length)body.append(el('div',{style:'color:#787b86',textContent:'（沒有找到）'}));rows.forEach(x=>body.append(el('div',{style:'padding:4px 0;border-bottom:1px solid #1b202a'},...x)))};
   const tag=(role)=>el('span',{textContent:role,style:`display:inline-block;padding:0 6px;border-radius:3px;margin-right:6px;color:#fff;background:${role==='壓力'?'#c62828':'#00796b'}`});
   sec('支撐壓力區',r.zones.sort((a,b)=>b.mid-a.mid).map(z=>[tag(z.role),el('span',{textContent:`${f(z.lo)} ~ ${f(z.hi)}（碰 ${z.n} 次）`})]));
+  sec('型態（W底／M頂／頭肩）',r.patterns.map(q=>[tag(q.bull?'支撐':'壓力'),el('b',{textContent:q.name+' '}),el('span',{textContent:(q.conf?'已突破頸線':'成形中，頸線 '+f(q.neck[0].p))})]));
+  body.append(el('div',{style:'color:#9598a1;margin:10px 0 4px',textContent:`觸碰點：${r.dots.length} 個（影線碰到支撐壓力區後被推回）`}));
   sec('趨勢線',r.lines.map(q=>[tag(q.hi?'壓力':'支撐'),el('span',{textContent:`${q.name}，目前約 ${f(q.now)}`})]));
   sec('關鍵價位（星越多＝越多來源重疊）',r.levels.map(v=>[tag(v.role),el('b',{textContent:f(v.p)+' '+'★'.repeat(v.stars)+' '}),el('span',{style:'color:#787b86',textContent:v.names.join('、')})]));
   body.append(el('p',{style:'padding:10px 0;color:#787b86',textContent:'線與區間是用轉折點聚類、趨勢線連線與價位重疊算出來的規則運算，只標出位置，不是買賣建議。畫出的線可以像一般繪圖一樣拖動或刪除。'}))};
@@ -3561,17 +3592,27 @@ function btStats(tr){
 function btView(){
  const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
  const names=Object.keys(onchart);
- const sigsOf=name=>{try{const r=pineRun(compile(onchart[name]),p.view(),infoOf(p,name));return[...r.plots.values()].map(q=>({title:q.title,data:q.data,hidden:q.hidden}))}catch(e){return null}};
+ const sigsOf=name=>{try{const data=p.view(),n=data.length,r=pineRun(compile(onchart[name]),data,infoOf(p,name)),pl=[...r.plots.values()].map(q=>({title:q.title,data:q.data,hidden:q.hidden,real:true})),auto=[];
+   // 自動判斷 1：圖上的向上／向下標記（plotshape、plotchar）
+   for(const[dn,lab]of[[false,'▲ 向下方標記（多）'],[true,'▼ 向上方標記（空）']]){const a=new Array(n);let c=0;for(const m of r.shapes)if(m.value==null&&m.i<n&&(dn?!m.below:m.below)){a[m.i]={v:1};c++}if(c)auto.push({title:`自動：${lab}，共 ${c} 個`,data:a,auto:1,dir:dn?-1:1})}
+   // 自動判斷 2：兩條線交叉（均線類）
+   const lines=pl.filter(q=>!q.hidden&&q.data.filter(x=>Number.isFinite(x?.v)).length>n*.5).slice(0,4);
+   for(let a=0;a<lines.length;a++)for(let b=a+1;b<lines.length;b++){const A=lines[a],B=lines[b];for(const up of[true,false]){const arr=new Array(n);let c=0;for(let i=1;i<n;i++){const x0=A.data[i-1]?.v,x1=A.data[i]?.v,y0=B.data[i-1]?.v,y1=B.data[i]?.v;if([x0,x1,y0,y1].every(Number.isFinite)&&(up?x0<=y0&&x1>y1:x0>=y0&&x1<y1)){arr[i]={v:1};c++}}if(c)auto.push({title:`自動：${A.title} ${up?'上穿':'下穿'} ${B.title}，共 ${c} 次`,data:arr,auto:1,dir:up?1:-1,pair:a+'-'+b})}}
+   return[...pl,...auto]}catch(e){return null}};
  d.append(el('h4',{textContent:`📊 回測報告　${p.sym}・${tfName(p.tf)}`}));
  if(!names.length){d.append(el('p',{textContent:'圖上還沒有指標。先加入一支有 alertcondition 的指標（例如「突破回測延續」），再回來回測。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));if(!d.open)d.showModal();return}
  const sel=(id,opts)=>el('select',{id},...opts.map(([v,t])=>el('option',{value:v,textContent:t})));
- const indSel=sel('btInd',names.map(n=>[n,n])),Ls=sel('btL',[]),Ss=sel('btS',[]);
+ const indSel=sel('btInd',names.map(n=>[n,n])),Ls=sel('btL',[]),Ss=sel('btS',[]),note=el('div',{style:'color:#c792ea;font-size:12px;margin:4px 0'});
  let cur=null;
  const fill=()=>{cur=sigsOf(indSel.value);for(const s of[Ls,Ss]){s.textContent='';s.append(el('option',{value:'',textContent:'（不用）'}))}
   if(!cur){return}
-  const alerts=cur.filter(q=>q.title.startsWith('🔔')),others=cur.filter(q=>!q.title.startsWith('🔔'));
-  for(const q of[...alerts,...others])for(const s of[Ls,Ss])s.append(el('option',{value:q.title,textContent:q.title}));
-  const pick=(re,s)=>{const q=alerts.find(x=>re.test(x.title));if(q)s.value=q.title};pick(/多|long|buy|買/i,Ls);pick(/空|short|sell|賣/i,Ss);if(!Ls.value&&alerts[0])Ls.value=alerts[0].title};
+  const alerts=cur.filter(q=>q.title.startsWith('🔔')),autos=cur.filter(q=>q.auto),others=cur.filter(q=>q.real&&!q.title.startsWith('🔔'));
+  for(const q of[...alerts,...autos,...others])for(const s of[Ls,Ss])s.append(el('option',{value:q.title,textContent:q.title}));
+  const pick=(list,re,s)=>{const q=list.find(x=>re.test(x.title));if(q)s.value=q.title};
+  pick(alerts,/多|long|buy|買/i,Ls);pick(alerts,/空|short|sell|賣/i,Ss);
+  if(!Ls.value&&!Ss.value){const l=autos.find(x=>x.dir===1),s2=autos.find(x=>x.dir===-1&&(!l||x.pair===l.pair||!x.pair===!l.pair));if(l)Ls.value=l.title;if(s2)Ss.value=s2.title}
+  if(!Ls.value&&!Ss.value&&alerts[0])Ls.value=alerts[0].title;
+  note.textContent=(Ls.value||Ss.value)?(alerts.length?'已依指標的 alertcondition 自動選好訊號，可自行更改。':'這支指標沒有 alertcondition，已自動從標記或線的交叉判斷訊號，可自行更改。'):'這支指標找不到可用的訊號（沒有 alertcondition、標記，也沒有兩條可交叉的線）。'};
  indSel.onchange=fill;fill();
  const num=(id,v,step)=>el('input',{id,type:'number',value:v,step,style:'width:80px'});
  const sl=num('btSl',1.5,.1),rr=num('btRr',2,.25),hold=num('btHold',50,1),fee=num('btFee',0.05,.01),rev=el('input',{type:'checkbox',id:'btRev'});
@@ -3597,7 +3638,7 @@ function btView(){
   out.append(el('div',{className:'tview',style:'max-height:200px;margin-top:8px'},el('table',{},el('tr',{},...th.map(x=>el('th',{textContent:x}))),...trs)));
   out.append(el('p',{style:'color:#787b86;font-size:11px',textContent:'規則：訊號收盤後，下一根開盤進場；停損＝ATR(14)×倍數；同一根同時碰到停損和停利，算停損；一次只持有一筆；R＝單筆風險。未計滑價，手續費以 R 扣除。這是歷史模擬，不代表未來表現。'}))
  }});
- d.append(row('指標',indSel),row('做多訊號',Ls),row('做空訊號',Ss),row('停損（ATR 倍數）',sl),row('停利（R 倍數）',rr),row('最長持有（根）',hold),row('每筆成本（R）',fee),row('出現反向訊號就出場',rev),out,
+ d.append(row('指標',indSel),note,row('做多訊號',Ls),row('做空訊號',Ss),row('停損（ATR 倍數）',sl),row('停利（R 倍數）',rr),row('最長持有（根）',hold),row('每筆成本（R）',fee),row('出現反向訊號就出場',rev),out,
   el('div',{className:'foot'},go,el('button',{textContent:'關閉',onclick:()=>d.close()})));
  if(!d.open)d.showModal();
 }
