@@ -3470,8 +3470,10 @@ function catModal(){
  const allList=()=>[...new Set((instruments||[]).concat(FXSYMS,STKSYMS,TWSYMS,exInst))].filter(i=>typeof i==='string'&&(keyed()||!needKey(i)));
  const desc=i=>{const k=kindOf(i),b=i.replace(/^(STK|TW)\//,'').replace(/^[A-Z]{2}:/,'').split(/[-\/]/)[0];if(k==='tw')return TWN[b]||'台股';if(k==='stk')return '美股／ETF';if(k==='fx')return i.replace('/','／')+' 外匯';const sw=i.endsWith('-SWAP')||i.endsWith('.P');return (CAT_ZH[b]||b)+(sw?' 永續':' 現貨')};
  const quoteCache=new Map(),queue=[];let busy=0;
- const fetchQ=s=>{if(quoteCache.has(s)&&Date.now()-quoteCache.get(s).at<15000)return;quoteCache.set(s,{...(quoteCache.get(s)||{}),at:Date.now()});queue.push(s);pump()};
- const pump=()=>{while(busy<5&&queue.length){const s=queue.shift();busy++;api('ticker?instId='+encodeURIComponent(s)).then(([t])=>{const c=(t.last/t.open24h-1)*100;quoteCache.set(s,{at:Date.now(),last:t.last,chg:c});paintQ(s)}).catch(()=>{}).finally(()=>{busy--;pump()})}};
+ // OKX：用整批行情一次取回（2 個請求），不逐一請求；其他來源：一次只送一個、間隔 0.6 秒，且每頁只查前 12 個，避免被限流（429）
+ const okxLoad=async()=>{for(const t of['SWAP','SPOT']){try{const rows=await api('tickers?instType='+t);for(const x of rows){const c=(x.last/x.open24h-1)*100;if(isFinite(c))quoteCache.set(x.instId,{at:Date.now(),last:x.last,chg:c})}}catch{}}if(d.open)grid.querySelectorAll('.cx-card').forEach(c=>paintQ(c.dataset.s))};
+ const fetchQ=(s,idx)=>{if(kindOf(s)==='OKX'){paintQ(s);return}if(idx>=12)return;const x=quoteCache.get(s);if(x&&Date.now()-x.at<60000)return;quoteCache.set(s,{...(x||{}),at:Date.now()});queue.push(s);pump()};
+ const pump=()=>{if(busy||!queue.length)return;const s=queue.shift();busy=1;api('ticker?instId='+encodeURIComponent(s)).then(([t])=>{const c=(t.last/t.open24h-1)*100;quoteCache.set(s,{at:Date.now(),last:t.last,chg:c});paintQ(s)}).catch(()=>{}).finally(()=>{setTimeout(()=>{busy=0;pump()},600)})};
  const fmtP=v=>{v=+v;return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:v>=1000?2:v>=1?4:6}):'—'};
  const paintQ=s=>{const c=grid.querySelector(`[data-s="${CSS.escape(s)}"]`);if(!c)return;const x=quoteCache.get(s);if(!x||x.last==null)return;c.querySelector('.p').textContent=fmtP(x.last);const g=c.querySelector('.c');g.textContent=(x.chg>=0?'+':'')+x.chg.toFixed(2)+'%';g.className='c '+(x.chg>=0?'up':'dn')};
  const card=i=>{const k=kindOf(i),base=i.replace(/^(STK|TW)\//,'').replace(/^[A-Z]{2}:/,'').split(/[-\/]/)[0],ic=el('i',{textContent:TWN[base]?TWN[base][0]:base[0]});ic.style.background=`hsl(${hue(base)} 60% 45%)`;
@@ -3483,13 +3485,13 @@ function catModal(){
   if(raw){list=a.filter(i=>{const s=shortSym(i).toUpperCase().replace(/[^A-Z0-9]/g,'');return (k&&(s.includes(k)||i.toUpperCase().replace(/[^A-Z0-9]/g,'').includes(k)))||(i.startsWith('TW/')&&(TWN[i.slice(3)]||'').includes(raw))||desc(i).includes(raw)}).sort((x,y)=>{const f=i=>{const s=shortSym(i).toUpperCase().replace(/[^A-Z0-9]/g,'');return s===k?0:s.startsWith(k)?1:2};return f(x)-f(y)||(y.endsWith('USDT-SWAP')-x.endsWith('USDT-SWAP'))||x.length-y.length});sub.textContent=`搜尋「${raw}」：${list.length} 個結果`}
   else if(cat==='hot'){list=[...HOT.filter(i=>a.includes(i)||!instruments),...(keyed()?HOTK:[]).filter(i=>a.includes(i))];sub.textContent='大家最常看的商品'}
   else{list=a.filter(i=>kindOf(i)===cat).sort((x,y)=>(y.endsWith('USDT-SWAP')||y.endsWith('USDT.P'))-(x.endsWith('USDT-SWAP')||x.endsWith('USDT.P'))||x.length-y.length||x.localeCompare(y));sub.textContent=`${cats().find(c=>c[0]===cat)?.[1]||''}：共 ${list.length} 個`}
-  shown=list;grid.textContent='';const vis=list.slice(0,limit);for(const i of vis){grid.append(card(i));fetchQ(i);paintQ(i)}
+  shown=list;grid.textContent='';queue.length=0;const vis=list.slice(0,limit);vis.forEach((i,n)=>{grid.append(card(i));fetchQ(i,n);paintQ(i)})
   more.textContent='';if(list.length>limit)more.append(el('button',{textContent:`顯示更多（還有 ${list.length-limit} 個）`,onclick:()=>{limit+=60;draw()}}));
   if(!list.length)grid.append(el('p',{className:'cx-empty',textContent:instruments?'找不到符合的商品':'商品清單載入中…'}));
   cnt.textContent=`共 ${a.length.toLocaleString()} 個商品・點一下打開圖表，☆ 加入觀察清單`;
   nav.textContent='';for(const[id,t,e,n]of cats())nav.append(el('button',{className:'cx-n'+(!raw&&id===cat?' on':''),onclick:()=>{cat=id;limit=60;q.value='';draw()}},el('span',{textContent:e}),el('b',{textContent:t}),n==null?'':el('em',{textContent:n.toLocaleString()})))};
  q.oninput=()=>{limit=60;draw()};
- const tm=setInterval(()=>{if(!d.open)return;grid.querySelectorAll('.cx-card').forEach(c=>fetchQ(c.dataset.s))},20000);
+ const tm=setInterval(()=>{if(d.open)okxLoad()},30000);okxLoad();
  const ic=el('div',{className:'cx-logo',textContent:'▦'});
  d.append(el('div',{className:'cx'},el('div',{className:'cx-h'},ic,el('div',{className:'t'},el('h3',{textContent:'商品總覽'}),cnt),el('div',{className:'cx-s'},q),el('button',{className:'cx-x',textContent:'✕',title:'關閉',onclick:()=>d.close()})),el('div',{className:'cx-b'},nav,el('div',{className:'cx-c'},sub,grid,more))));
  if(!d.open)d.showModal();draw();q.focus();
