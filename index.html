@@ -3514,12 +3514,13 @@ function aiAnalyze(p){
   for(const top of[true,false]){const [l,n1,h,n2,r]=P;if(l.hi!==top)continue;
    const sgn=top?1:-1;if(sgn*(h.p-l.p)>=atr*.5&&sgn*(h.p-r.p)>=atr*.5&&Math.abs(l.p-r.p)<=tolP*1.5&&Math.abs(n1.p-n2.p)<=tolP*1.5){
     const nowV=lineAt(n1,n2,n-1),conf=d.slice(r.i+1).some((x,j)=>top?x.close<lineAt(n1,n2,r.i+1+j):x.close>lineAt(n1,n2,r.i+1+j));
-    pats.push({name:top?'頭肩頂':'頭肩底',bull:!top,pts:P,neck:[n1,n2],conf,last:r.i});P.forEach(q=>used.add(q.i))}}}
+    pats.push({name:top?'頭肩頂':'頭肩底',bull:!top,pts:P,neck:[n1,n2],conf,last:r.i,span:[l.i,r.i]});P.forEach(q=>used.add(q.i))}}}
  for(let k=0;k+2<alt.length;k++){const[A,B,C]=alt.slice(k,k+3);if(C.i<recent||used.has(A.i)||used.has(C.i))continue;
   const top=A.hi,sgn=top?1:-1;
   if(Math.abs(A.p-C.p)<=tolP&&sgn*(A.p-B.p)>=minH&&C.i-A.i>=8){
    const conf=d.slice(C.i+1).some(x=>top?x.close<B.p:x.close>B.p);
-   pats.push({name:top?'M頂':'W底',bull:!top,pts:[A,B,C],neck:[B,{...B,i:n-1,t:last.time}],conf,last:C.i,flat:true})}}
+   const pre=alt[k-1],post=alt[k+3],ext=[pre,A,B,C,post].filter(Boolean);
+   pats.push({name:top?'M頂':'W底',bull:!top,pts:ext,neck:[B,{...B,i:C.i,t:C.t}],conf,last:C.i,flat:true,span:[A.i,C.i]})}}
  pats.sort((a,b)=>b.last-a.last);const patterns=pats.slice(0,3);
  // 觸碰點：K 棒影線尖端進入支撐壓力區，並明顯被推回
  const dots=[],pad=atr*.15;
@@ -3538,8 +3539,9 @@ function aiDraw(p,r){
  for(const v of r.levels)add.push({id:uid(),type:'hline',ai:true,color:v.role==='壓力'?RED:GRN,width:1,dash:1,text:'★'.repeat(v.stars)+' '+v.names[0],pts:[{t:t1,p:v.p}]});
  const op=store.get('aiOpt',{pat:true,dot:true});
  if(op.pat)for(const q of r.patterns){const c=q.bull?GRN:RED,top=q.pts.reduce((a,b)=>(q.bull?b.p<a.p:b.p>a.p)?b:a);
-  add.push({id:uid(),type:'polyline',ai:true,color:'#c792ea',width:2,dash:0,pts:q.pts.map(x=>({t:x.t,p:x.p}))});
-  add.push({id:uid(),type:q.flat?'ray':'ray',ai:true,color:c,width:1.5,dash:1,pts:[{t:q.neck[0].t,p:q.neck[0].p},{t:q.neck[1].t,p:q.neck[1].p}]});
+  for(let j=0;j+1<q.pts.length;j++)add.push({id:uid(),type:'trend',ai:true,color:'#c792ea',width:2,dash:0,pts:[{t:q.pts[j].t,p:q.pts[j].p},{t:q.pts[j+1].t,p:q.pts[j+1].p}]});
+  {const[a0,b0]=q.neck,dl=r.d,endI=Math.min(dl.length-1,b0.i+Math.round((q.span[1]-q.span[0])*.4)),v=i=>a0.p+(b0.p-a0.p)/Math.max(1,b0.i-a0.i)*(i-a0.i);
+   add.push({id:uid(),type:'trend',ai:true,color:c,width:1.5,dash:1,pts:[{t:a0.t,p:a0.p},{t:dl[endI].time,p:q.flat?a0.p:v(endI)}]})}
   add.push({id:uid(),type:'text',ai:true,color:c,size:13,text:q.name+(q.conf?'（已突破頸線）':'（成形中）'),pts:[{t:top.t,p:top.p}]})}
  if(op.dot)for(const q of r.dots)add.push({id:uid(),type:'aidot',ai:true,color:q.res?RED:GRN,width:1,pts:[{t:q.t,p:q.p}]});
  drawings[k]=[...l,...add];save();rerender();
