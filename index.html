@@ -3510,7 +3510,8 @@ function aiView(box){
  const body=el('div',{style:'padding:8px 10px 24px;flex:1 1 auto!important;min-height:0;overflow-y:auto'});box.append(body);
  const run=()=>{const p=pane_();body.textContent='';const r=aiAnalyze(p);if(!r){body.append(el('p',{textContent:'資料太少，無法分析（至少需要 60 根 K 棒）'}));return}
   aiDraw(p,r);const f=v=>(+v.toFixed(Math.abs(v)<10?4:2)).toString();
-  const bar=el('div',{style:'display:flex;gap:6px;margin-bottom:8px'},el('button',{textContent:'重新分析',onclick:run}),el('button',{textContent:'清掉 AI 的線',onclick:()=>{aiClear(p);body.textContent='';body.append(el('p',{textContent:'已清除。'}),el('button',{textContent:'重新分析',onclick:run}))}}));
+  const lk=el('button',{onclick:()=>{const k=p.key(),l=(drawings[k]||[]).filter(s=>s.ai);if(!l.length)return;const to=!l.every(s=>s.lock);snapshot(k);l.forEach(s=>s.lock=to);save();rerender();lk.textContent=to?'🔓 解鎖 AI 的線':'🔒 鎖定 AI 的線'}});lk.textContent=(drawings[p.key()]||[]).filter(s=>s.ai).every(s=>s.lock)?'🔓 解鎖 AI 的線':'🔒 鎖定 AI 的線';
+  const bar=el('div',{style:'display:flex;gap:6px;margin-bottom:8px'},el('button',{textContent:'重新分析',onclick:run}),lk,el('button',{textContent:'清掉 AI 的線',onclick:()=>{aiClear(p);body.textContent='';body.append(el('p',{textContent:'已清除。'}),el('button',{textContent:'重新分析',onclick:run}))}}));
   body.append(el('div',{style:'font-weight:600;margin-bottom:6px',textContent:`${p.sym}・${tfName(p.tf)}　現價 ${f(r.px)}`}),bar);
   const sec=(t,rows)=>{body.append(el('div',{style:'margin:10px 0 4px;color:#9598a1',textContent:t}));if(!rows.length)body.append(el('div',{style:'color:#787b86',textContent:'（沒有找到）'}));rows.forEach(x=>body.append(el('div',{style:'padding:4px 0;border-bottom:1px solid #1b202a'},...x)))};
   const tag=(role)=>el('span',{textContent:role,style:`display:inline-block;padding:0 6px;border-radius:3px;margin-right:6px;color:#fff;background:${role==='壓力'?'#c62828':'#00796b'}`});
