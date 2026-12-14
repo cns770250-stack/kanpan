@@ -3805,6 +3805,9 @@ function mbar(){
    ['↷ 重做',redo],['圖表設定',()=>$('#setBtn').click()],['全螢幕',()=>$('#fullBtn').click()],['物件樹',()=>openTree(pane_())],['版面模板',openLayouts],['風控助手',()=>riskToggle()],['時區',openZones],['Pepperstone 黃金',()=>ppToggle(true)],['指標代碼',()=>$('#edBtn').click()],null,
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
+   ['商品總覽',catModal],['搜尋商品',()=>$('#findBtn').click()],['圖表類型',()=>$('#ctBtn').click()],['單窗／雙窗',()=>$('#dual').click()],null,
+   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
+   ['訂單表／最新成交',()=>$('#sBook').click()],['經濟日曆',()=>$('#sCal').click()],['記事本',()=>$('#sNote').click()],['好友／密語',()=>$('#sFriend').click()],['討論區',()=>$('#sChat').click()],null,
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
 }
 let sheetTab=0;
