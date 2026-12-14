@@ -3539,12 +3539,17 @@ const CALCN={USD:['美國','🇺🇸'],EUR:['歐元區','🇪🇺'],GBP:['英國
 const CALZH=[[/Core PCE Price Index/i,'核心 PCE 物價指數'],[/Core CPI/i,'核心 CPI'],[/Median CPI/i,'CPI 中位數'],[/Trimmed CPI/i,'CPI 截尾平均'],[/\bCPI\b/i,'消費者物價指數 CPI'],[/Core PPI/i,'核心 PPI'],[/\bPPI\b/i,'生產者物價指數 PPI'],[/Non-Farm Employment Change|Non-Farm Payrolls/i,'非農就業人數'],[/Unemployment Rate/i,'失業率'],[/Unemployment Claims/i,'初領失業金人數'],[/Employment Change/i,'就業人數變化'],[/ADP Non-Farm/i,'ADP 就業人數'],[/Average Hourly Earnings/i,'平均時薪'],[/Core Retail Sales/i,'核心零售銷售'],[/Retail Sales/i,'零售銷售'],[/Advance GDP|Prelim GDP|Final GDP|Second Estimate GDP|\bGDP\b/i,'國內生產毛額 GDP'],[/FOMC Meeting Minutes/i,'FOMC 會議紀錄'],[/FOMC Statement/i,'FOMC 聲明'],[/Federal Funds Rate/i,'聯邦基金利率決議'],[/FOMC Press Conference/i,'FOMC 記者會'],[/Official Bank Rate|Cash Rate|Interest Rate|Policy Rate|Rate Decision|Deposit Facility Rate|Main Refinancing Rate/i,'利率決議'],[/Monetary Policy Statement|Monetary Policy Summary|Rate Statement/i,'貨幣政策聲明'],[/Press Conference/i,'記者會'],[/MPC Official Bank Rate Votes/i,'央行利率投票結果'],[/Manufacturing PMI/i,'製造業 PMI'],[/Services PMI/i,'服務業 PMI'],[/ISM Manufacturing/i,'ISM 製造業指數'],[/ISM Services/i,'ISM 服務業指數'],[/Consumer Confidence/i,'消費者信心'],[/Consumer Sentiment/i,'消費者信心指數'],[/Trade Balance/i,'貿易帳'],[/Durable Goods/i,'耐久財訂單'],[/Industrial Production/i,'工業生產'],[/Crude Oil Inventories/i,'EIA 原油庫存'],[/Speaks/i,'官員談話'],[/Bank Holiday|Holiday/i,'假日休市'],[/Housing Starts/i,'新屋開工'],[/Building Permits/i,'建築許可'],[/JOLTS/i,'JOLTS 職缺'],[/Tankan/i,'日銀短觀'],[/Claimant Count/i,'申請失業救濟人數'],[/Inflation Rate/i,'通膨率'],[/Employment Cost/i,'僱用成本指數'],[/Personal Spending/i,'個人支出'],[/Personal Income/i,'個人所得']];
 const calZh=t=>{for(const[r,z]of CALZH)if(r.test(t)){const sfx=/\bm\/m\b/i.test(t)?' 月增率':/\by\/y\b/i.test(t)?' 年增率':/\bq\/q\b/i.test(t)?' 季增率':'';return z+sfx}return t};
 let _calCache=null,_calAlerted=store.get('calAlerted',{});
-async function calLoad(force){
- if(!force&&_calCache&&Date.now()-_calCache.t<600000)return _calCache.ev;
- const B=gzProxy()+'/nfs.faireconomy.media/',ev=[];let ok=0;
- for(const f of['ff_calendar_thisweek.json','ff_calendar_nextweek.json']){try{const r=await fetch(B+f);if(!r.ok)continue;const j=await r.json();if(Array.isArray(j)){ok++;for(const e of j){const t=Date.parse(e.date);if(Number.isFinite(t))ev.push({id:f[12]+t+e.title+e.country,t,cur:e.country,title:e.title,imp:/high/i.test(e.impact)?3:/medium/i.test(e.impact)?2:/low/i.test(e.impact)?1:0,fc:e.forecast||'',pv:e.previous||''})}}}catch{}}
- if(!ok)throw new Error('無法取得經濟數據（Worker 未更新或來源暫時限流）');
- ev.sort((a,b)=>a.t-b.t);_calCache={t:Date.now(),ev};return ev}
+let _calP=null;
+function calLoad(force){
+ if(!force&&_calCache&&Date.now()-_calCache.t<600000)return Promise.resolve(_calCache.ev);
+ if(_calP)return _calP;
+ return _calP=(async()=>{try{
+  const B=gzProxy()+'/nfs.faireconomy.media/',ev=[];let ok=0;
+  for(const f of['ff_calendar_thisweek.json','ff_calendar_nextweek.json']){try{const r=await fetch(B+f);if(!r.ok)continue;const j=await r.json();if(Array.isArray(j)){ok++;for(const e of j){const t=Date.parse(e.date);if(Number.isFinite(t))ev.push({id:f[12]+t+e.title+e.country,t,cur:e.country,title:e.title,imp:/high/i.test(e.impact)?3:/medium/i.test(e.impact)?2:/low/i.test(e.impact)?1:0,fc:e.forecast||'',pv:e.previous||''})}}}catch{}}
+  if(ok){ev.sort((a,b)=>a.t-b.t);_calCache={t:Date.now(),ev};try{localStorage.setItem('gz_calev',JSON.stringify({t:Date.now(),ev}))}catch{}return ev}
+  try{const c=JSON.parse(localStorage.getItem('gz_calev')||'null');if(c?.ev?.length&&Date.now()-c.t<7*86400000){_calCache={t:Date.now()-540000,ev:c.ev};return c.ev}}catch{}
+  throw new Error('暫時取不到經濟數據：資料來源限制請求頻率（429），請 5～10 分鐘後再開一次')
+ }finally{_calP=null}})()}
 function calMarks(p,on,evs){
  const k=p.key(),l=drawings[k]||[];if(!on&&!l.some(s=>s.cal))return;snapshot(k);const keep=l.filter(s=>!s.cal);
  const add=on?evs.map(e=>({id:uid(),type:'vline',cal:true,color:'#f0b90b',width:1,dash:1,text:`${(CALCN[e.cur]||['',''])[1]} ${calZh(e.title).slice(0,14)}`,pts:[{t:Math.floor(e.t/1000)+28800,p:0}]})):[];
@@ -3565,7 +3570,7 @@ function calView(box){
   ctl.append(el('select',{onchange:e=>{o.imp=+e.target.value;sv();render()}},...[[3,'★★★ 高影響'],[2,'★★ 以上'],[1,'全部']].map(([v,t])=>el('option',{value:v,textContent:t,selected:o.imp===v}))),
    el('label',{className:'chk'},el('input',{type:'checkbox',checked:o.mark,onchange:e=>{o.mark=e.target.checked;sv();applyMarks()}}),'K 線標示'),
    el('label',{className:'chk'},el('input',{type:'checkbox',checked:o.alert,onchange:e=>{o.alert=e.target.checked;sv();if(o.alert&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}}),'提醒'));
-  list.textContent='載入中…';let ev;try{ev=await calLoad()}catch(e){list.textContent='';list.append(el('p',{textContent:e.message}),el('p',{className:'tl-note',textContent:'請確認已用最新的 worker.js 重新部署 Cloudflare Worker。'}),el('button',{textContent:'改用 TradingView 內嵌日曆',onclick:()=>{list.textContent='';tvFrame(list)}}));return}
+  list.textContent='載入中…';let ev;try{ev=await calLoad()}catch(e){list.textContent='';list.append(el('p',{textContent:e.message}),el('p',{className:'tl-note',textContent:'若一直失敗，請確認已用最新的 worker.js 重新部署。'}),el('button',{textContent:'改用 TradingView 內嵌日曆',onclick:()=>{list.textContent='';tvFrame(list)}}));return}
   if(!list.isConnected)return;list.textContent='';const now=Date.now(),f=ev.filter(e=>e.imp>=o.imp),next=now+86400000;let last='';
   for(const e of f){if(e.t<now-3*3600000&&ymd(e.t)!==ymd(now))continue;const ds=ymd(e.t);if(ds!==last){last=ds;list.append(el('div',{className:'cal-day'},dayStr(e.t),ds===ymd(now)?el('span',{className:'cal-today',textContent:'今天'}):''))}
    const past=e.t<now,[cn,fl]=CALCN[e.cur]||[e.cur,''];
