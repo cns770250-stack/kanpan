@@ -2276,7 +2276,7 @@ function tabGo(i,noSave){if(!noSave)tabSave();wsi=i;const t=wst[i];setLayout(t.l
  (t.panes||[]).forEach((c,k)=>{const p=panes[k];if(!p||!c?.sym||(p.sym===c.sym&&p.tf===c.tf))return;p.sym=c.sym;p.tf=c.tf;p.range=null;p.el.querySelector('input.sym').value=c.sym;p.load()});
  setActive(0);store.set('wsi',i);tabsRender()}
 function tabsInit(){if(!Array.isArray(wst)||!wst.length)wst=[{name:'版面 1',...wsSnap()}];if(wsi>=wst.length)wsi=0;document.querySelector('header').before(wsBar);tabsRender();
- if(wst[wsi].lay!==layCode||JSON.stringify(wst[wsi].panes)!==JSON.stringify(wsSnap().panes))tabGo(wsi,true);setInterval(tabSave,4000);addEventListener('pagehide',tabSave)}
+ if(wst[wsi].lay!==layCode||JSON.stringify(wst[wsi].panes)!==JSON.stringify(wsSnap().panes))setTimeout(()=>tabGo(wsi,true),0);setInterval(tabSave,4000);addEventListener('pagehide',tabSave)}
 // ───────── 代碼指標 ─────────
 const SAMPLE=`//@version=6
 indicator("我的腳本", overlay=true)
