@@ -253,9 +253,17 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 .cx-more{text-align:center;margin:16px 0}.cx-more button{padding:9px 22px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:none;color:inherit;cursor:pointer}.cx-empty{opacity:.6}
 @media(max-width:820px){.cx-grid{grid-template-columns:repeat(2,1fr)}.cx-b{flex-direction:column}.cx-nav{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid rgba(128,128,128,.2);padding:8px}.cx-n{white-space:nowrap;padding:8px 10px}.cx-n em{display:none}.cx-s{max-width:none}.cx-logo{display:none}}
 @media(max-width:520px){.cx-grid{grid-template-columns:1fr}.cx-h{flex-wrap:wrap;padding:12px}.cx-s{order:3;flex-basis:100%}}
+#dlg.toolsdlg{width:min(760px,95vw);max-width:none;max-height:88vh;overflow-y:auto}
+.tl-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.tl-row select{min-width:150px}
+.tl-btns{display:flex;gap:8px;margin:10px 0}.tl-prog{color:#787b86;font-size:12px;margin:4px 0}.tl-note{color:#787b86;font-size:12px;margin:8px 0;line-height:1.5}.tl-warn{color:#f0b90b}
+.tl-tab{width:100%;border-collapse:collapse;font-size:13px}.tl-tab th,.tl-tab td{padding:5px 6px;text-align:left;border-bottom:1px solid #2a2e39;white-space:nowrap}.tl-scroll{overflow-x:auto;max-width:100%}
+.tl-cells{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}.tl-cell{background:#161a22;padding:6px 10px;border-radius:6px;min-width:92px}.tl-cell div{color:#787b86;font-size:11px}
+.tl-eq{width:100%;max-width:560px;height:auto;display:block;margin:6px 0}.tl-sub{margin-top:10px;font-size:12px;color:#787b86}
+.tl-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.tl-form input,.tl-form select{max-width:46vw}
+@media(max-width:700px){#dlg.toolsdlg{width:96vw;padding:12px}.tl-row{flex-direction:column;align-items:stretch}.tl-tab{font-size:12px}}
 </style></head><body>
 <header>
-<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
+<button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
 </header>
 <div id="strip"><span id="chips"></span><span id="toolname"></span></div>
 <div id="indPop" class="pop"><h5>內建指標（點一下開關）</h5><div class="indg"><button data-ind="m7"></button><button data-ind="m21"></button><button data-ind="m60"></button><button data-ind="m200"></button><button data-ind="ema">EMA</button><button data-ind="bb">布林</button><button data-ind="vol">成交量</button><button data-ind="rsi">RSI</button><button data-ind="macd">MACD</button></div><h5>自訂指標</h5><button id="edBtn">{ } 指標代碼</button></div><div id="ctPop" class="pop"></div>
@@ -3658,16 +3666,133 @@ function btStats(tr){
  let ml=0,c=0;for(const t of tr){if(t.r<=0){c++;ml=Math.max(ml,c)}else c=0}
  return{n,win:n?w.length/n:0,avg:n?sum(tr)/n:0,total:sum(tr),pf:l.length&&sum(l)<0?sum(w)/-sum(l):(w.length?Infinity:0),dd,ml,curve,best:n?Math.max(...tr.map(t=>t.r)):0,worst:n?Math.min(...tr.map(t=>t.r)):0}
 }
-function btView(){
- const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
- const names=Object.keys(onchart);
- const sigsOf=name=>{try{const data=p.view(),n=data.length,r=pineRun(compile(onchart[name]),data,infoOf(p,name)),pl=[...r.plots.values()].map(q=>({title:q.title,data:q.data,hidden:q.hidden,real:true})),auto=[];
+function sigListOf(p,data,name){try{const n=data.length,r=pineRun(compile(onchart[name]),data,infoOf(p,name)),pl=[...r.plots.values()].map(q=>({title:q.title,data:q.data,hidden:q.hidden,real:true})),auto=[];
    // 自動判斷 1：圖上的向上／向下標記（plotshape、plotchar）
    for(const[dn,lab]of[[false,'▲ 向下方標記（多）'],[true,'▼ 向上方標記（空）']]){const a=new Array(n);let c=0;for(const m of r.shapes)if(m.value==null&&m.i<n&&(dn?!m.below:m.below)){a[m.i]={v:1};c++}if(c)auto.push({title:`自動：${lab}，共 ${c} 個`,data:a,auto:1,dir:dn?-1:1})}
    // 自動判斷 2：兩條線交叉（均線類）
    const lines=pl.filter(q=>!q.hidden&&q.data.filter(x=>Number.isFinite(x?.v)).length>n*.5).slice(0,4);
    for(let a=0;a<lines.length;a++)for(let b=a+1;b<lines.length;b++){const A=lines[a],B=lines[b];for(const up of[true,false]){const arr=new Array(n);let c=0;for(let i=1;i<n;i++){const x0=A.data[i-1]?.v,x1=A.data[i]?.v,y0=B.data[i-1]?.v,y1=B.data[i]?.v;if([x0,x1,y0,y1].every(Number.isFinite)&&(up?x0<=y0&&x1>y1:x0>=y0&&x1<y1)){arr[i]={v:1};c++}}if(c)auto.push({title:`自動：${A.title} ${up?'上穿':'下穿'} ${B.title}，共 ${c} 次`,data:arr,auto:1,dir:up?1:-1,pair:a+'-'+b})}}
-   return[...pl,...auto]}catch(e){return null}};
+   return[...pl,...auto]}catch(e){return null}}
+function pickSigs(cur){
+ if(!cur)return{};const alerts=cur.filter(q=>q.title.startsWith('🔔')),autos=cur.filter(q=>q.auto);
+ let L=alerts.find(x=>/多|long|buy|買/i.test(x.title)),S=alerts.find(x=>/空|short|sell|賣/i.test(x.title));
+ if(!L&&!S){L=autos.find(x=>x.dir===1);S=autos.find(x=>x.dir===-1&&(!L||x.pair===L.pair||!x.pair===!L.pair))}
+ if(!L&&!S&&alerts[0])L=alerts[0];
+ return{L,S};
+}
+function toolDlg(cls){const d=$('#dlg');if(d.open)d.close();d.oncancel=null;d.textContent='';d.classList.add('toolsdlg');if(cls)d.classList.add(cls);d.addEventListener('close',()=>{d.classList.remove('toolsdlg');if(cls)d.classList.remove(cls)},{once:true});return d}
+const fnum=(v,k=2)=>Number.isFinite(v)?(+v.toFixed(k)).toString():'∞';
+/* ===== 多商品掃描 ===== */
+function scanView(){
+ const d=toolDlg(),p=pane_(),names=Object.keys(onchart);
+ d.append(el('h4',{textContent:'🔍 多商品掃描'}));
+ if(!names.length){d.append(el('p',{textContent:'圖上還沒有指標。先加入一支有訊號的指標（alertcondition、買賣標記或均線交叉都可以），再回來掃描。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));d.showModal();return}
+ const sel=(opts,v)=>{const s=el('select',{},...opts.map(([a,b])=>el('option',{value:a,textContent:b})));if(v!=null)s.value=v;return s};
+ const ind=sel(names.map(n=>[n,n])),tf=sel(['1m','5m','15m','30m','1H','2H','4H','1D'].map(x=>[x,x]),p.tf),src=sel([['watch','我的自選清單'],['top20','OKX 永續成交量前 20'],['top40','OKX 永續成交量前 40']],'watch'),bars=sel([['1','最近 1 根'],['3','最近 3 根'],['5','最近 5 根']],'3');
+ const row=(t,c)=>el('label',{className:'tl-row'},el('span',{textContent:t}),c);
+ const out=el('div',{className:'tl-out'}),prog=el('div',{className:'tl-prog'});let stop=false,busy=false;
+ const run=el('button',{className:'on',textContent:'▷ 開始掃描'}),cancel=el('button',{textContent:'停止',onclick:()=>{stop=true}});
+ run.onclick=async()=>{
+  if(busy)return;busy=true;stop=false;out.textContent='';run.disabled=true;
+  let list=[];
+  try{
+   if(src.value==='watch')list=(watch||[]).filter(s=>typeof s==='string'&&(keyed()||!needKey(s)));
+   else{const j=await api('tickers?instType=SWAP');list=j.filter(x=>/-USDT-SWAP$/.test(x.instId)).sort((a,b)=>(+b.volCcy24h*+b.last)-(+a.volCcy24h*+a.last)).slice(0,src.value==='top20'?20:40).map(x=>x.instId)}
+  }catch(e){out.append(el('p',{textContent:'取得商品清單失敗：'+(e.message||e)}));busy=false;run.disabled=false;return}
+  const hits=[],nb=+bars.value;let warned=false,fail=0;
+  const tb=el('table',{className:'tl-tab'},el('thead',{},el('tr',{},...['商品','方向','幾根前','現價',''].map(t=>el('th',{textContent:t})))));const tbody=el('tbody');tb.append(tbody);out.append(tb);
+  for(let k=0;k<list.length&&!stop;k++){
+   const sym=list[k];prog.textContent=`掃描中 ${k+1} / ${list.length}　${sym}　（已找到 ${hits.length} 個訊號）`;
+   try{
+    const rows=await api(`candles?instId=${encodeURIComponent(sym)}&bar=${tf.value}&limit=300`);
+    const data=rows.map(parse).sort((a,b)=>a.time-b.time);if(data.length<30)continue;
+    const fp=Object.create(p);fp.sym=sym;fp.tf=tf.value;fp.replay=null;fp.view=()=>data;
+    const cur=sigListOf(fp,data,ind.value);if(!cur){fail++;continue}
+    const{L,S}=pickSigs(cur);if(!L&&!S){if(!warned){warned=true;out.prepend(el('p',{className:'tl-warn',textContent:'這支指標找不到可用訊號（沒有 alertcondition／標記／可交叉的線），掃不出結果。'}))}break}
+    const n=data.length,hit=q=>{if(!q)return-1;for(let b=0;b<nb;b++){const i=n-1-b,v=q.data[i]?.v,pv=q.data[i-1]?.v;if(Number.isFinite(v)&&v>0&&!(Number.isFinite(pv)&&pv>0))return b}return-1};
+    for(const[q,dir]of[[L,1],[S,-1]]){const b=hit(q);if(b>=0){const h={sym,dir,b,price:data[n-1].close};hits.push(h);
+     tbody.append(el('tr',{},el('td',{textContent:shortSym?shortSym(sym):sym}),el('td',{textContent:dir>0?'多':'空',style:`color:${dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:b?b+' 根前':'本根'}),el('td',{textContent:String(+h.price.toPrecision(7))}),el('td',{},el('button',{textContent:'開啟',onclick:()=>{d.close();setSymbol(sym);const pp=pane_();if(pp.tf!==tf.value){pp.tf=tf.value;pp.range=null;pp.load();topSync()}}}))))}}
+   }catch(e){fail++}
+   await new Promise(r=>setTimeout(r,330));
+  }
+  prog.textContent=`${stop?'已停止':'掃描完成'}：共 ${list.length} 個商品，找到 ${hits.length} 個訊號${fail?`（${fail} 個商品取資料或計算失敗）`:''}。`;
+  if(!hits.length&&!warned)out.append(el('p',{textContent:'目前沒有商品出現新訊號。'}));
+  busy=false;run.disabled=false;
+ };
+ d.append(row('指標',ind),row('週期',tf),row('範圍',src),row('訊號出現在',bars),el('div',{className:'tl-btns'},run,cancel),prog,out,
+  el('div',{className:'tl-note',textContent:'每個商品抓最近 300 根 K 棒跑一次指標，只認「新出現的訊號」。用到跨週期（request.security）的指標，掃描時可能算不出來。外匯／股票需管理員權限，不在掃描範圍。'}),
+  el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>{stop=true;d.close()}})));
+ d.showModal();
+}
+/* ===== 交易日誌 ===== */
+function journalView(){
+ const d=toolDlg('jrdlg');let J=store.get('journal',[]);if(!Array.isArray(J))J=[];
+ const p=pane_(),save=()=>store.set('journal',J);
+ const calc=t=>{if(!(t.exit>0)||!(t.entry>0)||!(t.sl>0)||t.entry===t.sl)return null;const risk=Math.abs(t.entry-t.sl);const r=(t.exit-t.entry)*t.dir/risk-(+t.fee||0);return{r,pnl:t.risk>0?r*t.risk:null}};
+ const draw=()=>{
+  d.textContent='';d.append(el('h4',{textContent:'📒 交易日誌'}));
+  const closed=J.filter(t=>calc(t)).sort((a,b)=>(a.time||0)-(b.time||0)).map(t=>({...calc(t),t}));
+  const st=btStats(closed.map(c=>({r:c.r})));const pnl=closed.reduce((s,c)=>s+(c.pnl||0),0);
+  const cell=(k,v,c)=>el('div',{className:'tl-cell'},el('div',{textContent:k}),el('b',{style:c?`color:${c}`:'',textContent:v}));
+  d.append(el('div',{className:'tl-cells'},cell('已平倉',st.n),cell('勝率',st.n?(st.win*100).toFixed(1)+'%':'-'),cell('平均',st.n?fnum(st.avg)+' R':'-',st.avg>=0?cfg.up:cfg.dn),cell('累計',st.n?fnum(st.total)+' R':'-',st.total>=0?cfg.up:cfg.dn),cell('獲利因子',st.n?fnum(st.pf):'-'),cell('最大回撤',st.n?fnum(st.dd)+' R':'-'),cell('累計損益',pnl?(pnl>0?'+':'')+fnum(pnl)+' $':'-',pnl>=0?cfg.up:cfg.dn)));
+  if(st.n>1){const cv=el('canvas',{width:560,height:120,className:'tl-eq'});d.append(cv);const g=cv.getContext('2d'),c=st.curve,mn=Math.min(...c),mx=Math.max(...c),sp=(mx-mn)||1;g.strokeStyle='#787b86';g.lineWidth=1;const y0=110-(0-mn)/sp*100;g.beginPath();g.moveTo(0,y0);g.lineTo(560,y0);g.stroke();g.strokeStyle='#c792ea';g.lineWidth=2;g.beginPath();c.forEach((v,i)=>{const x=i/(c.length-1)*556+2,y=110-(v-mn)/sp*100;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+  // 表單
+  const inp=(ph,v,w,type='number')=>el('input',{type,placeholder:ph,value:v??'',step:'any',style:`width:${w||84}px`,title:ph});
+  const sym=inp('商品',p.sym,150,'text'),dir=el('select',{},el('option',{value:1,textContent:'多'}),el('option',{value:-1,textContent:'空'})),en=inp('進場價'),sl=inp('停損價'),ex=inp('出場價'),rk=inp('風險 $'),fe=inp('手續費 R'),nt=inp('備註',' ',180,'text');nt.value='';
+  const last=()=>{try{const v=p.view();return v[v.length-1].close}catch{return''}};
+  const add=el('button',{className:'on',textContent:'＋ 新增',onclick:()=>{
+   const t={id:uid(),sym:sym.value.trim().toUpperCase(),dir:+dir.value,entry:+en.value,sl:+sl.value,exit:ex.value===''?null:+ex.value,risk:+rk.value||0,fee:+fe.value||0,note:nt.value,time:Date.now()};
+   if(!t.sym||!(t.entry>0)||!(t.sl>0)||t.sl===t.entry){toast('請填商品、進場價、停損價（不可等於進場價）');return}
+   if(t.dir>0&&t.sl>t.entry||t.dir<0&&t.sl<t.entry){toast('停損方向不對：多單停損應低於進場價，空單應高於');return}
+   J.push(t);save();draw()}});
+  const fill=el('button',{textContent:'帶入現價',onclick:()=>{en.value=last()}});
+  d.append(el('div',{className:'tl-form'},sym,dir,en,fill,sl,ex,rk,fe,nt,add));
+  d.append(el('div',{className:'tl-note',textContent:'R = 每筆的風險單位：(出場−進場)×方向 ÷ |進場−停損| 再扣手續費。填了「風險 $」才會算損益金額。'}));
+  const tb=el('table',{className:'tl-tab'},el('thead',{},el('tr',{},...['時間','商品','方向','進場','停損','出場','R','損益','備註',''].map(t=>el('th',{textContent:t})))));const body=el('tbody');tb.append(body);
+  for(const t of J.slice().reverse()){const c=calc(t);
+   const tr=el('tr',{},el('td',{textContent:new Date(t.time).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}),el('td',{textContent:t.sym}),el('td',{textContent:t.dir>0?'多':'空',style:`color:${t.dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:String(t.entry)}),el('td',{textContent:String(t.sl)}),el('td',{textContent:t.exit==null?'未平倉':String(t.exit)}),el('td',{textContent:c?fnum(c.r):'-',style:c?`color:${c.r>=0?cfg.up:cfg.dn}`:''}),el('td',{textContent:c&&c.pnl!=null?fnum(c.pnl):'-'}),el('td',{textContent:t.note||''}));
+   const act=el('td',{});
+   if(t.exit==null)act.append(el('button',{textContent:'平倉',onclick:()=>{const v=prompt('出場價',last());if(v&&+v>0){t.exit=+v;save();draw()}}}));
+   act.append(el('button',{textContent:'刪',onclick:()=>{if(confirm('刪除這筆？')){J=J.filter(x=>x!==t);save();draw()}}}));tr.append(act);body.append(tr)}
+  d.append(el('div',{className:'tl-scroll'},tb));
+  d.append(el('div',{className:'foot'},el('button',{textContent:'匯出 CSV',onclick:()=>{const rows=[['時間','商品','方向','進場','停損','出場','R','損益','備註'],...J.map(t=>{const c=calc(t);return[new Date(t.time).toISOString(),t.sym,t.dir>0?'多':'空',t.entry,t.sl,t.exit??'',c?c.r.toFixed(3):'',c&&c.pnl!=null?c.pnl.toFixed(2):'',(t.note||'').replace(/"/g,'""')]})];const csv='﻿'+rows.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');const a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'交易日誌.csv'});a.click()}}),el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ };
+ draw();d.showModal();
+}
+/* ===== 資金費率／未平倉量 ===== */
+function fundingView(){
+ const d=toolDlg('fndlg'),p=pane_();d.append(el('h4',{textContent:'💹 資金費率與未平倉量'}));
+ const B='https://www.okx.com/api/v5/',get=async u=>{const j=await okxGet(B+u);if(j.code!=='0')throw new Error(j.msg||j.code);return j.data};
+ let sym=/-USDT-SWAP$/.test(p.sym)?p.sym:'BTC-USDT-SWAP';
+ const inp=el('input',{type:'text',value:sym,style:'width:180px',spellcheck:false}),go=el('button',{className:'on',textContent:'查詢'}),out=el('div',{className:'tl-out'});
+ d.append(el('div',{className:'tl-form'},inp,go),out,el('div',{className:'tl-note',textContent:'資料來自 OKX 公開介面，僅支援 OKX 的 USDT 永續合約（例如 BTC-USDT-SWAP）。資金費率為正＝多方付給空方（偏多擁擠）；負＝空方付給多方。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ const spark=(vals,col,fmt)=>{const cv=el('canvas',{width:520,height:90,className:'tl-eq'}),g=cv.getContext('2d');if(vals.length<2)return cv;const mn=Math.min(...vals),mx=Math.max(...vals),sp=(mx-mn)||1;g.strokeStyle=col;g.lineWidth=2;g.beginPath();vals.forEach((v,i)=>{const x=i/(vals.length-1)*516+2,y=82-(v-mn)/sp*74;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.fillStyle='#787b86';g.font='11px sans-serif';g.fillText(fmt(mx),4,10);g.fillText(fmt(mn),4,88);return cv};
+ const q=async()=>{
+  sym=inp.value.trim().toUpperCase();out.textContent='查詢中…';
+  if(!/-USDT-SWAP$/.test(sym)){out.textContent='請輸入 OKX 永續合約代號，例如 BTC-USDT-SWAP';return}
+  try{
+   const ccy=sym.split('-')[0];
+   const[fr,hist,oi,oiv]=await Promise.all([get('public/funding-rate?instId='+sym),get('public/funding-rate-history?instId='+sym+'&limit=60'),get('public/open-interest?instType=SWAP&instId='+sym),get('rubik/stat/contracts/open-interest-volume?ccy='+ccy+'&period=1H').catch(()=>[])]);
+   out.textContent='';const f=fr[0]||{},pct=v=>(+v*100).toFixed(4)+'%';
+   const cell=(k,v,c)=>el('div',{className:'tl-cell'},el('div',{textContent:k}),el('b',{style:c?`color:${c}`:'',textContent:v}));
+   const cur=+f.fundingRate,nxt=f.nextFundingRate!==''&&f.nextFundingRate!=null?+f.nextFundingRate:NaN;
+   const tm=t=>zfmt(+t/1000+28800).replace('T',' ');
+   const cells=[cell('目前資金費率',pct(cur),cur>=0?cfg.up:cfg.dn),Number.isFinite(nxt)?cell('預估下期',pct(nxt),nxt>=0?cfg.up:cfg.dn):null,cell('年化（×3×365）',(cur*3*365*100).toFixed(1)+'%'),f.fundingTime?cell('下次結算',tm(f.fundingTime)):null,oi[0]?cell('未平倉（張／幣）',(+oi[0].oiCcy).toLocaleString('en-US',{maximumFractionDigits:0})+' '+ccy):null].filter(Boolean);
+   out.append(el('div',{className:'tl-cells'},...cells));
+   const h=hist.slice().reverse().map(x=>+x.realizedRate||+x.fundingRate);
+   if(h.length>1){out.append(el('div',{className:'tl-sub',textContent:`近 ${h.length} 期資金費率（每 8 小時一期，約 ${Math.round(h.length/3)} 天）`}),spark(h,'#c792ea',v=>(v*100).toFixed(3)+'%'))}
+   const o=(oiv||[]).slice().reverse().map(x=>+x[1]).filter(Number.isFinite);
+   if(o.length>1){out.append(el('div',{className:'tl-sub',textContent:`${ccy} 合約未平倉量（全市場，近 ${o.length} 小時）`}),spark(o,'#4aa3ff',v=>v>=1e9?(v/1e9).toFixed(2)+'B':v>=1e6?(v/1e6).toFixed(1)+'M':String(Math.round(v))))}
+   else out.append(el('p',{className:'tl-note',textContent:'未平倉量歷史暫時取不到。'}));
+  }catch(e){out.textContent='查詢失敗：'+(e.message||e)}
+ };
+ go.onclick=q;inp.onkeydown=e=>{if(e.key==='Enter')q()};d.showModal();q();
+}
+function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView]],r.left,r.bottom+4)}
+function btView(){
+ const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
+ const names=Object.keys(onchart);
+ const sigsOf=name=>sigListOf(p,p.view(),name);
  d.append(el('h4',{textContent:`📊 回測報告　${p.sym}・${tfName(p.tf)}`}));
  if(!names.length){d.append(el('p',{textContent:'圖上還沒有指標。先加入一支有 alertcondition 的指標（例如「突破回測延續」），再回來回測。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));if(!d.open)d.showModal();return}
  const sel=(id,opts)=>el('select',{id},...opts.map(([v,t])=>el('option',{value:v,textContent:t})));
@@ -3732,7 +3857,7 @@ function openPanel(name){
 }
 setInterval(()=>{if(!document.hidden)pollWatch()},5000);
 let watchCur='';setInterval(()=>{if(panel==='watch'&&pane_()?.sym!==watchCur){watchCur=pane_()?.sym;watchDetail()}},500);
-$('#btBtn').onclick=btView;$('#aiLineBtn').onclick=()=>openPanel(panel==='ai'?'':'ai');$('#sWatch').onclick=()=>openPanel(panel==='watch'?'':'watch');$('#sCat').onclick=catModal;$('#sCal').onclick=()=>openPanel(panel==='cal'?'':'cal');$('#sChat').onclick=()=>openPanel(panel==='chat'?'':'chat');$('#sBook').onclick=()=>openPanel(panel==='book'?'':'book');
+$('#btBtn').onclick=btView;$('#toolsBtn').onclick=e=>toolsMenu(e.currentTarget);$('#aiLineBtn').onclick=()=>openPanel(panel==='ai'?'':'ai');$('#sWatch').onclick=()=>openPanel(panel==='watch'?'':'watch');$('#sCat').onclick=catModal;$('#sCal').onclick=()=>openPanel(panel==='cal'?'':'cal');$('#sChat').onclick=()=>openPanel(panel==='chat'?'':'chat');$('#sBook').onclick=()=>openPanel(panel==='book'?'':'book');
 $('#tradeBtn').onclick=()=>goTrade(pane_().sym);
 $('#saxisBtn').onclick=()=>window.open('saxis.html#sym='+encodeURIComponent(pane_().sym),'_blank','noopener');
 $('#sAlert').onclick=()=>openPanel(panel==='alert'?'':'alert');$('#alBtn').onclick=()=>openAlert(pane_());
@@ -3806,7 +3931,7 @@ function mbar(){
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['商品總覽',catModal],['搜尋商品',()=>$('#findBtn').click()],['圖表類型',()=>$('#ctBtn').click()],['單窗／雙窗',()=>$('#dual').click()],null,
-   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
+   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
    ['訂單表／最新成交',()=>$('#sBook').click()],['經濟日曆',()=>$('#sCal').click()],['記事本',()=>$('#sNote').click()],['好友／密語',()=>$('#sFriend').click()],['討論區',()=>$('#sChat').click()],null,
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
 }
