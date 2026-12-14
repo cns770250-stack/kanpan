@@ -253,7 +253,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 .cx-more{text-align:center;margin:16px 0}.cx-more button{padding:9px 22px;border-radius:10px;border:1px solid rgba(128,128,128,.35);background:none;color:inherit;cursor:pointer}.cx-empty{opacity:.6}
 @media(max-width:820px){.cx-grid{grid-template-columns:repeat(2,1fr)}.cx-b{flex-direction:column}.cx-nav{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid rgba(128,128,128,.2);padding:8px}.cx-n{white-space:nowrap;padding:8px 10px}.cx-n em{display:none}.cx-s{max-width:none}.cx-logo{display:none}}
 @media(max-width:520px){.cx-grid{grid-template-columns:1fr}.cx-h{flex-wrap:wrap;padding:12px}.cx-s{order:3;flex-basis:100%}}
-#dlg.toolsdlg{width:min(760px,95vw);max-width:none;max-height:88vh;overflow-y:auto}
+#dlg.toolsdlg{width:min(800px,95vw);max-width:none;max-height:88vh;overflow-y:auto}
 .tl-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0}.tl-row select{min-width:150px}
 .tl-btns{display:flex;gap:8px;margin:10px 0}.tl-prog{color:#787b86;font-size:12px;margin:4px 0}.tl-note{color:#787b86;font-size:12px;margin:8px 0;line-height:1.5}.tl-warn{color:#f0b90b}
 .tl-tab{width:100%;border-collapse:collapse;font-size:13px}.tl-tab th,.tl-tab td{padding:5px 6px;text-align:left;border-bottom:1px solid #2a2e39;white-space:nowrap}.tl-scroll{overflow-x:auto;max-width:100%}
@@ -261,6 +261,11 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 .tl-eq{width:100%;max-width:560px;height:auto;display:block;margin:6px 0}.tl-sub{margin-top:10px;font-size:12px;color:#787b86}
 .tl-form{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0}.tl-form input,.tl-form select{max-width:46vw}
 @media(max-width:700px){#dlg.toolsdlg{width:96vw;padding:12px}.tl-row{flex-direction:column;align-items:stretch}.tl-tab{font-size:12px}}
+.cal-tabs{display:flex;gap:4px;padding:8px;background:#161a22;border-radius:10px;margin:8px}.cal-tabs button{flex:1;padding:6px;border:0;border-radius:8px;background:transparent;color:inherit}.cal-tabs button.on{background:#2a2e39;font-weight:700}
+.cal-ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:0 8px 6px}.cal-ctl button.on{background:#2a2e39}.cal-list{flex:1;overflow-y:auto;padding:0 8px 8px;min-height:0}
+.cal-day{font-weight:700;margin:12px 0 6px}.cal-today{background:#2a2e39;border-radius:10px;padding:1px 8px;margin-left:6px;font-size:11px;font-weight:400}
+.cal-card{background:#161a22;border:1px solid #2a2e39;border-radius:10px;padding:8px 10px;margin:6px 0}.cal-card.soon{border-left:3px solid #4aa3ff}.cal-card.past{opacity:.55}
+.cal-r1{display:flex;gap:8px;align-items:baseline}.cal-t{color:#787b86;min-width:44px}.cal-n{flex:1;font-weight:600}.cal-s{color:#f0b90b}.cal-en{color:#787b86;font-size:11px;margin-left:52px}.cal-r3{display:flex;gap:10px;font-size:12px;color:#787b86;margin:4px 0 0 52px}.cal-r3 b{margin-left:auto;color:#4aa3ff}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -3530,12 +3535,61 @@ function chatView(box){
   e=>{msgs.textContent='';msgs.append(el('p',{textContent:e.code==='permission-denied'?'讀取被拒：請先更新 Firestore 規則（見 GZ後端設定.md 的討論區段落）':'讀取失敗：'+e.message}))});
  inp.onkeydown=async e=>{if(e.key!=='Enter'||e.isComposing)return;const t=inp.value.trim();if(!t)return;const n=(nm.value.trim()||(g.user.email||'').split('@')[0]||'匿名').slice(0,16);store.set('chatName',nm.value.trim());inp.value='';
   try{await fb.addDoc(col,{uid:g.user.uid,name:n,text:t.slice(0,300),at:fb.serverTimestamp()})}catch(x){alert(x.code==='permission-denied'?'送出失敗：Firestore 規則尚未更新':x.message)}}}
+const CALCN={USD:['美國','🇺🇸'],EUR:['歐元區','🇪🇺'],GBP:['英國','🇬🇧'],JPY:['日本','🇯🇵'],AUD:['澳洲','🇦🇺'],CAD:['加拿大','🇨🇦'],CHF:['瑞士','🇨🇭'],NZD:['紐西蘭','🇳🇿'],CNY:['中國','🇨🇳'],All:['全球','🌐']};
+const CALZH=[[/Core PCE Price Index/i,'核心 PCE 物價指數'],[/Core CPI/i,'核心 CPI'],[/Median CPI/i,'CPI 中位數'],[/Trimmed CPI/i,'CPI 截尾平均'],[/\bCPI\b/i,'消費者物價指數 CPI'],[/Core PPI/i,'核心 PPI'],[/\bPPI\b/i,'生產者物價指數 PPI'],[/Non-Farm Employment Change|Non-Farm Payrolls/i,'非農就業人數'],[/Unemployment Rate/i,'失業率'],[/Unemployment Claims/i,'初領失業金人數'],[/Employment Change/i,'就業人數變化'],[/ADP Non-Farm/i,'ADP 就業人數'],[/Average Hourly Earnings/i,'平均時薪'],[/Core Retail Sales/i,'核心零售銷售'],[/Retail Sales/i,'零售銷售'],[/Advance GDP|Prelim GDP|Final GDP|Second Estimate GDP|\bGDP\b/i,'國內生產毛額 GDP'],[/FOMC Meeting Minutes/i,'FOMC 會議紀錄'],[/FOMC Statement/i,'FOMC 聲明'],[/Federal Funds Rate/i,'聯邦基金利率決議'],[/FOMC Press Conference/i,'FOMC 記者會'],[/Official Bank Rate|Cash Rate|Interest Rate|Policy Rate|Rate Decision|Deposit Facility Rate|Main Refinancing Rate/i,'利率決議'],[/Monetary Policy Statement|Monetary Policy Summary|Rate Statement/i,'貨幣政策聲明'],[/Press Conference/i,'記者會'],[/MPC Official Bank Rate Votes/i,'央行利率投票結果'],[/Manufacturing PMI/i,'製造業 PMI'],[/Services PMI/i,'服務業 PMI'],[/ISM Manufacturing/i,'ISM 製造業指數'],[/ISM Services/i,'ISM 服務業指數'],[/Consumer Confidence/i,'消費者信心'],[/Consumer Sentiment/i,'消費者信心指數'],[/Trade Balance/i,'貿易帳'],[/Durable Goods/i,'耐久財訂單'],[/Industrial Production/i,'工業生產'],[/Crude Oil Inventories/i,'EIA 原油庫存'],[/Speaks/i,'官員談話'],[/Bank Holiday|Holiday/i,'假日休市'],[/Housing Starts/i,'新屋開工'],[/Building Permits/i,'建築許可'],[/JOLTS/i,'JOLTS 職缺'],[/Tankan/i,'日銀短觀'],[/Claimant Count/i,'申請失業救濟人數'],[/Inflation Rate/i,'通膨率'],[/Employment Cost/i,'僱用成本指數'],[/Personal Spending/i,'個人支出'],[/Personal Income/i,'個人所得']];
+const calZh=t=>{for(const[r,z]of CALZH)if(r.test(t)){const sfx=/\bm\/m\b/i.test(t)?' 月增率':/\by\/y\b/i.test(t)?' 年增率':/\bq\/q\b/i.test(t)?' 季增率':'';return z+sfx}return t};
+let _calCache=null,_calAlerted=store.get('calAlerted',{});
+async function calLoad(force){
+ if(!force&&_calCache&&Date.now()-_calCache.t<600000)return _calCache.ev;
+ const B=gzProxy()+'/nfs.faireconomy.media/',ev=[];let ok=0;
+ for(const f of['ff_calendar_thisweek.json','ff_calendar_nextweek.json']){try{const r=await fetch(B+f);if(!r.ok)continue;const j=await r.json();if(Array.isArray(j)){ok++;for(const e of j){const t=Date.parse(e.date);if(Number.isFinite(t))ev.push({id:f[12]+t+e.title+e.country,t,cur:e.country,title:e.title,imp:/high/i.test(e.impact)?3:/medium/i.test(e.impact)?2:/low/i.test(e.impact)?1:0,fc:e.forecast||'',pv:e.previous||''})}}}catch{}}
+ if(!ok)throw new Error('無法取得經濟數據（Worker 未更新或來源暫時限流）');
+ ev.sort((a,b)=>a.t-b.t);_calCache={t:Date.now(),ev};return ev}
+function calMarks(p,on,evs){
+ const k=p.key(),l=drawings[k]||[];if(!on&&!l.some(s=>s.cal))return;snapshot(k);const keep=l.filter(s=>!s.cal);
+ const add=on?evs.map(e=>({id:uid(),type:'vline',cal:true,color:'#f0b90b',width:1,dash:1,text:`${(CALCN[e.cur]||['',''])[1]} ${calZh(e.title).slice(0,14)}`,pts:[{t:Math.floor(e.t/1000)+28800,p:0}]})):[];
+ drawings[k]=[...keep,...add];save();rerender()}
+const calTick=()=>{try{const o=store.get('calOpt',{});if(!o.alert||!_calCache)return;const now=Date.now();for(const e of _calCache.ev){if(e.imp<(o.imp||3)||e.t<now||e.t-now>15*60000||_calAlerted[e.id])continue;_calAlerted[e.id]=1;store.set('calAlerted',_calAlerted);const m=`${(CALCN[e.cur]||['',''])[1]} ${Math.max(1,Math.round((e.t-now)/60000))} 分鐘後：${calZh(e.title)}${e.fc?'　預測 '+e.fc:''}${e.pv?'　前值 '+e.pv:''}`;gzToast('🗓 '+m);if(window.Notification&&Notification.permission==='granted')try{new Notification('經濟數據',{body:m})}catch{}}}catch{}};
+setInterval(calTick,30000);
 function calView(box){
- box.append(el('div',{className:'ph'},el('b',{textContent:'經濟日曆'}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})));
- const c=/^#?[0-9a-f]{6}$/i.test(cfg.bg)?cfg.bg.replace('#',''):'0e1116',lum=(parseInt(c.slice(0,2),16)*299+parseInt(c.slice(2,4),16)*587+parseInt(c.slice(4),16)*114)/1000;
- const o={colorTheme:lum>140?'light':'dark',isTransparent:true,width:'100%',height:'100%',locale:'zh_TW',importanceFilter:'0,1',countryFilter:'us,eu,jp,gb,tw,cn,au,ca,ch,nz'};
- const f=el('iframe',{src:'https://www.tradingview-widget.com/embed-widget/events/?locale=zh_TW#'+encodeURIComponent(JSON.stringify(o)),title:'經濟日曆'});f.style.cssText='flex:1;border:0;width:100%;min-height:0';
- box.append(f,el('p',{textContent:'資料由 TradingView 提供，樣式無法自訂。'}))}
+ const o=Object.assign({imp:3,mark:false,alert:false},store.get('calOpt',{})),sv=()=>store.set('calOpt',o);let tab='eco',day=0;
+ box.append(el('div',{className:'ph'},el('b',{textContent:'重要數據'}),el('button',{textContent:'✕',title:'關閉',onclick:()=>openPanel('')})));
+ const tb=el('div',{className:'cal-tabs'}),ctl=el('div',{className:'cal-ctl'}),list=el('div',{className:'cal-list'});
+ box.append(tb,ctl,list);
+ const tabBtn=(k,t)=>el('button',{textContent:t,className:tab===k?'on':'',onclick:()=>{tab=k;day=0;render()}});
+ const dayStr=t=>{const x=new Date(t);return`${x.getMonth()+1}/${x.getDate()}（週${'日一二三四五六'[x.getDay()]}）`};
+ const ymd=t=>{const x=new Date(t);return`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
+ const hm=t=>{const x=new Date(t);return String(x.getHours()).padStart(2,'0')+':'+String(x.getMinutes()).padStart(2,'0')};
+ const left=ms=>{const m=Math.round(ms/60000);return m<60?m+' 分鐘後':m<1440?Math.floor(m/60)+' 小時'+(m%60?m%60+' 分':'')+'後':Math.floor(m/1440)+' 天後'};
+ async function eco(){
+  ctl.append(el('select',{onchange:e=>{o.imp=+e.target.value;sv();render()}},...[[3,'★★★ 高影響'],[2,'★★ 以上'],[1,'全部']].map(([v,t])=>el('option',{value:v,textContent:t,selected:o.imp===v}))),
+   el('label',{className:'chk'},el('input',{type:'checkbox',checked:o.mark,onchange:e=>{o.mark=e.target.checked;sv();applyMarks()}}),'K 線標示'),
+   el('label',{className:'chk'},el('input',{type:'checkbox',checked:o.alert,onchange:e=>{o.alert=e.target.checked;sv();if(o.alert&&window.Notification&&Notification.permission==='default')Notification.requestPermission()}}),'提醒'));
+  list.textContent='載入中…';let ev;try{ev=await calLoad()}catch(e){list.textContent='';list.append(el('p',{textContent:e.message}),el('p',{className:'tl-note',textContent:'請確認已用最新的 worker.js 重新部署 Cloudflare Worker。'}),el('button',{textContent:'改用 TradingView 內嵌日曆',onclick:()=>{list.textContent='';tvFrame(list)}}));return}
+  if(!list.isConnected)return;list.textContent='';const now=Date.now(),f=ev.filter(e=>e.imp>=o.imp),next=now+86400000;let last='';
+  for(const e of f){if(e.t<now-3*3600000&&ymd(e.t)!==ymd(now))continue;const ds=ymd(e.t);if(ds!==last){last=ds;list.append(el('div',{className:'cal-day'},dayStr(e.t),ds===ymd(now)?el('span',{className:'cal-today',textContent:'今天'}):''))}
+   const past=e.t<now,[cn,fl]=CALCN[e.cur]||[e.cur,''];
+   list.append(el('div',{className:'cal-card'+(past?' past':'')+(!past&&e.t<next?' soon':'')},el('div',{className:'cal-r1'},el('span',{className:'cal-t',textContent:hm(e.t)}),el('span',{className:'cal-n',textContent:`${fl} ${cn} ${calZh(e.title)}`}),el('span',{className:'cal-s',textContent:'★'.repeat(e.imp)})),el('div',{className:'cal-en',textContent:e.title}),(e.fc||e.pv||!past&&e.t<next)?el('div',{className:'cal-r3'},el('span',{textContent:e.fc?'預測 '+e.fc:''}),el('span',{textContent:e.pv?'前值 '+e.pv:''}),el('b',{textContent:past?'已公布':e.t<next?left(e.t-now):''})):''))}
+  if(!last)list.append(el('p',{textContent:'這個篩選條件下沒有事件。'}));
+  list.append(el('p',{className:'tl-note',textContent:'時間為你電腦的當地時間。資料來源：Forex Factory（本週與下週）；事件名稱由系統自動對照成中文。「K 線標示」會在目前圖表上畫出黃色垂直線；「提醒」在事件前 15 分鐘跳通知。'}))}
+ function tvFrame(host){const c=/^#?[0-9a-f]{6}$/i.test(cfg.bg)?cfg.bg.replace('#',''):'0e1116',lum=(parseInt(c.slice(0,2),16)*299+parseInt(c.slice(2,4),16)*587+parseInt(c.slice(4),16)*114)/1000;const q={colorTheme:lum>140?'light':'dark',isTransparent:true,width:'100%',height:'100%',locale:'zh_TW',importanceFilter:'0,1',countryFilter:'us,eu,jp,gb,tw,cn,au,ca,ch,nz'};const f=el('iframe',{src:'https://www.tradingview-widget.com/embed-widget/events/?locale=zh_TW#'+encodeURIComponent(JSON.stringify(q)),title:'經濟日曆'});f.style.cssText='border:0;width:100%;height:70vh';host.append(f)}
+ async function applyMarks(){try{const ev=await calLoad();const sel=ev.filter(e=>e.imp>=Math.max(o.imp,2)&&e.t>Date.now()-86400000);calMarks(pane_(),o.mark,sel)}catch{}}
+ const NQ={};
+ async function nq(kind,ds){const k=kind+ds;if(NQ[k])return NQ[k];const r=await fetch(`${gzProxy()}/api.nasdaq.com/api/calendar/${kind}?date=${ds}`);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();return NQ[k]=kind==='earnings'?(j.data?.rows||[]):(j.data?.calendar?.rows||[])}
+ async function corp(kind){
+  const days=[...Array(7)].map((_,i)=>Date.now()+i*86400000).filter(t=>![0,6].includes(new Date(t).getDay()));
+  ctl.append(...days.map((t,i)=>el('button',{className:i===day?'on':'',textContent:dayStr(t).replace(/（週/,' 週').replace('）',''),onclick:()=>{day=i;render()}})));
+  list.textContent='載入中…';const ds=ymd(days[day]);let rows;try{rows=await nq(kind,ds)}catch(e){list.textContent='取得失敗：'+(e.message||e)+'（需要最新的 worker.js，或來源暫時限流）';return}
+  list.textContent='';if(!rows.length){list.append(el('p',{textContent:'這天沒有資料。'}));return}
+  const cap=v=>+String(v||'').replace(/[^0-9.]/g,'')||0;
+  if(kind==='earnings')rows=rows.slice().sort((a,b)=>cap(b.marketCap)-cap(a.marketCap)).slice(0,40);else rows=rows.slice(0,60);
+  for(const r of rows){const sym=r.symbol,go=()=>{if(keyed()){openPanel('');setSymbol('STK/'+sym)}};
+   list.append(el('div',{className:'cal-card',style:keyed()?'cursor:pointer':'',onclick:go},el('div',{className:'cal-r1'},el('span',{className:'cal-t',textContent:sym}),el('span',{className:'cal-n',textContent:r.name||r.companyName||''}),kind==='earnings'?el('span',{className:'cal-s',textContent:/pre/.test(r.time||'')?'盤前':/after/.test(r.time||'')?'盤後':''}):''),
+    el('div',{className:'cal-r3'},...(kind==='earnings'?[el('span',{textContent:'EPS 預估 '+(r.epsForecast||'-')}),el('span',{textContent:'去年 '+(r.lastYearEPS||'-')}),el('span',{textContent:r.marketCap||''})]:[el('span',{textContent:'每股 $'+(r.dividend_Rate??'-')}),el('span',{textContent:'發放 '+(r.payment_Date||'-')}),el('span',{textContent:'年配 $'+(r.indicated_Annual_Dividend??'-')})]))))}
+  list.append(el('p',{className:'tl-note',textContent:'資料來源：Nasdaq（美股）。依市值排序，只列前 '+(kind==='earnings'?40:60)+' 筆。'+(keyed()?'點一下可開啟該股圖表。':'')}))}
+ function render(){tb.textContent='';ctl.textContent='';tb.append(tabBtn('eco','經濟數據'),tabBtn('earn','財報'),tabBtn('div','除息'));if(tab==='eco')eco();else corp(tab==='earn'?'earnings':'dividends')}
+ render();calLoad().catch(()=>{});
+}
 // ───────── AI 標線：規則演算法自動畫支撐壓力區、趨勢線、關鍵價位 ─────────
 function aiAnalyze(p){
  const d=p.view().slice(-600),n=d.length;if(n<60)return null;
@@ -3682,6 +3736,48 @@ function pickSigs(cur){
 }
 function toolDlg(cls){const d=$('#dlg');if(d.open)d.close();d.oncancel=null;d.textContent='';d.classList.add('toolsdlg');if(cls)d.classList.add(cls);d.addEventListener('close',()=>{d.classList.remove('toolsdlg');if(cls)d.classList.remove(cls)},{once:true});return d}
 const fnum=(v,k=2)=>Number.isFinite(v)?(+v.toFixed(k)).toString():'∞';
+/* ===== AI 歷史推演：用已載入的真實 K 棒找相似走勢，看之後怎麼走 ===== */
+function histView(){
+ const d=toolDlg('histdlg'),p=pane_();let W=24,H=24,NP=50,hz=2;
+ d.append(el('h4',{textContent:`🔮 AI 歷史推演　${shortSym(p.sym)}・${tfName(p.tf)}`}));
+ const selW=el('select',{},...[16,24,36,48].map(v=>el('option',{value:v,textContent:'比對 '+v+' 根',selected:v===W}))),selH=el('select',{},...[12,24,48].map(v=>el('option',{value:v,textContent:'推演 '+v+' 根',selected:v===H}))),selN=el('select',{},...[20,50,100].map(v=>el('option',{value:v,textContent:v+' 段',selected:v===NP})));
+ const more=el('button',{textContent:'載入更多歷史',onclick:async()=>{more.disabled=true;more.textContent='載入中…';for(let k=0;k<8&&!p.done;k++){await p.older();await new Promise(r=>setTimeout(r,200))}more.disabled=false;more.textContent='載入更多歷史';run()}});
+ const head=el('div',{className:'tl-form'},selW,selH,selN,more),cv=el('canvas',{width:760,height:340,className:'tl-eq',style:'max-width:760px;background:#0f1218;border-radius:8px'}),tabs=el('div',{className:'tl-form'}),stat=el('div',{className:'tl-out'}),note=el('div',{className:'tl-note'});
+ d.append(head,cv,tabs,stat,note,el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ function run(){
+  W=+selW.value;H=+selH.value;NP=+selN.value;const D=p.view(),n=D.length,c=D.map(x=>x.close);
+  stat.textContent='';tabs.textContent='';
+  if(n<W+H+60){stat.textContent=`資料只有 ${n} 根，不夠比對（至少需要約 ${W+H+60} 根）。按「載入更多歷史」。`;return}
+  const z=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length,sd=Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)||1;return a.map(v=>(v-m)/sd)};
+  const cur=z(c.slice(n-W)),cand=[];
+  for(let e=W-1;e+H<n-W;e++){const w=z(c.slice(e-W+1,e+1));let s=0;for(let i=0;i<W;i++)s+=w[i]*cur[i];cand.push({e,s:s/W})}
+  cand.sort((a,b)=>b.s-a.s);const pick=[];for(const q of cand){if(pick.length>=NP)break;if(pick.every(x=>Math.abs(x.e-q.e)>=W/2))pick.push(q)}
+  if(pick.length<5){stat.textContent='找不到足夠的相似走勢。';return}
+  const paths=pick.map(q=>{const b=c[q.e],a=[0];for(let h=1;h<=H;h++)a.push(c[q.e+h]/b-1);return{...q,a}});
+  const term=h=>paths.map(x=>x.a[h]),sdv=a=>{const m=a.reduce((s,v)=>s+v,0)/a.length;return Math.sqrt(a.reduce((s,v)=>s+(v-m)**2,0)/a.length)};
+  const thr=Math.max(.0002,.25*sdv(term(H))),cl=h=>{const t=term(h);return{up:t.filter(v=>v>thr).length,dn:t.filter(v=>v<-thr).length,fl:t.filter(v=>Math.abs(v)<=thr).length}};
+  const hs=[Math.round(H/3),Math.round(H*2/3),H],col={up:cfg.up,dn:cfg.dn,fl:'#c792ea'};
+  const med=h=>{const t=term(h).slice().sort((a,b)=>a-b);return t[t.length>>1]};
+  const draw=()=>{
+   const g=cv.getContext('2d'),w=cv.width,hh=cv.height;g.clearRect(0,0,w,hh);
+   const hz_=hs[hz],all=paths.flatMap(x=>x.a),mx=Math.max(...all.map(Math.abs),.001)*1.05,cur_=c.slice(n-W),cm=cur_[W-1],cr=cur_.map(v=>v/cm-1),cmax=Math.max(...cr.map(Math.abs),mx);
+   const X0=10,XS=w*.40,XE=w-60,Y=v=>hh/2-v/cmax*(hh/2-20);
+   g.strokeStyle='#2a2e39';g.lineWidth=1;g.beginPath();g.moveTo(X0,Y(0));g.lineTo(XE,Y(0));g.stroke();g.beginPath();g.moveTo(XS,10);g.lineTo(XS,hh-10);g.stroke();
+   g.strokeStyle='#d1d4dc';g.lineWidth=1.5;g.beginPath();cr.forEach((v,i)=>{const x=X0+i/(W-1)*(XS-X0);i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke();
+   for(const x of paths){const t=x.a[hz_],k=t>thr?'up':t<-thr?'dn':'fl';g.strokeStyle=col[k]+'55';g.lineWidth=1;g.beginPath();for(let h=0;h<=hz_;h++){const px=XS+h/H*(XE-XS);h?g.lineTo(px,Y(x.a[h])):g.moveTo(px,Y(0))}g.stroke()}
+   g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();for(let h=0;h<=hz_;h++){const px=XS+h/H*(XE-XS),m=med(h);h?g.lineTo(px,Y(m)):g.moveTo(px,Y(0))}g.stroke();
+   g.fillStyle='#787b86';g.font='12px sans-serif';g.fillText('目前走勢（'+W+' 根）',X0,16);g.fillText('相似走勢之後 '+hz_+' 根（白線＝中位數）',XS+8,16);
+   g.fillText((cmax*100).toFixed(2)+'%',XE+6,Y(cmax)+4);g.fillText('0%',XE+6,Y(0)+4);g.fillText((-cmax*100).toFixed(2)+'%',XE+6,Y(-cmax)+4);
+  };
+  hs.forEach((h,i)=>{const r=cl(h),t=r.up+r.dn+r.fl,bar=el('div',{style:'display:flex;height:5px;gap:2px;margin-top:4px'},...['up','fl','dn'].map(k=>el('i',{style:`flex:${Math.max(r[k],.2)};background:${col[k]};border-radius:3px`})));
+   tabs.append(el('button',{className:i===hz?'on':'',style:'min-width:110px',onclick:()=>{hz=i;draw();[...tabs.children].forEach((b,j)=>b.classList.toggle('on',j===i));fill()}},el('div',{textContent:`第 ${h} 根`}),bar))});
+  const fill=()=>{const h=hs[hz],r=cl(h),t=paths.length,pc=v=>(v/t*100).toFixed(1)+'%',m=med(h);stat.textContent='';
+   stat.append(el('div',{className:'tl-cells'},...[['上漲',r.up,col.up],['盤整',r.fl,col.fl],['下跌',r.dn,col.dn]].map(([k,v,cc])=>el('div',{className:'tl-cell'},el('div',{textContent:`第 ${h} 根・${k}`}),el('b',{style:`color:${cc}`,textContent:`${pc(v)}（${v} 段）`}))),el('div',{className:'tl-cell'},el('div',{textContent:'中位數漲跌'}),el('b',{textContent:(m*100).toFixed(2)+'%'}))))};
+  note.textContent=`在已載入的 ${n} 根 K 棒裡，找出與最近 ${W} 根形狀最像（相關係數 ${(pick.at(-1).s).toFixed(2)}～${pick[0].s.toFixed(2)}）的 ${pick.length} 段（彼此不重疊），統計它們之後的走勢。收盤漲跌幅在 ±${(thr*100).toFixed(2)}% 內算盤整。這是歷史統計，不是預測，過去相似不代表未來會重演；歷史越長（按「載入更多歷史」）參考性越高。`;
+  draw();fill();
+ }
+ selW.onchange=selH.onchange=selN.onchange=run;d.showModal();run();
+}
 /* ===== 多商品掃描 ===== */
 function scanView(){
  const d=toolDlg(),p=pane_(),names=Object.keys(onchart);
@@ -3788,7 +3884,7 @@ function fundingView(){
  };
  go.onclick=q;inp.onkeydown=e=>{if(e.key==='Enter')q()};d.showModal();q();
 }
-function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView]],r.left,r.bottom+4)}
+function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView]],r.left,r.bottom+4)}
 function btView(){
  const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
  const names=Object.keys(onchart);
@@ -3931,7 +4027,7 @@ function mbar(){
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['商品總覽',catModal],['搜尋商品',()=>$('#findBtn').click()],['圖表類型',()=>$('#ctBtn').click()],['單窗／雙窗',()=>$('#dual').click()],null,
-   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
+   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
    ['訂單表／最新成交',()=>$('#sBook').click()],['經濟日曆',()=>$('#sCal').click()],['記事本',()=>$('#sNote').click()],['好友／密語',()=>$('#sFriend').click()],['討論區',()=>$('#sChat').click()],null,
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
 }
