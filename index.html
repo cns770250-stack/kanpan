@@ -545,6 +545,8 @@ for(const k in drawings)drawings[k].forEach(s=>{if(s.type==='fib'&&typeof s.leve
 const segDist=(m,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((m.x-a.x)*dx+(m.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a.x+t*dx-m.x,a.y+t*dy-m.y)};
 const P_=(x,y)=>({x,y}),add=(a,b)=>P_(a.x+b.x,a.y+b.y),sub=(a,b)=>P_(a.x-b.x,a.y-b.y),mul=(a,k)=>P_(a.x*k,a.y*k),mid=(a,b)=>mul(add(a,b),.5),len=a=>Math.hypot(a.x,a.y);
 const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
+const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',1],[.382,'#1a8fa0',1],[.5,'#4caf50',1],[.618,'#1b8a78',1],[.705,'#8b2a35',0],[.75,'#2a4a9a',1],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',1],[.382,'#1a8fa0',1],[.5,'#4caf50',1],[.618,'#1b8a78',1],[.75,'#2a4a9a',1],[1,'#787b86',1]];
+const gLv=(s,k)=>s[k]||(s[k]=(k==='plv'?GPL0:GTL0).map(([v,c,on])=>({v,c,on:!!on})));
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
 // 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
@@ -674,7 +676,14 @@ function render(g,pane,s,z,pw,ph){
  case'fibwedge':{const r=len(sub(b,a)),k1=Math.atan2(b.y-a.y,b.x-a.x),k2=Math.atan2(c.y-a.y,c.x-a.x);let d=k2-k1;d=Math.atan2(Math.sin(d),Math.cos(d));line(a,b);line(a,add(a,P_(r*Math.cos(k2),r*Math.sin(k2))));levels().filter(l=>l.v>0).forEach(l=>ell(a.x,a.y,r*l.v,r*l.v,k1,k1+d,l.c));break}
  case'fibspiral':{const r=len(sub(b,a))||1,k=Math.atan2(b.y-a.y,b.x-a.x),g_=Math.log(1.618)/(Math.PI/2),pts=[];for(let q=-4*Math.PI;q<4*Math.PI;q+=.12){const R=r*Math.exp(g_*q);pts.push(P_(a.x+R*Math.cos(q+k),a.y+R*Math.sin(q+k)));if(R>3000)break}path(pts);ray(a,b,'#787b86');break}
  case'pitchfan':{line(b,c,'#787b86');ray(a,mid(b,c));[0,.25,.382,.5,.618,.75,1].forEach((v,i)=>ray(a,add(b,mul(sub(c,b),v)),FIBC[i]));break}
- case'gannbox':case'gannfixed':case'gannsquare':{let q=b;if(t==='gannfixed'){const m=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));q=P_(a.x+m*Math.sign(b.x-a.x||1),a.y+m*Math.sign(b.y-a.y||1))}
+ case'gannbox':{
+  const PL=gLv(s,'plv').filter(l=>l.on),TL=gLv(s,'tlv').filter(l=>l.on),w=b.x-a.x,h=b.y-a.y,rv=!!s.reverse,yy=v=>a.y+h*(rv?1-v:v),xx=v=>a.x+w*v,sz=s.size||12;
+  if(s.fill!==false){const Y=PL.map(l=>({y:yy(l.v),c:l.c})).sort((m,n)=>m.y-n.y);Y.forEach((l,i)=>{if(i){g.fillStyle=hex(l.c,s.bgA??.12);g.fillRect(a.x,Y[i-1].y,w,l.y-Y[i-1].y)}})}
+  PL.forEach(l=>{const y=yy(l.v);line(P_(a.x,y),P_(b.x,y),l.c);const lab=String(l.v);if(s.labL!==false)text(lab,a.x-4,y+4,l.c,'right');if(s.labR)text(lab,b.x+4,y+4,l.c,'left')});
+  TL.forEach(l=>{const x=xx(l.v);line(P_(x,a.y),P_(x,b.y),l.c);const lab=String(l.v);if(s.labT!==false)text(lab,x,Math.min(a.y,b.y)-3,l.c,'center');if(s.labB)text(lab,x,Math.max(a.y,b.y)+sz,l.c,'center')});
+  if(s.gAng){const o=P_(a.x,rv?b.y:a.y),sx=Math.sign(w||1),dy=(rv?-1:1)*Math.sign(h||1),H=Math.abs(h),W=Math.abs(w),c=s.gAngC||'#787b86';[[1,1],[1,2],[2,1],[1,3],[3,1],[1,4],[4,1],[1,8],[8,1]].forEach(([m,n])=>line(o,P_(o.x+sx*W*Math.min(1,n/m),o.y+dy*H*Math.min(1,m/n)),c))}
+  break}
+ case'gannfixed':case'gannsquare':{let q=b;if(t==='gannfixed'){const m=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));q=P_(a.x+m*Math.sign(b.x-a.x||1),a.y+m*Math.sign(b.y-a.y||1))}
   const w=q.x-a.x,h=q.y-a.y,steps=t==='gannbox'?[0,.25,.382,.5,.618,.75,1]:[0,.2,.4,.6,.8,1];box(a.x,a.y,w,h,hex(col,.05));
   steps.forEach((v,i)=>{line(P_(a.x+w*v,a.y),P_(a.x+w*v,q.y),FIBC[i]);line(P_(a.x,a.y+h*v),P_(q.x,a.y+h*v),FIBC[i]);if(t==='gannbox'){text(String(v),a.x+w*v,a.y-3,FIBC[i],'center');text(String(v),a.x-4,a.y+h*v+4,FIBC[i],'right')}});
   if(t!=='gannbox'){line(a,q);line(a,P_(q.x,a.y+h/2));line(a,P_(a.x+w/2,q.y));steps.slice(1).forEach(v=>{const pts=[];for(let k=0;k<=24;k++){const r=k/24*Math.PI/2;pts.push(P_(a.x+w*v*Math.cos(r),a.y+h*v*Math.sin(r)))}path(pts)})}break}
@@ -1903,7 +1912,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','vFmt','labH','labV','showT','vis','text'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
@@ -1930,7 +1939,7 @@ function openTree(pane){
 const TPOS=[['tl','左上'],['tc','置頂'],['tr','右上'],['ml','靠左'],['mc','置中'],['mr','靠右'],['bl','左下'],['bc','置下'],['br','右下']];
 function openProps(pane,s,keep){
  if(isPos(s))return openPosProps(pane,s);
- if(s.type==='fib'||s.type==='fibext'||s.type==='frvp'||s.type==='avp')return openFibProps(pane,s);
+ if(s.type==='fib'||s.type==='fibext'||s.type==='gannbox'||s.type==='frvp'||s.type==='avp')return openFibProps(pane,s);
  const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
  const input=(type,value,on,extra={})=>el('input',{type,value,...extra,oninput:e=>on(e.target.value,e.target)});
@@ -1998,7 +2007,7 @@ function openFibProps(pane,s,keep){
  const isV=s.type==='frvp'||s.type==='avp';let tab=openFibProps.tab||'st',done=false;if(isV&&!['in','st','xy','vis'].includes(tab))tab='in';if(!isV&&tab==='in')tab='st';
  const body=el('div',{className:'fibbody'}),tabs=el('div',{className:'tabs'});
  // 補上常用比例（預設不勾選），格子才和 TradingView 一樣可以直接勾
- const pad=()=>{for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
+ const pad=()=>{if(s.type==='gannbox')return;for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
  const row=(label,...n)=>body.append(el('div',{className:'prow'},typeof label==='string'?el('span',{textContent:label}):label,...n));
  const check=(value,label,on)=>el('label',{className:'chk'},el('input',{type:'checkbox',checked:value,onchange:e=>on(e.target.checked)}),label);
  const sel_=(value,opts,on,title='')=>el('select',{title,onchange:e=>on(e.target.value)},...opts.map(([v,t])=>el('option',{value:v,textContent:t,selected:String(v)===String(value)})));
@@ -2029,7 +2038,20 @@ function openFibProps(pane,s,keep){
    row(check(!!s.devPoc,'發展中 POC',v=>s.devPoc=v),cc('devPocC','#fbc02d'));
    row(check(!!s.devVa,'發展中 VA 上/下緣',v=>s.devVa=v),cc('devVaC','#2962ff'));
   }
-  if(tab==='st'&&!isV){
+  if(tab==='st'&&s.type==='gannbox'){
+   const grid_=(title,key)=>{body.append(el('h4',{textContent:title}));const gr=el('div',{className:'fibgrid'});for(const l of gLv(s,key)){const bx=el('div',{className:l.on?'':'off'});bx.append(el('input',{type:'checkbox',checked:l.on,onchange:e=>{l.on=e.target.checked;bx.classList.toggle('off',!l.on)}}),num(l.v,v=>l.v=v),color(l.c,v=>l.c=v));gr.append(bx)}body.append(gr)};
+   row('線型',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
+   grid_('價格水平','plv');
+   row(check(s.labL!==false,'左標籤',v=>s.labL=v));row(check(!!s.labR,'右邊標籤',v=>s.labR=v));
+   grid_('時間水平','tlv');
+   row(check(s.labT!==false,'上方標籤',v=>s.labT=v));row(check(!!s.labB,'底部標籤',v=>s.labB=v));
+   row(check(s.fill!==false,'背景',v=>s.fill=v),el('input',{type:'range',min:0,max:.6,step:.02,value:s.bgA??.12,title:'背景濃度',oninput:e=>s.bgA=+e.target.value}));
+   row('使用一個顏色',color(gLv(s,'plv')[0].c,v=>{[...gLv(s,'plv'),...gLv(s,'tlv')].forEach(l=>l.c=v);draw()},'把所有水平線改成同一個顏色'));
+   row(check(!!s.gAng,'角度',v=>s.gAng=v),color(s.gAngC||'#787b86',v=>s.gAngC=v));
+   row(check(!!s.reverse,'反轉',v=>s.reverse=v));
+   row('字型大小',sel_(s.size||12,[...new Set([8,10,11,12,13,14,16,20,s.size||12])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
+  }
+  if(tab==='st'&&!isV&&s.type!=='gannbox'){
    pad();
    row(check(s.trend!==false,'趨勢線',v=>s.trend=v),color(s.trendColor||'#787b86',v=>s.trendColor=v),sel_(s.trendDash??1,LINES,v=>s.trendDash=+v));
    row('水平線',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
@@ -3897,7 +3919,15 @@ function fundingView(){
  };
  go.onclick=q;inp.onkeydown=e=>{if(e.key==='Enter')q()};d.showModal();q();
 }
-function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView]],r.left,r.bottom+4)}
+function backupView(){
+ const d=toolDlg();d.append(el('h4',{textContent:'💾 備份／還原設定'}));
+ d.append(el('p',{className:'tl-note',textContent:'把所有範本（斐波那契、繪圖、指標、日誌、自選、版面…）匯出成一個檔案存起來；換電腦或資料不見時可匯入還原。'}));
+ const f=el('input',{type:'file',accept:'.json',style:'display:none'});
+ f.onchange=async()=>{try{const j=JSON.parse(await f.files[0].text());const ks=Object.keys(j).filter(k=>k.startsWith('kb_'));if(!ks.length)throw 0;if(!confirm(`還原 ${ks.length} 項設定？同名的會被覆蓋。`))return;const l=getLts();ks.forEach(k=>{localStorage.setItem(k,j[k]);l[k]=Date.now()});setLts(l);sessionStorage.removeItem('gz_sync');location.reload()}catch{toast('這不是有效的備份檔')}};
+ d.append(el('div',{className:'tl-btns'},el('button',{className:'on',textContent:'匯出備份',onclick:()=>{const o={};Object.keys(localStorage).filter(k=>k.startsWith('kb_')).forEach(k=>o[k]=localStorage.getItem(k));const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'})),download:'看盤備份_'+new Date().toISOString().slice(0,10)+'.json'});a.click()}}),el('button',{textContent:'匯入還原',onclick:()=>f.click()})),f,el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ d.showModal();
+}
+function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['💾 備份／還原設定',backupView]],r.left,r.bottom+4)}
 function btView(){
  const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
  const names=Object.keys(onchart);
@@ -4040,7 +4070,7 @@ function mbar(){
    [locked?'🔒 解除鎖定畫線':'🔓 鎖定全部畫線',()=>$('[data-act=lock]').click()],['顯示／隱藏…',()=>eyeMenu(b)],['移除…',()=>trashMenu(b)],null,
    [document.body.classList.contains('ranges')?'收起時間區間列':'時間區間／跳到日期',()=>{document.body.classList.toggle('ranges');dispatchEvent(new Event('resize'))}],
    ['商品總覽',catModal],['搜尋商品',()=>$('#findBtn').click()],['圖表類型',()=>$('#ctBtn').click()],['單窗／雙窗',()=>$('#dual').click()],null,
-   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
+   ['✦ AI 標線',()=>$('#aiLineBtn').click()],['📊 回測報告',btView],['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['💾 備份／還原設定',backupView],['AI 分析',()=>$('#aiBtn').click()],['回放',()=>$('#rpBtn').click()],['截圖下載',()=>$('#shotBtn').click()],null,
    ['訂單表／最新成交',()=>$('#sBook').click()],['經濟日曆',()=>$('#sCal').click()],['記事本',()=>$('#sNote').click()],['好友／密語',()=>$('#sFriend').click()],['討論區',()=>$('#sChat').click()],null,
    ['交易所下單',()=>$('#tradeBtn').click()],['賽克斯',()=>$('#saxisBtn').click()],['操作說明',mobileHelp]],r.right-230,r.top-8)}));
 }
@@ -4246,19 +4276,34 @@ async function boot(){
 }
 async function getCounter(){try{const s=await fb.getDoc(fb.doc(db,'meta','counter'));counter=s.exists()?s.data():null}catch{counter=null}return counter}
 // ---- 每人獨立：資料存在 users/{uid}/kv ----
+const getLts=()=>{try{return JSON.parse(localStorage.getItem('gz_lts')||'{}')||{}}catch{return{}}},setLts=o=>{try{localStorage.setItem('gz_lts',JSON.stringify(o))}catch{}};
 async function pull(){
  if(sessionStorage.getItem('gz_sync')===user.uid)return;
  const snap=await fb.getDocs(fb.collection(db,'users',user.uid,'kv'));
- sessionStorage.setItem('gz_sync',user.uid);
- if(snap.empty){lsKeys().forEach(push);return}
- clearLocal();snap.forEach(d=>{try{localStorage.setItem(d.id,d.data().v)}catch{}});location.reload();
+ // 換帳號才清本機；同一帳號用「誰比較新」合併，不再整批用雲端覆蓋本機（避免尚未上傳的新範本消失）
+ const owner=localStorage.getItem('gz_owner');
+ if(owner&&owner!==user.uid){clearLocal();localStorage.removeItem('gz_lts')}
+ try{localStorage.setItem('gz_owner',user.uid)}catch{}
+ const lts=getLts(),remote=new Set();let changed=false;
+ snap.forEach(d=>{const k=d.id,x=d.data(),rv=x.v,rts=x.ts||0,lv=localStorage.getItem(k),lt=lts[k]||0;remote.add(k);
+  if(lv===rv){sent.set(k,rv);return}
+  if(lv!=null&&(rts?lt>rts:true)){if(!lts[k])lts[k]=Date.now();push(k);return}
+  try{localStorage.setItem(k,rv);lts[k]=rts;changed=true}catch{}});
+ lsKeys().forEach(k=>{if(!remote.has(k)){if(!lts[k])lts[k]=Date.now();push(k)}});
+ setLts(lts);sessionStorage.setItem('gz_sync',user.uid);
+ try{navigator.storage?.persist?.()}catch{}
+ if(changed)location.reload();
 }
 const dirty=new Set();let tm=0;
-const sent=new Map();let quotaOff=false;
-function push(k){dirty.add(k);clearTimeout(tm);tm=setTimeout(flush,20000)}
-async function flush(){if(!user||st!=='approved'||quotaOff)return;const ks=[...dirty];dirty.clear();
- for(const k of ks){const v=localStorage.getItem(k);if(v==null||v.length>900000||sent.get(k)===v)continue;try{await fb.setDoc(fb.doc(db,'users',user.uid,'kv',k),{v});sent.set(k,v)}catch(e){console.warn(e);if(/resource-exhausted|quota/i.test(String(e&&(e.code||e.message)))){quotaOff=true;break}}}}
-const _set=store.set;store.set=function(k,v){_set.call(store,k,v);if(user&&st==='approved')push('kb_'+k)};
+const sent=new Map();let quotaOff=false,warned=0;
+const FAST=/fibsets|tpl|scripts|journal|wstabs|aiOpt|tblOff|tblLock|templ|watch/;
+function push(k){dirty.add(k);clearTimeout(tm);tm=setTimeout(flush,[...dirty].some(x=>FAST.test(x))?3000:20000)}
+async function flush(){if(!user||st!=='approved')return;if(quotaOff){if(!warned++)window.gzToast?.('☁ 雲端同步暫停（Firebase 今日額度用完）。資料仍存在這台電腦，明天會自動補傳。');return}
+ const ks=[...dirty];dirty.clear();const lts=getLts();
+ for(const k of ks){const v=localStorage.getItem(k);if(v==null||sent.get(k)===v)continue;if(v.length>900000){if(!warned++)window.gzToast?.('☁ 有一項資料太大（超過 900KB）無法雲端同步，只存在本機；建議用「備份」匯出。');continue}
+  try{await fb.setDoc(fb.doc(db,'users',user.uid,'kv',k),{v,ts:lts[k]||Date.now()});sent.set(k,v)}catch(e){console.warn(e);dirty.add(k);if(/resource-exhausted|quota/i.test(String(e&&(e.code||e.message)))){quotaOff=true;break}}}}
+const _set=store.set;store.set=function(k,v){_set.call(store,k,v);const l=getLts();l['kb_'+k]=Date.now();setLts(l);if(user&&st==='approved')push('kb_'+k)};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'&&dirty.size)flush()});
 addEventListener('pagehide',()=>{if(dirty.size)flush()});
 // ---- 功能鎖 ----
 document.addEventListener('click',e=>{if(st==='approved')return;const b=e.target.closest(GATE.join(','));if(!b)return;e.preventDefault();e.stopImmediatePropagation();open('此功能需註冊並通過審核才能使用')},true);
