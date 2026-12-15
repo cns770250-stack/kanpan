@@ -655,7 +655,10 @@ function render(g,pane,s,z,pw,ph){
   let x1=t==='fib'?Math.min(a.x,b.x):c.x,x2=t==='fib'?Math.max(a.x,b.x):c.x+Math.max(120,Math.abs(b.x-a.x));
   if(s.extL)x1=0;if(s.extR)x2=pw;
   const L=levels().map(l=>{const v=s.reverse?1-l.v:l.v,p=p0+span*v;return{...l,p,y:pane.Y(p)}}).sort((m,n)=>m.y-n.y);
-  L.forEach((l,i)=>{if(i&&s.fill!==false){g.fillStyle=hex(l.c,s.bgA??.08);g.fillRect(x1,L[i-1].y,x2-x1,l.y-L[i-1].y)}});
+  if(s.pd&&t==='fib'){const yA=pane.Y(p0),yB=pane.Y(p0+span),yM=(yA+yB)/2,top=Math.min(yA,yB),bot=Math.max(yA,yB),al=s.bgA??.08;
+   g.fillStyle=hex(s.pdUp||'#f23645',al);g.fillRect(x1,top,x2-x1,yM-top);g.fillStyle=hex(s.pdDn||'#089981',al);g.fillRect(x1,yM,x2-x1,bot-yM)}
+  else L.forEach((l,i)=>{if(i&&s.fill!==false){g.fillStyle=hex(l.c,s.bgA??.08);g.fillRect(x1,L[i-1].y,x2-x1,l.y-L[i-1].y)}});
+
   // 沒設定過標籤位置的舊圖形維持原本樣子
   const h=s.labH||(s.labelRight?'r':''),vp=s.labV||'t';
   L.forEach(l=>{line(P_(x1,l.y),P_(x2,l.y),l.c);const lab=s.vFmt==='pct'?`${+(l.v*100).toFixed(3)}%`:l.v,str=[s.showV!==false?lab:'',s.showP!==false?`(${f(l.p)})`:''].join(' ').trim();if(!str)return;
@@ -1900,7 +1903,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','vFmt','labH','labV','showT','vis','text'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','vFmt','labH','labV','showT','vis','text'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
@@ -2045,6 +2048,7 @@ function openFibProps(pane,s,keep){
    body.append(grid,el('button',{type:'button',className:'link',textContent:'＋ 新增比例',onclick:()=>{s.levels.push({v:0,c:'#2962ff',on:true});draw()}}));
    row('使用一個顏色',color(s.levels[0]?.c||s.color,v=>{s.levels.forEach(l=>l.c=v);grid.querySelectorAll('input[type=color]').forEach(i=>i.value=v)},'把所有比例改成同一個顏色'));
    row(check(s.fill!==false,'背景',v=>s.fill=v),el('input',{type:'range',min:0,max:.6,step:.02,value:s.bgA??.08,title:'背景濃度',oninput:e=>s.bgA=+e.target.value}));
+   if(s.type==='fib')row(check(!!s.pd,'溢價/折價底色',v=>{s.pd=v;if(v&&s.fill===false)s.fill=true}),el('span',{},color(s.pdUp||'#f23645',v=>s.pdUp=v,'0.5 以上（溢價）'),' ',color(s.pdDn||'#089981',v=>s.pdDn=v,'0.5 以下（折價）')));
    row(check(!!s.reverse,'反轉',v=>s.reverse=v));
    row(check(s.showP!==false,'價格',v=>s.showP=v));
    row(check(s.showV!==false,'水平',v=>s.showV=v),sel_(s.vFmt||'value',[['value','數值'],['pct','百分比']],v=>s.vFmt=v));
