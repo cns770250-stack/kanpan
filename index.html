@@ -545,7 +545,7 @@ for(const k in drawings)drawings[k].forEach(s=>{if(s.type==='fib'&&typeof s.leve
 const segDist=(m,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((m.x-a.x)*dx+(m.y-a.y)*dy)/(dx*dx+dy*dy||1)));return Math.hypot(a.x+t*dx-m.x,a.y+t*dy-m.y)};
 const P_=(x,y)=>({x,y}),add=(a,b)=>P_(a.x+b.x,a.y+b.y),sub=(a,b)=>P_(a.x-b.x,a.y-b.y),mul=(a,k)=>P_(a.x*k,a.y*k),mid=(a,b)=>mul(add(a,b),.5),len=a=>Math.hypot(a.x,a.y);
 const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
-const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',1],[.382,'#1a8fa0',1],[.5,'#4caf50',1],[.618,'#1b8a78',1],[.705,'#8b2a35',0],[.75,'#2a4a9a',1],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',1],[.382,'#1a8fa0',1],[.5,'#4caf50',1],[.618,'#1b8a78',1],[.75,'#2a4a9a',1],[1,'#787b86',1]];
+const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',1],[.618,'#1b8a78',0],[.705,'#8b2a35',0],[.75,'#2a4a9a',0],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',0],[.618,'#1b8a78',0],[.75,'#2a4a9a',0],[1,'#787b86',1]];
 const gLv=(s,k)=>s[k]||(s[k]=(k==='plv'?GPL0:GTL0).map(([v,c,on])=>({v,c,on:!!on})));
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
@@ -678,7 +678,9 @@ function render(g,pane,s,z,pw,ph){
  case'pitchfan':{line(b,c,'#787b86');ray(a,mid(b,c));[0,.25,.382,.5,.618,.75,1].forEach((v,i)=>ray(a,add(b,mul(sub(c,b),v)),FIBC[i]));break}
  case'gannbox':{
   const PL=gLv(s,'plv').filter(l=>l.on),TL=gLv(s,'tlv').filter(l=>l.on),w=b.x-a.x,h=b.y-a.y,rv=!!s.reverse,yy=v=>a.y+h*(rv?1-v:v),xx=v=>a.x+w*v,sz=s.size||12;
-  if(s.fill!==false){const Y=PL.map(l=>({y:yy(l.v),c:l.c})).sort((m,n)=>m.y-n.y);Y.forEach((l,i)=>{if(i){g.fillStyle=hex(l.c,s.bgA??.12);g.fillRect(a.x,Y[i-1].y,w,l.y-Y[i-1].y)}})}
+  if(s.fill!==false&&s.pd!==false){const t0=Math.min(a.y,b.y),b0=Math.max(a.y,b.y),m=(t0+b0)/2,al=s.bgA??.12;g.fillStyle=hex(s.pdUp||'#f23645',al);g.fillRect(a.x,t0,w,m-t0);g.fillStyle=hex(s.pdDn||'#089981',al);g.fillRect(a.x,m,w,b0-m)}
+  else if(s.fill!==false){const Y=PL.map(l=>({y:yy(l.v),c:l.c})).sort((m,n)=>m.y-n.y);
+  Y.forEach((l,i)=>{if(i){g.fillStyle=hex(l.c,s.bgA??.12);g.fillRect(a.x,Y[i-1].y,w,l.y-Y[i-1].y)}})}
   PL.forEach(l=>{const y=yy(l.v);line(P_(a.x,y),P_(b.x,y),l.c);const lab=String(l.v);if(s.labL!==false)text(lab,a.x-4,y+4,l.c,'right');if(s.labR)text(lab,b.x+4,y+4,l.c,'left')});
   TL.forEach(l=>{const x=xx(l.v);line(P_(x,a.y),P_(x,b.y),l.c);const lab=String(l.v);if(s.labT!==false)text(lab,x,Math.min(a.y,b.y)-3,l.c,'center');if(s.labB)text(lab,x,Math.max(a.y,b.y)+sz,l.c,'center')});
   if(s.gAng){const o=P_(a.x,rv?b.y:a.y),sx=Math.sign(w||1),dy=(rv?-1:1)*Math.sign(h||1),H=Math.abs(h),W=Math.abs(w),c=s.gAngC||'#787b86';[[1,1],[1,2],[2,1],[1,3],[3,1],[1,4],[4,1],[1,8],[8,1]].forEach(([m,n])=>line(o,P_(o.x+sx*W*Math.min(1,n/m),o.y+dy*H*Math.min(1,m/n)),c))}
@@ -2046,6 +2048,7 @@ function openFibProps(pane,s,keep){
    grid_('時間水平','tlv');
    row(check(s.labT!==false,'上方標籤',v=>s.labT=v));row(check(!!s.labB,'底部標籤',v=>s.labB=v));
    row(check(s.fill!==false,'背景',v=>s.fill=v),el('input',{type:'range',min:0,max:.6,step:.02,value:s.bgA??.12,title:'背景濃度',oninput:e=>s.bgA=+e.target.value}));
+   row(check(s.pd!==false,'溢價/折價底色（中線以上紅、以下綠，不分多空）',v=>s.pd=v),el('span',{},color(s.pdUp||'#f23645',v=>s.pdUp=v,'中線以上（溢價）'),' ',color(s.pdDn||'#089981',v=>s.pdDn=v,'中線以下（折價）')));
    row('使用一個顏色',color(gLv(s,'plv')[0].c,v=>{[...gLv(s,'plv'),...gLv(s,'tlv')].forEach(l=>l.c=v);draw()},'把所有水平線改成同一個顏色'));
    row(check(!!s.gAng,'角度',v=>s.gAng=v),color(s.gAngC||'#787b86',v=>s.gAngC=v));
    row(check(!!s.reverse,'反轉',v=>s.reverse=v));
@@ -2105,7 +2108,7 @@ function openFibProps(pane,s,keep){
  };
  for(const[k,n]of(isV?[['in','輸入']]:[]).concat([['st','樣式'],['xy','坐標'],['vis','可見性']])){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}if(s.type==='gannbox'){templates[s.type]=pickSet(s);store.set('tpl',templates)}d.close();select(s,pane)};
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['55688','套用 55688 比例'],['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
  const tpl=sel_('',tplOpts(),v=>{
   if(v==='as'){const n=prompt('範本名稱',lastTpl[s.type]||'');if(n)saveFibSet(s,n)}
