@@ -268,7 +268,7 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 .cal-r1{display:flex;gap:8px;align-items:baseline}.cal-t{color:#787b86;min-width:44px}.cal-n{flex:1;font-weight:600}.cal-s{color:#f0b90b}.cal-en{color:#787b86;font-size:11px;margin-left:52px}.cal-r3{display:flex;gap:10px;font-size:12px;color:#787b86;margin:4px 0 0 52px}.cal-r3 b{margin-left:auto;color:#4aa3ff}
 #paperChip{position:fixed;z-index:6;padding:3px 9px;border-radius:14px;border:1px solid #2a2e39;background:#161a22cc;color:inherit;font-size:12px;cursor:pointer;backdrop-filter:blur(4px)}#paperChip.on{border-color:#2962ff}
 #paperBox{position:fixed;z-index:6;width:246px;overflow-y:auto;background:#141821ee;border:1px solid #2a2e39;border-radius:10px;padding:8px;font-size:12px;backdrop-filter:blur(6px)}
-#paperBox .pp-h{display:flex;gap:6px;align-items:center;margin-bottom:6px}#paperBox .pp-eq{flex:1;font-size:11px;opacity:.75}#paperBox .pp-r{display:flex;gap:4px;align-items:center;margin:5px 0}#paperBox .pp-r input{padding:3px 4px}
+#paperBox .pp-h{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:4px}#paperBox .pp-eq{font-size:11px;opacity:.75;line-height:1.4}#paperBox .pp-r{display:flex;gap:4px;align-items:center;margin:5px 0}#paperBox .pp-r input{padding:3px 4px}
 #paperBox .pp-b{flex:1;border:0;border-radius:6px;padding:6px;color:#fff;font-weight:700;cursor:pointer}#paperBox .pp-s{opacity:.6;margin-top:6px}#paperBox .pp-pos{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:3px 0;border-bottom:1px solid #2a2e39}#paperBox .pp-n{opacity:.5;font-size:10px;margin-top:4px;line-height:1.4}
 </style></head><body>
 <header>
@@ -3849,7 +3849,7 @@ function scanView(){
     const{L,S}=pickSigs(cur);if(!L&&!S){if(!warned){warned=true;out.prepend(el('p',{className:'tl-warn',textContent:'這支指標找不到可用訊號（沒有 alertcondition／標記／可交叉的線），掃不出結果。'}))}break}
     const n=data.length,hit=q=>{if(!q)return-1;for(let b=0;b<nb;b++){const i=n-1-b,v=q.data[i]?.v,pv=q.data[i-1]?.v;if(Number.isFinite(v)&&v>0&&!(Number.isFinite(pv)&&pv>0))return b}return-1};
     for(const[q,dir]of[[L,1],[S,-1]]){const b=hit(q);if(b>=0){const h={sym,dir,b,price:data[n-1].close};hits.push(h);
-     tbody.append(el('tr',{},el('td',{textContent:shortSym?shortSym(sym):sym}),el('td',{textContent:dir>0?'多':'空',style:`color:${dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:b?b+' 根前':'本根'}),el('td',{textContent:String(+h.price.toPrecision(7))}),el('td',{},el('button',{textContent:'開啟',onclick:()=>{d.close();setSymbol(sym);const pp=pane_();if(pp.tf!==tf.value){pp.tf=tf.value;pp.range=null;pp.load();topSync()}}}))))}}
+     tbody.append(el('tr',{},el('td',{textContent:shortSym?shortSym(sym):sym}),el('td',{textContent:dir>0?'多':'空',style:`color:${dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:b?b+' 根前':'本根'}),el('td',{textContent:String(+h.price.toPrecision(7))}),el('td',{},el('button',{textContent:'模擬單',title:'用最新收盤、1.5ATR 停損、3ATR 停利送出模擬單',onclick:()=>paperFromScan(sym,dir,data)}),el('button',{textContent:'開啟',onclick:()=>{d.close();setSymbol(sym);const pp=pane_();if(pp.tf!==tf.value){pp.tf=tf.value;pp.range=null;pp.load();topSync()}}}))))}}
    }catch(e){fail++}
    await new Promise(r=>setTimeout(r,330));
   }
@@ -3937,20 +3937,39 @@ function backupView(){
 function toolsMenu(b){const r=b.getBoundingClientRect();showMenu([['🔮 AI 歷史推演',histView],['🔍 多商品掃描',scanView],['💼 模擬交易面板',()=>{pOpen=!pOpen;store.set('paperOpen',pOpen);pRender()}],['📒 交易日誌',journalView],['💹 資金費率／未平倉',fundingView],['💾 備份／還原設定',backupView]],r.left,r.bottom+4)}
 /* ===== 模擬交易（紙上交易）：左上角面板，可開關，不擋住開高低收 ===== */
 let paper=store.get('paper',null);if(!paper||!Array.isArray(paper.pos))paper={bal:10000,pos:[],hist:[]};
+paper.ord??=[];paper.cap??=10000;paper.lev??=10;
 const pSave=()=>store.set('paper',paper),pPx={},pLines={},PFEE=.0005;
 const pNow=()=>Math.floor(Date.now()/1000)+28800;
 function pLast(sym){const p=pane_();if(p.sym===sym){const d=p.view();return d.length?d[d.length-1].close:pPx[sym]}return pPx[sym]}
 function pPnl(t,px){return t.dir*(px-t.entry)/t.entry*t.qty}
+function pEq(){let u=0;for(const t of paper.pos){const px=pLast(t.sym);if(px)u+=pPnl(t,px)}return{u,eq:paper.bal+u}}
+const pUsed=()=>[...paper.pos,...paper.ord].reduce((s,x)=>s+x.qty/(paper.lev||10),0);
+const pFree=()=>pEq().eq-pUsed();
 function pClose(t,px,why){
  const g=pPnl(t,px),fee=t.qty*PFEE*2,net=g-fee;paper.bal+=net;paper.pos=paper.pos.filter(x=>x!==t);
  const r=t.sl?(px-t.entry)*t.dir/Math.abs(t.entry-t.sl):null;
  paper.hist.push({id:t.id,sym:t.sym,dir:t.dir,qty:t.qty,entry:t.entry,exit:px,sl:t.sl,tp:t.tp,net,r,why,t0:t.t,t1:Date.now()});if(paper.hist.length>500)paper.hist.shift();
  if(t.sl){try{const J=store.get('journal',[]);J.push({id:uid(),sym:t.sym,dir:t.dir,entry:t.entry,sl:t.sl,exit:px,risk:0,fee:+(PFEE*2*t.entry/Math.abs(t.entry-t.sl)).toFixed(3),note:'模擬單・'+why,time:Date.now()});store.set('journal',J)}catch{}}
  pSave();gzToast?.(`${t.dir>0?'多':'空'}單 ${shortSym(t.sym)} ${why}，損益 ${net>=0?'+':''}${net.toFixed(2)} USDT`);pRender()}
+// 建立持倉或限價單；回傳是否成功
+function pPlace(o){
+ const need=o.qty/(paper.lev||10);
+ if(!(o.qty>0)){toast('請輸入金額');return false}
+ if(need>pFree()){toast(`資金不足：需要保證金 ${need.toFixed(2)}，可用 ${Math.max(0,pFree()).toFixed(2)}。可用面板的「入金」補錢，或「重設」帳戶。`);return false}
+ if(o.sl&&(o.dir>0?o.sl>=o.price:o.sl<=o.price)){toast('停損方向不對：多單停損應低於進場價，空單應高於');return false}
+ if(o.tp&&(o.dir>0?o.tp<=o.price:o.tp>=o.price)){toast('停利方向不對：多單停利應高於進場價，空單應低於');return false}
+ if(o.limit){paper.ord.push({id:uid(),sym:o.sym,dir:o.dir,qty:o.qty,price:o.price,sl:o.sl||0,tp:o.tp||0,t:Date.now(),ect:o.ect})}
+ else paper.pos.push({id:uid(),sym:o.sym,dir:o.dir,qty:o.qty,entry:o.price,sl:o.sl||0,tp:o.tp||0,t:Date.now(),ect:o.ect});
+ pSave();pRender();return true}
 async function pTick(){
- if(!paper.pos.length){pSyncLines();return}
- const cur=pane_(),other=[...new Set(paper.pos.map(x=>x.sym).filter(s=>s!==cur.sym))];
+ if(!paper.pos.length&&!paper.ord.length){pSyncLines();return}
+ const cur=pane_(),other=[...new Set([...paper.pos,...paper.ord].map(x=>x.sym).filter(s=>s!==cur.sym))];
  for(const s of other){if(!/-SWAP$|-USDT$/.test(s)||isEx(s))continue;try{const j=await api('ticker?instId='+encodeURIComponent(s));const v=+j[0]?.last;if(v>0)pPx[s]=v}catch{}}
+ // 限價單成交
+ for(const o of paper.ord.slice()){const px=pLast(o.sym);let fill=false;
+  if(o.sym===cur.sym){for(const c of cur.view()){if(c.time<o.ect)continue;const hi=c.time===o.ect?px:c.high,lo=c.time===o.ect?px:c.low;if(o.dir>0?lo<=o.price:hi>=o.price){fill=true;break}}}
+  else if(px)fill=o.dir>0?px<=o.price:px>=o.price;
+  if(fill){paper.ord=paper.ord.filter(x=>x!==o);paper.pos.push({id:o.id,sym:o.sym,dir:o.dir,qty:o.qty,entry:o.price,sl:o.sl,tp:o.tp,t:Date.now(),ect:pLast(o.sym)?(o.sym===cur.sym?(cur.view().at(-1)?.time||pNow()):pNow()):pNow()});pSave();gzToast?.(`限價單成交：${o.dir>0?'多':'空'} ${shortSym(o.sym)} @${o.price}`);pRender()}}
  for(const t of paper.pos.slice()){
   let hit=null;const px=pLast(t.sym);
   if(t.sym===cur.sym){const d=cur.view();for(const c of d){if(c.time<t.ect)continue;const hi=c.time===t.ect?px:c.high,lo=c.time===t.ect?px:c.low;
@@ -3960,6 +3979,7 @@ async function pTick(){
  pUpdate();pSyncLines()}
 function pSyncLines(){
  const p=pane_(),want={};for(const t of paper.pos)if(t.sym===p.sym){want['e'+t.id]=[t.entry,t.dir>0?'#26a69a':'#ef5350',`${t.dir>0?'多':'空'} ${t.qty}`];if(t.sl)want['s'+t.id]=[t.sl,'#ef5350','SL'];if(t.tp)want['t'+t.id]=[t.tp,'#26a69a','TP']}
+ for(const o of paper.ord)if(o.sym===p.sym)want['o'+o.id]=[o.price,'#f0b90b',`限價${o.dir>0?'多':'空'} ${o.qty}`];
  const sig=p.sym+JSON.stringify(want);if(pSyncLines.sig===sig)return;pSyncLines.sig=sig;
  for(const k in pLines){try{pLines[k][1].candle.removePriceLine(pLines[k][0])}catch{}delete pLines[k]}
  for(const k in want){const[price,color,title]=want[k];try{pLines[k]=[p.candle.createPriceLine({price,color,lineWidth:1,lineStyle:k[0]==='e'?0:2,axisLabelVisible:true,title}),p]}catch{}}}
@@ -3970,36 +3990,49 @@ function pEnsure(){
  pBox=el('div',{id:'paperBox'});document.body.append(pChip,pBox);
  const rep=()=>{const p=pane_();if(!p?.wrap)return;const r=p.wrap.getBoundingClientRect(),lg=p.legend.getBoundingClientRect(),top=Math.max(lg.bottom,r.top+30)+6;pChip.style.cssText=`left:${r.left+8}px;top:${top}px`;pBox.style.cssText=`left:${r.left+8}px;top:${top+(pChip.offsetHeight||26)+4}px;max-height:${Math.max(160,r.bottom-top-60)}px`;pChip.style.display=pBox.style.display='';if(!pOpen)pBox.style.display='none'};
  setInterval(rep,700);rep();setInterval(()=>pTick().catch(()=>{}),1500);addEventListener('resize',rep)}
-function pEq(){let u=0;for(const t of paper.pos){const px=pLast(t.sym);if(px)u+=pPnl(t,px)}return{u,eq:paper.bal+u}}
-function pUpdate(){if(!pOpen||!pBox||!pBox.isConnected)return;const px=pLast(pane_().sym),e=pEq();const h=pBox.querySelector('.pp-eq');if(h)h.textContent=`餘額 ${paper.bal.toFixed(2)}　淨值 ${e.eq.toFixed(2)}`;
+function pUpdate(){if(!pOpen||!pBox||!pBox.isConnected)return;const px=pLast(pane_().sym),e=pEq();const h=pBox.querySelector('.pp-eq');if(h)h.textContent=`餘額 ${paper.bal.toFixed(2)}　淨值 ${e.eq.toFixed(2)}　可用 ${Math.max(0,pFree()).toFixed(2)}`;
  const lp=pBox.querySelector('.pp-px');if(lp&&px)lp.textContent=+px.toFixed(pane_().prec??2);
  pBox.querySelectorAll('[data-pid]').forEach(n=>{const t=paper.pos.find(x=>x.id===n.dataset.pid);if(!t)return;const q=pLast(t.sym);if(!q)return;const v=pPnl(t,q);n.textContent=(v>=0?'+':'')+v.toFixed(2);n.style.color=v>=0?cfg.up:cfg.dn})}
 function pRender(){
  pEnsure();pBox.textContent='';pBox.style.display=pOpen?'':'none';pChip.classList.toggle('on',pOpen);pSyncLines.sig='';if(!pOpen){return}
  const p=pane_(),inp=(ph,v,w)=>el('input',{type:'number',step:'any',placeholder:ph,title:ph,value:v??'',style:`width:${w}px`});
- const amt=inp('金額 USDT',store.get('paperAmt',1000),70),sl=inp('停損價',''  ,70),tp=inp('停利價','',70);amt.oninput=()=>store.set('paperAmt',+amt.value||0);
- const open=dir=>{const px=pLast(p.sym),q=+amt.value;if(!(px>0)){toast('還沒有報價');return}if(!(q>0)){toast('請輸入金額');return}if(q>paper.bal*100){toast('金額過大');return}
-  const s=sl.value===''?0:+sl.value,t=tp.value===''?0:+tp.value;
-  if(s&&(dir>0?s>=px:s<=px)){toast('停損方向不對：多單停損應低於現價，空單應高於');return}if(t&&(dir>0?t<=px:t>=px)){toast('停利方向不對：多單停利應高於現價，空單應低於');return}
-  const d=p.view();paper.pos.push({id:uid(),sym:p.sym,dir,qty:q,entry:+px.toFixed(p.prec??2),sl:s||0,tp:t||0,t:Date.now(),ect:d.length?d[d.length-1].time:pNow()});pSave();pRender()};
- pBox.append(el('div',{className:'pp-h'},el('b',{textContent:'模擬交易'}),el('span',{className:'pp-eq'}),el('button',{textContent:'✕',onclick:()=>{pOpen=false;store.set('paperOpen',false);pRender()}})),
+ const amt=inp('名目金額 USDT',store.get('paperAmt',1000),66),lev=inp('槓桿',paper.lev,38),lim=inp('限價（空白＝市價）','',66),sl=inp('停損價','',66),tp=inp('停利價','',66);
+ amt.oninput=()=>store.set('paperAmt',+amt.value||0);lev.oninput=()=>{paper.lev=Math.max(1,Math.min(125,+lev.value||10));pSave();pUpdate()};
+ const bl=el('button',{className:'pp-b',style:`background:${cfg.up}`,textContent:'市價做多'}),bs=el('button',{className:'pp-b',style:`background:${cfg.dn}`,textContent:'市價做空'});
+ lim.oninput=()=>{const t=lim.value===''?'市價':'限價';bl.textContent=t+'做多';bs.textContent=t+'做空'};
+ const open=dir=>{const last=pLast(p.sym),q=+amt.value;if(!(last>0)){toast('還沒有報價');return}
+  const lm=lim.value===''?0:+lim.value,pr=lm||+last.toFixed(p.prec??2);
+  if(lm&&(dir>0?lm>=last:lm<=last)){toast(dir>0?'限價多單要低於現價（想立刻進場請用市價）':'限價空單要高於現價（想立刻進場請用市價）');return}
+  const d=p.view();pPlace({sym:p.sym,dir,qty:q,price:pr,sl:sl.value===''?0:+sl.value,tp:tp.value===''?0:+tp.value,limit:!!lm,ect:d.length?d[d.length-1].time:pNow()})};
+ bl.onclick=()=>open(1);bs.onclick=()=>open(-1);
+ pBox.append(el('div',{className:'pp-h'},el('b',{textContent:'模擬交易'}),el('button',{textContent:'✕',onclick:()=>{pOpen=false;store.set('paperOpen',false);pRender()}})),el('div',{className:'pp-eq'}),
   el('div',{className:'pp-r'},el('span',{textContent:shortSym(p.sym)}),el('b',{className:'pp-px',textContent:pLast(p.sym)!=null?+pLast(p.sym).toFixed(p.prec??2):'-'})),
-  el('div',{className:'pp-r'},amt,sl,tp),
-  el('div',{className:'pp-r'},el('button',{className:'pp-b',style:`background:${cfg.up}`,textContent:'市價做多',onclick:()=>open(1)}),el('button',{className:'pp-b',style:`background:${cfg.dn}`,textContent:'市價做空',onclick:()=>open(-1)})));
+  el('div',{className:'pp-r'},amt,el('span',{textContent:'×'}),lev,lim),el('div',{className:'pp-r'},sl,tp),el('div',{className:'pp-r'},bl,bs));
+ if(paper.ord.length){pBox.append(el('div',{className:'pp-s',textContent:'委託中（限價單）'}));
+  for(const o of paper.ord)pBox.append(el('div',{className:'pp-pos'},el('span',{style:`color:${o.dir>0?cfg.up:cfg.dn};font-weight:700`,textContent:o.dir>0?'多':'空'}),el('span',{textContent:`${shortSym(o.sym)} ${o.qty}`}),el('span',{style:'opacity:.6',textContent:'@'+o.price}),el('button',{textContent:'取消',onclick:()=>{paper.ord=paper.ord.filter(x=>x!==o);pSave();pRender()}})))}
  if(paper.pos.length){pBox.append(el('div',{className:'pp-s',textContent:'持倉'}));
   for(const t of paper.pos){pBox.append(el('div',{className:'pp-pos'},el('span',{style:`color:${t.dir>0?cfg.up:cfg.dn};font-weight:700`,textContent:t.dir>0?'多':'空'}),el('span',{textContent:`${shortSym(t.sym)} ${t.qty}`}),el('span',{style:'opacity:.6',textContent:'@'+t.entry}),el('b',{'data-pid':t.id,textContent:'…'}),el('button',{textContent:'平倉',onclick:()=>{const px=pLast(t.sym);if(px)pClose(t,px,'手動平倉');else toast('取不到該商品現價')}}),
    el('button',{textContent:'SL/TP',title:'修改停損停利',onclick:()=>{const s=prompt('停損價（空白＝不設）',t.sl||'');if(s===null)return;const g=prompt('停利價（空白＝不設）',t.tp||'');if(g===null)return;t.sl=+s||0;t.tp=+g||0;pSave();pRender()}})))}}
- pBox.append(el('div',{className:'pp-r'},el('button',{textContent:'全部平倉',onclick:()=>{for(const t of paper.pos.slice()){const px=pLast(t.sym);if(px)pClose(t,px,'手動平倉')}}}),el('button',{textContent:'紀錄／統計',onclick:paperStats}),el('button',{textContent:'重設',onclick:()=>{if(confirm('清空模擬帳戶並回到 10,000 USDT？')){paper={bal:10000,pos:[],hist:[]};pSave();pRender()}}})),
-  el('div',{className:'pp-n',textContent:'僅模擬，不會真的下單。以圖上最新價成交，單邊手續費 0.05%，不計滑價與槓桿爆倉。'}));
+ pBox.append(el('div',{className:'pp-r'},el('button',{textContent:'全部平倉',onclick:()=>{for(const t of paper.pos.slice()){const px=pLast(t.sym);if(px)pClose(t,px,'手動平倉')}paper.ord=[];pSave();pRender()}}),el('button',{textContent:'紀錄／統計',onclick:paperStats})),
+  el('div',{className:'pp-r'},el('button',{textContent:'＋入金',title:'補充模擬資金（不清除紀錄）',onclick:()=>{const v=+prompt('入金多少 USDT？','10000');if(v>0){paper.bal+=v;paper.cap+=v;pSave();pRender()}}}),el('button',{textContent:'重設帳戶',title:'清空持倉與紀錄，重新設定起始資金',onclick:()=>{const v=prompt('重設帳戶：清空所有持倉、委託與紀錄。\n新的起始資金（USDT）：','10000');if(v===null)return;const n=+v;if(!(n>0)){toast('金額不正確');return}paper={bal:n,cap:n,lev:paper.lev||10,pos:[],ord:[],hist:[]};pSave();pRender()}})),
+  el('div',{className:'pp-n',textContent:'僅模擬，不會真的下單。以圖上最新價成交，單邊手續費 0.05%，保證金＝金額÷槓桿，不計滑價與爆倉。'}));
  pUpdate();pTick().catch(()=>{})}
 function paperStats(){
  const d=toolDlg(),H=paper.hist,wins=H.filter(x=>x.net>0),tot=H.reduce((s,x)=>s+x.net,0),rs=H.filter(x=>x.r!=null).map(x=>({r:x.r})),st=btStats(rs);
  d.append(el('h4',{textContent:'💼 模擬交易紀錄'}));
  const cell=(k,v,c)=>el('div',{className:'tl-cell'},el('div',{textContent:k}),el('b',{style:c?`color:${c}`:'',textContent:v}));
- d.append(el('div',{className:'tl-cells'},cell('筆數',H.length),cell('勝率',H.length?(wins.length/H.length*100).toFixed(1)+'%':'-'),cell('累計損益',(tot>=0?'+':'')+tot.toFixed(2),tot>=0?cfg.up:cfg.dn),cell('平均 R',rs.length?fnum(st.avg):'-'),cell('最大回撤 R',rs.length?fnum(st.dd):'-'),cell('餘額',paper.bal.toFixed(2))));
+ d.append(el('div',{className:'tl-cells'},cell('筆數',H.length),cell('勝率',H.length?(wins.length/H.length*100).toFixed(1)+'%':'-'),cell('累計損益',(tot>=0?'+':'')+tot.toFixed(2),tot>=0?cfg.up:cfg.dn),cell('平均 R',rs.length?fnum(st.avg):'-'),cell('最大回撤 R',rs.length?fnum(st.dd):'-'),cell('餘額',paper.bal.toFixed(2)),cell('總入金',paper.cap.toFixed(2))));
+ if(H.length>1){const cv=el('canvas',{width:560,height:130,className:'tl-eq'});d.append(el('div',{className:'tl-sub',textContent:'淨值曲線（累計損益，USDT）'}),cv);let c=0;const a=[0,...H.map(x=>c+=x.net)],g=cv.getContext('2d'),mn=Math.min(...a),mx=Math.max(...a),sp=(mx-mn)||1,Y=v=>120-(v-mn)/sp*108;g.strokeStyle='#787b86';g.beginPath();g.moveTo(0,Y(0));g.lineTo(560,Y(0));g.stroke();g.strokeStyle=c>=0?cfg.up:cfg.dn;g.lineWidth=2;g.beginPath();a.forEach((v,i)=>{const x=i/(a.length-1)*554+3;i?g.lineTo(x,Y(v)):g.moveTo(x,Y(v))});g.stroke();g.fillStyle='#787b86';g.font='11px sans-serif';g.fillText(mx.toFixed(2),4,10);g.fillText(mn.toFixed(2),4,128)}
  const tb=el('table',{className:'tl-tab'},el('thead',{},el('tr',{},...['時間','商品','方向','進場','出場','原因','R','損益'].map(t=>el('th',{textContent:t}))))),bd=el('tbody');tb.append(bd);
  for(const x of H.slice().reverse().slice(0,200))bd.append(el('tr',{},el('td',{textContent:new Date(x.t1).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}),el('td',{textContent:shortSym(x.sym)}),el('td',{textContent:x.dir>0?'多':'空',style:`color:${x.dir>0?cfg.up:cfg.dn}`}),el('td',{textContent:String(x.entry)}),el('td',{textContent:String(x.exit)}),el('td',{textContent:x.why}),el('td',{textContent:x.r!=null?fnum(x.r):'-'}),el('td',{textContent:(x.net>=0?'+':'')+x.net.toFixed(2),style:`color:${x.net>=0?cfg.up:cfg.dn}`})));
  d.append(el('div',{className:'tl-scroll'},tb),el('div',{className:'tl-note',textContent:'有設停損的單，平倉時會自動寫進「交易日誌」。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));d.showModal()}
+// 掃描結果一鍵送模擬單：停損 1.5 ATR、停利 3 ATR（風報比 1:2）
+function paperFromScan(sym,dir,data){
+ const n=data.length;let a=0;for(let i=n-14;i<n;i++)a+=Math.max(data[i].high-data[i].low,Math.abs(data[i].high-data[i-1].close),Math.abs(data[i].low-data[i-1].close));a/=14;
+ const px=data[n-1].close,pr=v=>+v.toFixed(px>100?2:px>1?4:6),q=store.get('paperAmt',1000);
+ const sl=pr(px-dir*1.5*a),tp=pr(px+dir*3*a);
+ if(!confirm(`送出模擬單？\n${shortSym(sym)} ${dir>0?'做多':'做空'}　金額 ${q} USDT\n進場 ${pr(px)}（最新收盤）\n停損 ${sl}（1.5 ATR）\n停利 ${tp}（3 ATR）`))return;
+ pPx[sym]=px;if(pPlace({sym,dir,qty:q,price:pr(px),sl,tp,limit:false,ect:data[n-1].time})){pOpen=true;store.set('paperOpen',true);pRender()}}
 setTimeout(()=>{try{pEnsure();pRender()}catch(e){console.warn(e)}},800);
 function btView(){
  const p=pane_(),d=$('#dlg');d.oncancel=null;d.textContent='';
