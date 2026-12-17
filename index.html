@@ -3863,6 +3863,15 @@ function scanView(){
  d.showModal();
 }
 /* ===== 交易日誌 ===== */
+function jrMark(t,dlg){
+ const go=()=>{const p=pane_(),k=p.key(),T=ms=>Math.floor(ms/1000)+28800,t0=T(t.t0||t.time),t1=T(t.t1||(t.exit==null?Date.now():t.time)),win=t.exit!=null&&(t.exit-t.entry)*t.dir>0,c=t.exit==null?'#4aa3ff':win?'#26a69a':'#ef5350',a=[];
+  const r=t.exit!=null&&t.sl?((t.exit-t.entry)*t.dir/Math.abs(t.entry-t.sl)):null;
+  a.push({id:uid(),type:'trend',jr:t.id,color:c,width:2,dash:0,pts:[{t:t0,p:t.entry},{t:t1,p:t.exit??t.entry}]});
+  if(t.sl)a.push({id:uid(),type:'trend',jr:t.id,color:'#ef5350',width:1,dash:1,pts:[{t:t0,p:t.sl},{t:t1,p:t.sl}]});
+  a.push({id:uid(),type:'text',jr:t.id,color:c,size:12,text:`${t.dir>0?'多':'空'} 進 ${t.entry}`,pts:[{t:t0,p:t.entry}]});
+  if(t.exit!=null)a.push({id:uid(),type:'text',jr:t.id,color:c,size:12,text:`出 ${t.exit}${r!=null?`（${r>=0?'+':''}${r.toFixed(2)}R）`:''}`,pts:[{t:t1,p:t.exit}]});
+  snapshot(k);drawings[k]=[...(drawings[k]||[]).filter(s=>s.jr!==t.id),...a];save();rerender();toast('已標到圖上（在物件樹或畫線清單可刪除）')};
+ dlg?.close?.();if(pane_().sym!==t.sym){setSymbol(t.sym);setTimeout(go,1800)}else go()}
 function journalView(){
  const d=toolDlg('jrdlg');let J=store.get('journal',[]);if(!Array.isArray(J))J=[];
  const p=pane_(),save=()=>store.set('journal',J);
@@ -3882,16 +3891,19 @@ function journalView(){
    const t={id:uid(),sym:sym.value.trim().toUpperCase(),dir:+dir.value,entry:+en.value,sl:+sl.value,exit:ex.value===''?null:+ex.value,risk:+rk.value||0,fee:+fe.value||0,note:nt.value,time:Date.now()};
    if(!t.sym||!(t.entry>0)||!(t.sl>0)||t.sl===t.entry){toast('請填商品、進場價、停損價（不可等於進場價）');return}
    if(t.dir>0&&t.sl>t.entry||t.dir<0&&t.sl<t.entry){toast('停損方向不對：多單停損應低於進場價，空單應高於');return}
+   t.t0=Date.now();
+   if(lnk.checked&&t.exit==null){const dd=p.view();if(pPlace({id:t.id,sym:t.sym,dir:t.dir,qty:store.get('paperAmt',1000),price:t.entry,sl:t.sl,tp:0,limit:false,ect:dd.length?dd[dd.length-1].time:pNow()}))t.linked=true;else return}
    J.push(t);save();draw()}});
-  const fill=el('button',{textContent:'帶入現價',onclick:()=>{en.value=last()}});
-  d.append(el('div',{className:'tl-form'},sym,dir,en,fill,sl,ex,rk,fe,nt,add));
+  const fill=el('button',{textContent:'帶入現價',onclick:()=>{en.value=last()}}),lnk=el('input',{type:'checkbox',title:'同時在模擬帳戶開一張相同的單（未平倉才有效）'});
+  d.append(el('div',{className:'tl-form'},sym,dir,en,fill,sl,ex,rk,fe,nt,el('label',{className:'chk',title:'同時在模擬帳戶開一張相同的單（出場價留空才有效）'},lnk,'同步開模擬單'),add));
   d.append(el('div',{className:'tl-note',textContent:'R = 每筆的風險單位：(出場−進場)×方向 ÷ |進場−停損| 再扣手續費。填了「風險 $」才會算損益金額。'}));
   const tb=el('table',{className:'tl-tab'},el('thead',{},el('tr',{},...['時間','商品','方向','進場','停損','出場','R','損益','備註',''].map(t=>el('th',{textContent:t})))));const body=el('tbody');tb.append(body);
   for(const t of J.slice().reverse()){const c=calc(t);
    const tr=el('tr',{},el('td',{textContent:new Date(t.time).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}),el('td',{textContent:t.sym}),el('td',{textContent:t.dir>0?'多':'空',style:`color:${t.dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:String(t.entry)}),el('td',{textContent:String(t.sl)}),el('td',{textContent:t.exit==null?'未平倉':String(t.exit)}),el('td',{textContent:c?fnum(c.r):'-',style:c?`color:${c.r>=0?cfg.up:cfg.dn}`:''}),el('td',{textContent:c&&c.pnl!=null?fnum(c.pnl):'-'}),el('td',{textContent:t.note||''}));
    const act=el('td',{});
-   if(t.exit==null)act.append(el('button',{textContent:'平倉',onclick:()=>{const v=prompt('出場價',last());if(v&&+v>0){t.exit=+v;save();draw()}}}));
-   act.append(el('button',{textContent:'刪',onclick:()=>{if(confirm('刪除這筆？')){J=J.filter(x=>x!==t);save();draw()}}}));tr.append(act);body.append(tr)}
+   if(t.exit==null)act.append(el('button',{textContent:'平倉',onclick:()=>{const v=prompt('出場價',last());if(v&&+v>0){const pos=t.linked&&paper.pos.find(x=>x.id===t.id);if(pos){pClose(pos,+v,'日誌平倉');J=store.get('journal',[])}else{t.exit=+v;t.t1=Date.now();save()}draw()}}}));
+   act.append(el('button',{textContent:'📍',title:'把這筆單的進場、停損、出場標到圖上',onclick:()=>jrMark(t,d)}));
+   act.append(el('button',{textContent:'刪',onclick:()=>{if(confirm('刪除這筆？')){J=J.filter(x=>x!==t);if(t.linked){const q=paper.pos.find(x=>x.id===t.id);if(q&&confirm('同時刪除對應的模擬持倉（不計損益）？')){paper.pos=paper.pos.filter(x=>x!==q);pSave()}}save();draw()}}}));tr.append(act);body.append(tr)}
   d.append(el('div',{className:'tl-scroll'},tb));
   d.append(el('div',{className:'foot'},el('button',{textContent:'匯出 CSV',onclick:()=>{const rows=[['時間','商品','方向','進場','停損','出場','R','損益','備註'],...J.map(t=>{const c=calc(t);return[new Date(t.time).toISOString(),t.sym,t.dir>0?'多':'空',t.entry,t.sl,t.exit??'',c?c.r.toFixed(3):'',c&&c.pnl!=null?c.pnl.toFixed(2):'',(t.note||'').replace(/"/g,'""')]})];const csv='﻿'+rows.map(r=>r.map(x=>`"${x}"`).join(',')).join('\n');const a=el('a',{href:URL.createObjectURL(new Blob([csv],{type:'text/csv'})),download:'交易日誌.csv'});a.click()}}),el('button',{textContent:'關閉',onclick:()=>d.close()})));
  };
@@ -3949,7 +3961,7 @@ function pClose(t,px,why){
  const g=pPnl(t,px),fee=t.qty*PFEE*2,net=g-fee;paper.bal+=net;paper.pos=paper.pos.filter(x=>x!==t);
  const r=t.sl?(px-t.entry)*t.dir/Math.abs(t.entry-t.sl):null;
  paper.hist.push({id:t.id,sym:t.sym,dir:t.dir,qty:t.qty,entry:t.entry,exit:px,sl:t.sl,tp:t.tp,net,r,why,t0:t.t,t1:Date.now()});if(paper.hist.length>500)paper.hist.shift();
- if(t.sl){try{const J=store.get('journal',[]);J.push({id:uid(),sym:t.sym,dir:t.dir,entry:t.entry,sl:t.sl,exit:px,risk:0,fee:+(PFEE*2*t.entry/Math.abs(t.entry-t.sl)).toFixed(3),note:'模擬單・'+why,time:Date.now()});store.set('journal',J)}catch{}}
+ try{const J=store.get('journal',[]),ex=J.find(x=>x.id===t.id);if(ex){ex.exit=px;ex.t1=Date.now();ex.note=(ex.note?ex.note+'・':'')+why;store.set('journal',J)}else if(t.sl){J.push({id:uid(),sym:t.sym,dir:t.dir,entry:t.entry,sl:t.sl,exit:px,risk:0,fee:+(PFEE*2*t.entry/Math.abs(t.entry-t.sl)).toFixed(3),note:'模擬單・'+why,time:Date.now(),t0:t.t,t1:Date.now()});store.set('journal',J)}}catch{}
  pSave();gzToast?.(`${t.dir>0?'多':'空'}單 ${shortSym(t.sym)} ${why}，損益 ${net>=0?'+':''}${net.toFixed(2)} USDT`);pRender()}
 // 建立持倉或限價單；回傳是否成功
 function pPlace(o){
@@ -3959,7 +3971,7 @@ function pPlace(o){
  if(o.sl&&(o.dir>0?o.sl>=o.price:o.sl<=o.price)){toast('停損方向不對：多單停損應低於進場價，空單應高於');return false}
  if(o.tp&&(o.dir>0?o.tp<=o.price:o.tp>=o.price)){toast('停利方向不對：多單停利應高於進場價，空單應低於');return false}
  if(o.limit){paper.ord.push({id:uid(),sym:o.sym,dir:o.dir,qty:o.qty,price:o.price,sl:o.sl||0,tp:o.tp||0,t:Date.now(),ect:o.ect})}
- else paper.pos.push({id:uid(),sym:o.sym,dir:o.dir,qty:o.qty,entry:o.price,sl:o.sl||0,tp:o.tp||0,t:Date.now(),ect:o.ect});
+ else paper.pos.push({id:o.id||uid(),sym:o.sym,dir:o.dir,qty:o.qty,entry:o.price,sl:o.sl||0,tp:o.tp||0,t:Date.now(),ect:o.ect});
  pSave();pRender();return true}
 async function pTick(){
  if(!paper.pos.length&&!paper.ord.length){pSyncLines();return}
