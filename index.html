@@ -270,6 +270,15 @@ body:not(.m) header{flex-wrap:wrap;overflow:visible;row-gap:4px}@media(min-width
 #paperBox{position:fixed;z-index:6;width:246px;overflow-y:auto;background:#141821ee;border:1px solid #2a2e39;border-radius:10px;padding:8px;font-size:12px;backdrop-filter:blur(6px)}
 #paperBox .pp-h{display:flex;gap:6px;align-items:center;justify-content:space-between;margin-bottom:4px}#paperBox .pp-eq{font-size:11px;opacity:.75;line-height:1.4}#paperBox .pp-r{display:flex;gap:4px;align-items:center;margin:5px 0}#paperBox .pp-r input{padding:3px 4px}
 #paperBox .pp-b{flex:1;border:0;border-radius:6px;padding:6px;color:#fff;font-weight:700;cursor:pointer}#paperBox .pp-s{opacity:.6;margin-top:6px}#paperBox .pp-pos{display:flex;gap:4px;align-items:center;flex-wrap:wrap;padding:3px 0;border-bottom:1px solid #2a2e39}#paperBox .pp-n{opacity:.5;font-size:10px;margin-top:4px;line-height:1.4}
+#dlg.pdlg{width:min(460px,96vw);max-height:90vh;padding:0;display:flex;flex-direction:column;overflow:hidden}#dlg.pdlg[open]{display:flex}
+.pd-h{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px;font-size:17px}.pd-x{background:none;border:0;color:inherit;font-size:18px;cursor:pointer;opacity:.7}
+.pd-tabs{display:flex;gap:22px;padding:0 18px;border-bottom:3px solid #2a2e39;margin-top:6px}.pd-tabs button{background:none;border:0;color:inherit;opacity:.65;font-size:15px;font-weight:700;padding:6px 0 8px;margin-bottom:-3px;border-bottom:3px solid transparent;cursor:pointer}.pd-tabs button.on{opacity:1;border-bottom-color:#e0e3eb}
+.pd-body{flex:1;overflow-y:auto;padding:6px 18px 12px;min-height:200px}.pd-g{font-size:12px;opacity:.6;letter-spacing:.04em;margin:18px 0 6px;text-transform:uppercase}
+.pd-r{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:7px 0}.pd-l{display:flex;align-items:center;gap:8px;flex:1;line-height:1.35}.pd-r input[type=number],.pd-r select,.pd-r input[type=text]{min-width:84px;max-width:160px;padding:5px 8px;border-radius:8px}
+.pd-chk{flex-direction:row-reverse;justify-content:flex-end}.pd-chk .pd-l{flex:0 1 auto}.pd-chk>input{margin-right:4px}
+.pd-i{display:inline-flex;width:15px;height:15px;border-radius:50%;background:#787b86;color:#131722;font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help;flex:none}
+.pd-ctl{display:flex;gap:6px}.pd-n{opacity:.6;font-size:12px;line-height:1.5}.pd-v input[type=number]{min-width:60px;width:70px}.pd-d{opacity:.5}
+.pd-f{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #2a2e39}.pd-b{padding:7px 16px;border-radius:10px;border:1px solid #787b86;background:none;color:inherit;font-weight:700;cursor:pointer}.pd-ok{background:#e0e3eb;color:#131722;border-color:#e0e3eb}.pd-def{padding:7px 10px;border-radius:10px}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -1123,7 +1132,7 @@ function pineRun(ast,data,info){
    const key=st.key;
    const isSrc=f==='input.source'||(f==='input'&&dn.o==='id'&&['open','high','low','close','hl2','hlc3','ohlc4'].includes(dn.name));
    const type=isSrc?'source':f==='input'?(typeof def==='boolean'?'bool':typeof def==='number'?(Number.isInteger(def)&&!dn.f?'int':'float'):/^#/.test(def)?'color':'string'):f==='input.price'?'float':['int','float','bool','color'].includes(f.slice(6))?f.slice(6):'string';
-   if(!out.inputs.has(key)){const meta={type,def:isSrc?dn.name:def};if(n.named.options)meta.options=ev(n.named.options);else if(f==='input.string'&&n.args[2]?.o==='tuple')meta.options=ev(n.args[2]);if(type==='int'||type==='float'){meta.min=n.named.minval?ev(n.named.minval):n.args[2]&&n.args[2].o!=='tuple'?ev(n.args[2]):undefined;meta.max=n.named.maxval?ev(n.named.maxval):n.args[3]?ev(n.args[3]):undefined}out.inputs.set(key,meta)}
+   if(!out.inputs.has(key)){const meta={type,def:isSrc?dn.name:def};if(n.named.options)meta.options=ev(n.named.options);else if(f==='input.string'&&n.args[2]?.o==='tuple')meta.options=ev(n.args[2]);if(type==='int'||type==='float'){meta.min=n.named.minval?ev(n.named.minval):n.args[2]&&n.args[2].o!=='tuple'?ev(n.args[2]):undefined;meta.max=n.named.maxval?ev(n.named.maxval):n.args[3]?ev(n.args[3]):undefined}try{if(n.named.tooltip)meta.tip=String(ev(n.named.tooltip))}catch{}out.inputs.set(key,meta)}
    const v=info.params?.in?.[key];
    if(isSrc)return v!==undefined&&has(bi,v)?bi[v](i):def;
    const keep=x=>(st.done=true,st.value=x);
@@ -2437,6 +2446,7 @@ function runScripts(pane,d){
  (pane.sx||[]).forEach(x=>{if(!x.sub)x.series.forEach(s=>pane.chart.removeSeries(s));x.lines.forEach(([s,l])=>s.removePriceLine(l));(x.prims||[]).forEach(([s,q])=>s.detachPrimitive(q));if(x.sub)keep.set(x.name,x)});
  pane.sx=[];const markers=[],errors=[],tables=[],subT=[];
  if(d.length)for(const[name,code]of Object.entries(hideInd?{}:onchart)){
+  if(!scriptVisible(name,pane.tf))continue;
   try{
    const r=pineRun(compile(code),d,infoOf(pane,name)),x={name,series:[],lines:[],prims:[],sub:null},old=keep.get(name);keep.delete(name);pane.sx.push(x);
    let chart=pane.chart;
@@ -2450,7 +2460,7 @@ function runScripts(pane,d){
     x.sub.key=key;x.sub.el.querySelector('span').textContent=r.title+' ⚙';
    }else if(old){old.sub.chart.remove();old.sub.el.remove()}
    const reuse=hist=>{const s=x.sub&&old?.series[x.series.length];return s&&s.kbHist===hist?s:null};
-   const o={priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false};
+   const prm=params[name]||{},o={priceLineVisible:false,lastValueVisible:!!prm.axLbl,crosshairMarkerVisible:false,...(Number.isInteger(prm.prec)?{priceFormat:{type:'price',precision:prm.prec,minMove:Math.pow(10,-prm.prec)}}:{})};
    let first=null;
    const format=r.format==='format.volume'?{priceFormat:{type:'volume'}}:{};
    for(const p of r.plots.values()){if(p.hidden)continue;
@@ -2464,7 +2474,7 @@ function runScripts(pane,d){
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
    for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title})]);
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
-   if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables);
+   if(!params[name]?.tblHide){if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables)}
    markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:safeColor(m.color)||'#2962ff',text:m.text})));
    if(x.sub){const range=pane.chart.timeScale().getVisibleLogicalRange();if(range)chart.timeScale().setVisibleLogicalRange(range)}
    if(r.pending)errors.push(`${name}：多週期資料載入中`);
@@ -2482,35 +2492,72 @@ function runScripts(pane,d){
 const saveScripts=()=>{store.set('scripts',scripts);store.set('onchart',onchart);store.set('params',params)};
 const rerender=()=>panes.forEach(p=>p.render());
 function chips(){const box=$('#chips');box.textContent='';for(const n in onchart)box.append(el('span',{className:'chip'},el('button',{textContent:'⚙ '+n,title:'參數設定',onclick:()=>openParams(n)}),el('button',{textContent:'✕',title:'從圖表移除',onclick:()=>{delete onchart[n];saveScripts();chips();rerender()}})))}
-function openParams(name){
- const d=$('#dlg');d.oncancel=null;d.textContent='';
- let r;try{r=pineRun(compile(onchart[name]),pane_().view().slice(-300),infoOf(pane_(),name))}catch(e){r=null;d.append(el('p',{textContent:e.message}))}
+function openParams(name,tab0){
+ const d=$('#dlg');if(d.open)d.close();d.oncancel=null;d.textContent='';d.className='';d.classList.add('pdlg');
+ d.addEventListener('close',()=>d.classList.remove('pdlg'),{once:true});
+ const before=JSON.stringify(params[name]??null);let tab=tab0||'in',done=false;
+ let r;try{r=pineRun(compile(onchart[name]),pane_().view().slice(-300),infoOf(pane_(),name))}catch(e){r=null}
  const mine=()=>{const p=params[name]??={};p.in??={};p.st??={};return p};
  const apply=()=>{saveScripts();rerender()};
- const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
- d.append(el('h4',{textContent:name+'｜參數設定'}));
- if(r){
-  if(!r.inputs.size)d.append(el('p',{textContent:'這支代碼沒有 input()。把固定數字改成 input.int(7, "快線長度")，這裡就會出現欄位。'}));
-  if(/\btime\s*\([^)]*,/.test(onchart[name])){
-   const tz=params[name]?.tz||'';
-   row('時段時區（你填的時間以哪裡為準）',el('select',{id:'tzSel',onchange:e=>{const p=mine();if(e.target.value)p.tz=e.target.value;else delete p.tz;apply()}},...[['','依代碼設定'],['UTC+8','台灣 (UTC+8)'],['America/New_York','紐約（含夏令時間）'],['Europe/London','倫敦（含夏令時間）'],['UTC+9','東京 (UTC+9)'],['UTC','UTC']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===tz}))));
+ const cancel=()=>{if(done)return;done=true;if(before==='null')delete params[name];else params[name]=JSON.parse(before);apply()};
+ d.addEventListener('close',()=>cancel(),{once:true});
+ const ok=()=>{done=true;d.close()};
+ const tip=t=>t?el('span',{className:'pd-i',textContent:'i',title:String(t)}):'';
+ const row=(label,node,tp,cls)=>el('div',{className:'pd-r '+(cls||'')},el('span',{className:'pd-l'},label,tip(tp)),node);
+ const chk=(v,on)=>el('input',{type:'checkbox',checked:!!v,onchange:e=>on(e.target.checked)});
+ const head=el('div',{className:'pd-h'},el('b',{textContent:name}),el('button',{className:'pd-x',textContent:'✕',title:'關閉',onclick:()=>{d.close()}}));
+ const tabs=el('div',{className:'pd-tabs'}),body=el('div',{className:'pd-body'});
+ const foot=el('div',{className:'pd-f'});
+ const defSel=el('select',{className:'pd-def',onchange:e=>{const v=e.target.value;e.target.value='';
+   if(v==='reset'){delete params[name];apply();done=true;openParams(name,tab)}
+   else if(v==='edit'){done=true;d.close();showCode(name)}}},
+  el('option',{value:'',textContent:'預設值'}),el('option',{value:'reset',textContent:'還原預設值'}),el('option',{value:'edit',textContent:'編輯代碼'}));
+ foot.append(defSel,el('span',{style:'flex:1'}),el('button',{className:'pd-b',textContent:'取消',onclick:()=>d.close()}),el('button',{className:'pd-b pd-ok',textContent:'確認',onclick:ok}));
+ const draw=()=>{
+  tabs.textContent='';for(const[k,t]of[['in','輸入'],['st','樣式'],['vis','可見性']])tabs.append(el('button',{className:tab===k?'on':'',textContent:t,onclick:()=>{tab=k;draw()}}));
+  body.textContent='';
+  if(!r){body.append(el('p',{textContent:'這支腳本目前無法執行，請先修正程式碼。'}));return}
+  if(tab==='in'){
+   if(!r.inputs.size)body.append(el('p',{className:'pd-n',textContent:'這支代碼沒有 input()。把固定數字改成 input.int(7, "快線長度")，這裡就會出現欄位。'}));
+   if(/\btime\s*\([^)]*,/.test(onchart[name])){const tz=params[name]?.tz||'';
+    body.append(row('時段時區',el('select',{onchange:e=>{const p=mine();if(e.target.value)p.tz=e.target.value;else delete p.tz;apply()}},...[['','依代碼設定'],['UTC+8','台灣 (UTC+8)'],['America/New_York','紐約（自動夏令）'],['Europe/London','倫敦（自動夏令）'],['UTC','UTC']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===tz}))),'你填的時間以哪個時區為準'))}
+   let lastG=null;
+   for(const[key,m]of r.inputs){
+    const i=key.indexOf('｜'),g=i>0?key.slice(0,i):'',lab=i>0?key.slice(i+1):key;
+    if(g!==lastG){lastG=g;if(g)body.append(el('div',{className:'pd-g',textContent:g}))}
+    const v=params[name]?.in?.[key]??m.def,set=x=>{mine().in[key]=x;apply()};
+    const opts=m.type==='source'?['open','high','low','close','hl2','hlc3','ohlc4']:m.options;
+    body.append(row(lab,opts?el('select',{onchange:e=>set(typeof m.def==='number'?+e.target.value:e.target.value)},...opts.map(o=>el('option',{value:o,textContent:o,selected:o===v}))):
+     m.type==='bool'?chk(v,set):
+     m.type==='color'?el('input',{type:'color',value:String(v).slice(0,7),onchange:e=>set(e.target.value)}):
+     m.type==='int'||m.type==='float'?el('input',{type:'number',value:v,step:m.type==='int'?1:'any',min:m.min??'',max:m.max??'',onchange:e=>{if(e.target.value!=='')set(+e.target.value)}}):
+     el('input',{type:'text',value:v,onchange:e=>set(e.target.value)}),m.tip,m.type==='bool'?'pd-chk':''))}
   }
-  for(const[key,m]of r.inputs){
-   const v=params[name]?.in?.[key]??m.def,set=x=>{mine().in[key]=x;apply()};
-   const opts=m.type==='source'?['open','high','low','close','hl2','hlc3','ohlc4']:m.options;
-   row(key,opts?el('select',{onchange:e=>set(typeof m.def==='number'?+e.target.value:e.target.value)},...opts.map(o=>el('option',{value:o,textContent:o,selected:o===v}))):
-    m.type==='bool'?el('input',{type:'checkbox',checked:!!v,onchange:e=>set(e.target.checked)}):
-    m.type==='color'?el('input',{type:'color',value:String(v).slice(0,7),onchange:e=>set(e.target.value)}):
-    m.type==='int'||m.type==='float'?el('input',{type:'number',value:v,step:m.type==='int'?1:'any',min:m.min??'',max:m.max??'',onchange:e=>{if(e.target.value!=='')set(+e.target.value)}}):
-    el('input',{type:'text',value:v,onchange:e=>set(e.target.value)}));
-  }
-  if(r.styles.size)d.append(el('h4',{textContent:'線條樣式（顯示／顏色／粗細）'}));
-  for(const[title,m]of r.styles){const set=(k,x)=>{(mine().st[title]??={})[k]=x;apply()};
-   row(title,el('span',{},el('input',{type:'checkbox',checked:!m.hidden,onchange:e=>set('hidden',!e.target.checked)}),' ',el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#2962ff',onchange:e=>set('color',e.target.value)}),' ',el('input',{type:'number',min:1,max:4,value:m.width,onchange:e=>set('width',Math.max(1,Math.min(4,+e.target.value||1)))}),' ',el('select',{title:'線型',onchange:e=>set('style',e.target.value)},...[['','依代碼'],['plot.style_line','線'],['plot.style_stepline','階梯線'],['plot.style_circles','圓點'],['plot.style_columns','柱狀']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===(params[name]?.st?.[title]?.style||'')})))))}
- }
- d.append(el('div',{className:'foot'},el('button',{textContent:'還原預設',onclick:()=>{delete params[name];apply();openParams(name)}}),el('button',{textContent:'編輯代碼',onclick:()=>{d.close();$('#edName').value=name;$('#edCode').value=onchart[name];store.set('draft',{name,code:onchart[name]});$('#ed').classList.add('show')}}),el('button',{textContent:'關閉',className:'on',onclick:()=>d.close()})));
- if(!d.open)d.showModal();
+  if(tab==='st'){
+   for(const[title,m]of r.styles){const set=(k,x)=>{(mine().st[title]??={})[k]=x;apply()};
+    body.append(el('div',{className:'pd-r'},el('label',{className:'pd-l'},chk(!m.hidden,x=>set('hidden',!x)),title),el('span',{className:'pd-ctl'},
+     el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(m.color)?m.color:'#2962ff',onchange:e=>set('color',e.target.value)}),
+     el('select',{title:'粗細',onchange:e=>set('width',+e.target.value)},...[1,2,3,4].map(w=>el('option',{value:w,textContent:w+'px',selected:+m.width===w}))),
+     el('select',{title:'線型',onchange:e=>set('style',e.target.value)},...[['','依代碼'],['plot.style_line','線'],['plot.style_stepline','階梯線'],['plot.style_circles','圓點'],['plot.style_columns','柱狀']].map(([v,t])=>el('option',{value:v,textContent:t,selected:v===(params[name]?.st?.[title]?.style||'')}))))))}
+   if(!r.styles.size)body.append(el('p',{className:'pd-n',textContent:'這支腳本沒有可調的線條。'}));
+   if(r.tables?.length){body.append(el('div',{className:'pd-g',textContent:'圖形物件'}),el('div',{className:'pd-r'},el('label',{className:'pd-l'},chk(!params[name]?.tblHide,x=>{mine().tblHide=!x;apply()}),'表格')))}
+   body.append(el('div',{className:'pd-g',textContent:'輸出值'}),
+    row('精確度',el('select',{onchange:e=>{const p=mine();if(e.target.value==='')delete p.prec;else p.prec=+e.target.value;apply()}},el('option',{value:'',textContent:'系統預設'}),...[0,1,2,3,4,5,6,7,8].map(n=>el('option',{value:n,textContent:String(n),selected:params[name]?.prec===n}))),'價格軸與線條數值顯示的小數位數'),
+    el('div',{className:'pd-r'},el('label',{className:'pd-l'},chk(params[name]?.axLbl,x=>{mine().axLbl=x;apply()}),'價格坐標上的標籤')))}
+  if(tab==='vis'){
+   const U=[['m','分鐘',1,59],['h','小時',1,24],['d','日',1,366],['w','週',1,52],['M','個月',1,12]],V=()=>mine().vis??={};
+   for(const[k,t,lo0,hi0]of U){const cur=params[name]?.vis?.[k]||{},set=(f,x)=>{(V()[k]??={})[f]=x;apply()};
+    body.append(el('div',{className:'pd-r pd-v'},el('label',{className:'pd-l'},chk(cur.on!==false,x=>set('on',x)),t),
+     el('input',{type:'number',min:lo0,max:hi0,value:cur.lo??lo0,onchange:e=>set('lo',Math.max(lo0,Math.min(hi0,+e.target.value||lo0)))}),el('span',{className:'pd-d',textContent:'～'}),el('input',{type:'number',min:lo0,max:hi0,value:cur.hi??hi0,onchange:e=>set('hi',Math.max(lo0,Math.min(hi0,+e.target.value||hi0)))})))}
+   body.append(el('p',{className:'pd-n',textContent:'只有目前週期落在勾選範圍內，這支指標才會顯示。例如只勾「分鐘」1～15，就只在 1 到 15 分鐘圖上出現。'}))}
+ };
+ d.append(head,tabs,body,foot);draw();d.showModal();
 }
+// 指標可見性：依目前週期判斷（params[name].vis）
+function scriptVisible(name,tf){
+ const v=params[name]?.vis;if(!v)return true;const m=/^(\d+)([mhHdDwWM])(?:utc)?$/.exec(String(tf));if(!m)return true;
+ const n=+m[1],u={m:'m',h:'h',H:'h',d:'d',D:'d',w:'w',W:'w',M:'M'}[m[2]],c=v[u];if(!c)return true;
+ return c.on!==false&&n>=(c.lo??1)&&n<=(c.hi??9999)}
 function edList(selected){const s=$('#edSel');s.textContent='';s.append(el('option',{value:'',textContent:'— 已儲存腳本 —'}),...Object.keys(scripts).map(n=>el('option',{value:n,textContent:n,selected:n===selected})))}
 function initEditor(){
  const name=$('#edName'),code=$('#edCode'),msg=$('#edMsg'),draft=store.get('draft',{name:'我的腳本',code:SAMPLE});
