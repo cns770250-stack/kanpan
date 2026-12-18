@@ -4284,16 +4284,25 @@ addEventListener('hashchange',fromHash);fromHash();
 #rk .out{border:1px dashed #3a4150;border-radius:8px;padding:10px;line-height:1.8}
 #rk .out div{display:flex;justify-content:space-between;gap:8px}#rk .out .big{font-size:17px;font-weight:700}
 #rk small{color:#787b86}#rk .ip{position:relative;display:block}#rk .ip input{padding-right:62px}#rk .ip button{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:3px 8px;font-size:12px}#rk #rkSl{border-left:3px solid #ef5350}#rk #rkTp{border-left:3px solid #26a69a}#rk .q button{border-radius:16px}
+#rk{width:360px;border-radius:16px;background:linear-gradient(#1a2030,#151a23 90px)}
+#rk .rkh{padding:14px 16px;gap:10px}#rk .rki{display:inline-flex;width:34px;height:34px;border-radius:10px;background:#2a3142;align-items:center;justify-content:center;font-style:normal}
+#rk .rkh span{flex:none;background:#2a3142;border-radius:12px;padding:2px 10px;color:#d1d4dc;font-weight:700;font-size:12px}#rk .rkh em{flex:1;font-style:normal;color:#9598a1;white-space:nowrap}
+#rk .rkb{padding:12px 16px 16px;gap:12px}#rk .rkt{font-weight:700;margin-top:4px}
+#rk .g{grid-template-columns:1fr;gap:14px}#rk label{gap:6px;font-size:13px}
+#rk input,#rk select{padding:11px 12px;border-radius:12px;font-size:15px}
+#rk .q{display:flex;gap:8px}#rk .q button{flex:none;padding:7px 16px;border-radius:18px}
+#rk .out{border-radius:14px;padding:16px;text-align:center;color:#9598a1}#rk .out div{text-align:left;color:#d1d4dc}
+#rk #rkSl,#rk #rkTp{border-left-width:4px;border-radius:12px}
 @media(max-width:800px){#rk{right:8px;left:8px;width:auto}}
 </style>
 <div id="rk" hidden>
-<div class="rkh"><b>風控助手</b><span id="rkSym"></span><button data-a="min" title="縮小">－</button><button data-a="x" title="關閉">✕</button></div>
+<div class="rkh"><i class="rki">🛡</i><b>風控助手</b><span id="rkSym"></span><em id="rkPx"></em><button data-a="min" title="縮小">－</button><button data-a="x" title="關閉">✕</button></div>
 <div class="rkb">
 <label>商品規格<select id="rkMode"><optgroup label="外匯／貴金屬（單位：手）"><option value="gold">黃金 XAUUSD（1 手 = 100 盎司）</option><option value="EURUSD">外匯 EURUSD</option><option value="GBPUSD">外匯 GBPUSD</option><option value="AUDUSD">外匯 AUDUSD</option><option value="NZDUSD">外匯 NZDUSD</option><option value="USDJPY">外匯 USDJPY</option><option value="USDCHF">外匯 USDCHF</option><option value="USDCAD">外匯 USDCAD</option><option value="EURJPY">外匯 EURJPY</option><option value="GBPJPY">外匯 GBPJPY</option><option value="AUDJPY">外匯 AUDJPY</option><option value="CADJPY">外匯 CADJPY</option><option value="CHFJPY">外匯 CHFJPY</option><option value="EURGBP">外匯 EURGBP</option><option value="EURCHF">外匯 EURCHF</option><option value="EURAUD">外匯 EURAUD</option><option value="GBPAUD">外匯 GBPAUD</option><option value="XAGUSD">白銀 XAGUSD（1 手 = 5,000 盎司）</option></optgroup><optgroup label="加密貨幣（依目前圖表商品，單位：張／幣）"><option value="chart">加密貨幣：目前圖表商品</option></optgroup></select></label>
-<small id="rkSpec"></small>
+<div class="rkt">該下多少</div><small id="rkSpec"></small>
 <div class="g"><label>帳戶金額<input id="rkAcc" inputmode="decimal"></label><label>每筆最多虧損（%）<input id="rkPct" inputmode="decimal"></label></div>
 <div class="q"><button>0.5%</button><button>1%</button><button>2%</button><button>3%</button></div>
-<div class="g"><label>進場價<span class="ip"><input id="rkIn" inputmode="decimal"><button id="rkNow" type="button">用現價</button></span></label><label>停損價<input id="rkSl" inputmode="decimal"></label>
+<div class="rkt">進出場價位</div><div class="g"><label>進場價<span class="ip"><input id="rkIn" inputmode="decimal"><button id="rkNow" type="button">用現價</button></span></label><label>停損價<input id="rkSl" inputmode="decimal"></label>
 <label>目標價（選填）<input id="rkTp" inputmode="decimal"></label><label id="rkQL">自訂手數（選填）<input id="rkQty" inputmode="decimal"></label></div>
 <label id="rkRateL" hidden><span></span><input id="rkRate" inputmode="decimal"></label>
 <div class="out" id="rkOut"></div>
@@ -4324,7 +4333,7 @@ function current(){if(v('rkMode').value==='chart'&&/^(STK|TW)\//.test(sym()))ret
 function calc(){
   if(box.hidden)return;const c=current(),chart=v('rkMode').value==='chart';
   v('rkRateL').hidden=!c.rate;if(c.rate)v('rkRateL').firstChild.textContent=`${c.rate} 現價（換算美元用）`;
-  v('rkSym').textContent=c.name+(chart&&price()?'　'+price():'');v('rkSpec').textContent=c.note||'';v('rkNow').hidden=!chart;
+  v('rkSym').textContent=c.name;v('rkPx').textContent=chart&&price()?String(price()):'';v('rkSpec').textContent=c.note||'';v('rkNow').hidden=!chart;
   v('rkQL').firstChild.textContent=`自訂${c.unit==='手'?'手數':c.unit==='張'?'張數':c.unit||'數量'}（選填）`;
   box.querySelectorAll('.q button').forEach(b=>b.classList.toggle('on',parseFloat(b.textContent)===num('rkPct')));
   store.set('risk',{acc:v('rkAcc').value,pct:v('rkPct').value,mode:v('rkMode').value});
