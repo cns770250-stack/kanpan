@@ -4328,8 +4328,9 @@ function current(){if(v('rkMode').value==='chart'&&/^(STK|TW)\//.test(sym()))ret
     return{size,step:.01,min:.01,unit:'手',name:m,base,quote,pip:ag?0:quote==='JPY'?.01:.0001,
       rate:base!=='USD'&&quote!=='USD'?(['GBP','AUD'].includes(quote)?quote+'USD':'USD'+quote):'',
       note:`1 手 = ${f(size)} ${ag?'盎司':base}・最小 0.01 手（各券商可能不同）`}}
-  const s=sym();load(s);const c=spec[s];if(!c)return{name:s,err:'讀取合約規格中…'};
-  return{...c,name:s,note:c.err||(c.coin?`1 張 = ${c.size} ${c.coin}・最小 ${c.min} 張`:'現貨：數量以幣計')}}
+  const s=sym(),base=(isEx(s)?s.slice(3).replace(/USDT(\.P)?$/,''):s.split('-')[0])||'幣';
+  if(!isEx(s)&&!/-(USDT|USDC|USD)(-SWAP)?$/.test(s))return{name:s,err:'此商品不支援試算'};
+  return{size:1,step:.01,min:.01,unit:'手',name:isEx(s)?shortSym(s):base+'USD',note:`1 手 = 1 ${base}・最小 0.01 手（各券商可能不同）`}}
 function calc(){
   if(box.hidden)return;const c=current(),chart=v('rkMode').value==='chart';
   v('rkRateL').hidden=!c.rate;if(c.rate)v('rkRateL').firstChild.textContent=`${c.rate} 現價（換算美元用）`;
