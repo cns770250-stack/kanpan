@@ -312,7 +312,7 @@ let MOBILE=false, aimView=null;
 let drawings=store.get('draw',{});
 // 倉位預設風險由 25% 改為 1%：舊倉位若沒存過風險值，固定成當時的 25%，不被新預設改動
 for(const k in drawings)(Array.isArray(drawings[k])?drawings[k]:[]).forEach(d=>{if(d&&(d.type==='long'||d.type==='short')&&d.riskVal==null&&!(d.risk>0)&&!(d.riskPct>0)){d.riskVal=25;d.riskMode='%'}});
-let tool='', history_=[], redo_=[], magnet=false, locked=false, hidden=false, hideInd=false, sel=null, active=0;
+let angLock=false,tool='', history_=[], redo_=[], magnet=false, locked=false, hidden=false, hideInd=false, sel=null, active=0;
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
@@ -1478,11 +1478,11 @@ class Pane{
  plot(){const ts=this.chart.timeScale();return{w:ts.width(),h:this.wrap.clientHeight-ts.height()}}
  clampPlot(q){const p=this.plot();return{x:Math.max(0,Math.min(p.w-1,q.x)),y:Math.max(0,Math.min(p.h-1,q.y))}}
  aimCenter(){const p=this.plot();this.aim={x:p.w/2,y:p.h/2};this.mouse=this.aim}
- placeAim(){if(!tool)return;if(aimView!==this){aimView=this;this.aimCenter()}this.measure=null;this.down=this.aim;this.press({...this.aim},false,1);if(tool)this.mouse=this.aim;mbar()}
+ placeAim(){if(!tool)return;if(aimView!==this){aimView=this;this.aimCenter()}this.measure=null;this.down=this.aim;this.press({...this.aim},angLock,1);if(tool)this.mouse=this.aim;mbar()}
  scrollLock(on){this.chart.applyOptions(on?{handleScroll:false,handleScale:false}:this.sk?SUB_OPTS:{handleScroll:true,handleScale:true})}
  bindPointer(){
   // 沒在畫圖時也要記游標位置，滑到圖形上才能顯示數據
-  this.wrap.addEventListener('pointermove',e=>this.mouse=this.pos(e));
+  this.wrap.addEventListener('pointermove',e=>{if(MOBILE&&tool&&DEFS[tool]?.n!==0)return;this.mouse=this.pos(e)});
   const w=this.wrap,cv=this.cv;
   // 手機版：拖曳移動準星（手指不擋落點），輕點一下才放點
   let aim=null;
@@ -1505,7 +1505,7 @@ class Pane{
   });
   cv.addEventListener('pointermove',e=>{
    if(aim){if(e.pointerId!==aim.id)return;const n=this.pos(e),dx=n.x-aim.x,dy=n.y-aim.y;if(!aim.moved&&Math.hypot(dx,dy)<8)return;aim.moved=true;
-    this.aim=this.clampPlot({x:aim.from.x+dx,y:aim.from.y+dy});this.follow(this.aim);return}
+    this.aim=this.clampPlot({x:aim.from.x+dx,y:aim.from.y+dy});this.follow(this.aim,angLock);return}
    const m=this.mouse=this.pos(e),s=this.draft;if(!s)return;
    if(DEFS[s.type].n===0){const a=this.pointAt(m);if(a&&e.buttons)s.pts.push(a)}else this.follow(m,e.shiftKey);
   });
@@ -4227,6 +4227,7 @@ function mbar(){
   hint.textContent=d.n===0?`${d.name}：手指直接畫`:d.n===-1?`${d.name}：拖曳移準星，輕點放點`:`${d.name}${d.n>1?` 第 ${Math.min(step,d.n)}/${d.n} 點`:''}：拖曳移準星，輕點放點`;
   bar.append(btn('✕','取消',()=>setTool('')),mag,hint);
   if(d.n===-1&&v.draft&&v.draft.pts.length>2)bar.append(btn('✓','完成',()=>{v.finishPath();mbar()}));
+  if(d.n>1||d.n===-1)bar.insertBefore(btn('📐',angLock?'鎖角開':'鎖角',()=>{angLock=!angLock;mbar()},angLock?'on':''),hint);
   if(d.n!==0)bar.append(btn('＋','放這點',()=>(aimView||pane_()).placeAim(),'go'));
   return;
  }
