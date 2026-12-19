@@ -1621,11 +1621,13 @@ class Pane{
   const inAdd=this.mouse&&this.addBox&&inRect(this.mouse,this.addBox)&&over?.handle==null&&this.wrap.matches(':hover');
   const want=inAdd?'text':cur;if((this.wrap.dataset.cur||'')!==want){if(want)this.wrap.dataset.cur=want;else delete this.wrap.dataset.cur}
   if(MOBILE&&this.drag?.at){const{x,y}=this.drag.at;aimLines(g,x,y,pw,ph);const a=this.pointAt({x,y},false);if(a)aimLabel(g,x,y,pw,a.p.toFixed(this.prec))}
+  {const on=!!tool&&cfg.xhOn!==false&&!MOBILE&&this.wrap.matches(':hover');if(on!==this._xhl){this._xhl=on;try{this.chart.applyOptions({crosshair:{vertLine:{visible:!on},horzLine:{visible:!on}}});if(!on)this.chart.clearCrosshairPosition()}catch{}}}
   if(tool&&this.mouse&&(MOBILE?aimView===this&&DEFS[tool].n!==0:this.wrap.matches(':hover'))){
    let{x,y}=this.mouse;
    if(MOBILE){const q=magnet&&this.pointAt(this.mouse),px=q?this.X(q.t):x,py=q?this.Y(q.p):y,a=q||this.pointAt(this.mouse);
     aimLines(g,px,py,pw,ph);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(px,py,9,0,7);g.stroke();g.fillStyle='#2962ff';g.beginPath();g.arc(px,py,2.5,0,7);g.fill();if(a)aimLabel(g,px,py,pw,a.p.toFixed(this.prec))}
    else{const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
+   if(cfg.xhOn!==false){try{const px=this.candle.coordinateToPrice(this.mouse.y),q=this.pointAt(this.mouse,false);if(px!=null&&q)this.chart.setCrosshairPosition(px,q.t,this.candle)}catch{}}
    if(cfg.xhOn!==false){g.strokeStyle=cfg.xhColor||'#787b86';g.lineWidth=Math.max(1,Math.min(4,+cfg.xhW||1));g.setLineDash(cfg.xhSolid?[]:[4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke()}
    if(a){g.setLineDash([]);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke();g.font='11px system-ui';g.fillStyle=cfg.txt;g.fillText(a.p.toFixed(this.prec),x+10,y-8)}}
   }
