@@ -1487,7 +1487,7 @@ class Pane{
   // 手機版：拖曳移動準星（手指不擋落點），輕點一下才放點
   let aim=null;
   cv.addEventListener('pointermove',e=>{if(this.picking)this.pickI=this.pickIndex(this.pos(e))});
-  cv.addEventListener('pointerup',e=>{if(!this.picking||this.pickDown!==e.pointerId)return;this.pickDown=null;const x=this.data[this.pickIndex(this.pos(e))];if(!x)return;this.picking=false;this.replay=x.time;w.classList.toggle('draw',!!tool);this.render();this.rpUI()});
+  cv.addEventListener('pointerup',e=>{if(!this.picking||this.pickDown!==e.pointerId)return;this.pickDown=null;const x=this.data[this.pickIndex(this.pos(e))];if(!x)return;this.picking=false;this.replay=x.time;if(this.ax)this.ax.lock=null;this.scale().applyOptions({autoScale:true});w.classList.toggle('draw',!!tool);this.render();this.rpUI()});
   cv.addEventListener('pointercancel',()=>this.pickDown=null);
   cv.addEventListener('pointerdown',e=>{
    if(e.button)return;const m=this.pos(e);
@@ -4654,7 +4654,7 @@ document.addEventListener('click',e=>{if(menu&&e.target.isConnected&&!menu.conta
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 // 隨機練習：從已載入的歷史隨機挑一根開始回放
 function rand(){const p=pane_();if(!p.data.length)return;const n=p.data.length,i=Math.floor(n*.15+Math.random()*n*.6);
- p.exitReplay(true);setTool('');p.replay=p.data[i].time;p.render();p.rpUI();topSync();
+ p.exitReplay(true);setTool('');p.replay=p.data[i].time;if(p.ax)p.ax.lock=null;p.scale().applyOptions({autoScale:true});p.render();p.rpUI();topSync();
  try{const ts=p.chart.timeScale();ts.setVisibleLogicalRange({from:i-110,to:i+30})}catch{}}
 // 多週期
 const BARS=[['5m','5 分'],['15m','15 分'],['1H','1 小時'],['4H','4 小時'],['1D','日線']];
