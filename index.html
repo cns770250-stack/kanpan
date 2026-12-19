@@ -1456,7 +1456,7 @@ class Pane{
  angle(type,prev,m,a){
   if(!['trend','ray','info','extended','angle','arrow','channel','polyline','path'].includes(type)||!prev)return a;
   const x=this.X(prev.t),y=this.Y(prev.p);if(x==null||y==null)return a;
-  const k=((Math.round(Math.atan2(m.y-y,m.x-x)/(Math.PI/4))%8)+8)%8;
+  const th=Math.atan2(m.y-y,m.x-x),ax=Math.round(th/(Math.PI/2)),off=Math.abs(th-ax*Math.PI/2)*180/Math.PI;let k;if(off<=30)k=((ax*2)%8+8)%8;else k=((Math.floor(((th*180/Math.PI)%360+360)%360/90)*2+1)%8);
   if(k===0||k===4)return{t:a.t,p:prev.p};if(k===2||k===6)return{t:prev.t,p:a.p};
   const dx=Math.cos(k*Math.PI/4),dy=Math.sin(k*Math.PI/4),len=(m.x-x)*dx+(m.y-y)*dy,q=this.pointAt({x:x+dx*len,y:y+dy*len},false);return q||a;
  }
