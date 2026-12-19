@@ -1392,8 +1392,8 @@ class Pane{
  }
  // 回放
  pickReplay(){if(!this.data.length)return;setTool('');this.picking=true;this.pickI=null;this.wrap.classList.add('draw');this.rpUI()}
- exitReplay(silent){const was=this.replay;this.play(false);this.replay=null;this.picking=false;this.wrap.classList.toggle('draw',!!tool);this.rpUI();if(was&&!silent){this.render();this.chart.timeScale().scrollToRealTime()}}
- rpUI(){const rp=this.el.querySelector('.rp');rp.classList.toggle('show',!!(this.replay||this.picking));
+ exitReplay(silent){const was=this.replay;this.play(false);this.replay=null;this.practice=false;this.picking=false;this.wrap.classList.toggle('draw',!!tool);this.rpUI();if(was&&!silent){this.render();this.chart.timeScale().scrollToRealTime()}}
+ rpUI(){const rp=this.el.querySelector('.rp');rp.classList.toggle('show',!!(this.replay||this.picking)&&!this.practice);if(window.pracSync)pracSync(this);
   rp.querySelector('.rmsg').textContent=this.picking?'移到要開始的K棒，點一下（手機：按住左右拖，放開）':this.replay?'回放中 '+zfmt(this.replay).replace('T',' '):'';
   rp.querySelector('[data-r=play]').textContent=this.timer?'⏸ 暫停':'▶ 播放'}
  pickIndex(m){const l=this.chart.timeScale().coordinateToLogical(m.x);return l==null?null:Math.max(0,Math.min(this.data.length-1,Math.round(l)))}
@@ -4607,6 +4607,12 @@ const css=document.createElement('style');css.textContent=`
 #mtfDlg h4{font-size:15px;margin-bottom:10px}#mtfDlg table{width:100%;border-collapse:collapse;font-size:13px}#mtfDlg th{color:#787b86;font-weight:400;text-align:left;padding:6px 4px;border-bottom:1px solid #2d3340}#mtfDlg td{padding:8px 4px;border-bottom:1px solid #20263a}
 #mtfDlg .up{color:#26a69a;font-weight:700}#mtfDlg .dn{color:#ef5350;font-weight:700}#mtfDlg .fl{color:#f0b90b;font-weight:700}#mtfDlg .sum{margin:12px 0 4px;font-size:13px;line-height:1.6}#mtfDlg small{color:#787b86}
 #mtfDlg .row{display:flex;gap:8px;margin-top:10px}#mtfDlg .row button{flex:1;padding:8px}
+#pracBox{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:60;display:flex;flex-direction:column;align-items:center;gap:8px;max-width:96vw}#pracBar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:96vw;background:#1c2230;border:1px solid #2d3340;border-radius:14px;padding:8px 12px;box-shadow:0 6px 24px #0008;color:#d1d4dc;font-size:14px}
+#pracBar button,#pracTrade button{background:none;border:0;color:inherit;padding:6px 10px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:700}#pracBar button:hover,#pracTrade button:hover{background:#2a3142}#pracBar .pb-t.on{background:#2a3142}
+#pracBar .pb-l{color:#787b86;margin-right:4px}#pracBar .pb-i{font-size:16px}#pracBar select{background:#161b24;color:inherit;border:1px solid #2d3340;border-radius:8px;padding:5px}#pracBar input[type=date]{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+#pracTrade{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;max-width:96vw;background:#1c2230;border:1px solid #2d3340;border-radius:14px;padding:10px 14px;color:#d1d4dc;font-size:14px}
+#pracTrade input{width:90px;padding:6px 8px;border-radius:8px;background:#161b24;color:inherit;border:1px solid #2d3340}#pracTrade .pt-b{background:#26a69a;color:#fff}#pracTrade .pt-s{background:#ef5350;color:#fff}#pracTrade #prInfo{flex-basis:100%;text-align:center;font-size:12px;color:#9598a1}
+body.m #pracBox{bottom:132px}
 `;document.head.append(css);
 const P={mtf:'M4 5h16v14H4zM4 10h16M10 10v9',ai:'M4 5h16v11H9l-5 4zM8 9h8M8 12h5',risk:'M6 3h12v18H6zM9 7h6M9 11h2M13 11h2M9 15h2M13 15h2M9 18h6',rand:'M4 12a8 8 0 1 0 3-6.2M4 4v4h4M12 8v4l3 2',bt:'M3 18l6-6 4 4 8-9M21 7v5h-5',cond:'M4 16l5-5 4 4 7-8M4 20h16'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${P[k]}"/></svg>`;
@@ -4654,8 +4660,57 @@ document.addEventListener('click',e=>{if(menu&&e.target.isConnected&&!menu.conta
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 // 隨機練習：從已載入的歷史隨機挑一根開始回放
 function rand(){const p=pane_();if(!p.data.length)return;const n=p.data.length,i=Math.floor(n*.15+Math.random()*n*.6);
- p.exitReplay(true);setTool('');p.replay=p.data[i].time;if(p.ax)p.ax.lock=null;p.scale().applyOptions({autoScale:true});p.render();p.rpUI();topSync();
+ p.exitReplay(true);setTool('');p.practice=true;p.replay=p.data[i].time;if(p.ax)p.ax.lock=null;p.scale().applyOptions({autoScale:true});p.render();p.rpUI();topSync();
  try{const ts=p.chart.timeScale();ts.setVisibleLogicalRange({from:i-110,to:i+30})}catch{}}
+
+// ── 隨機練習面板（浮動工具列＋練習帳戶）──
+const PR0={cash:10000,pos:null,hist:[]};let pr={...PR0,...store.get('prac',{})};
+const prSave=()=>store.set('prac',pr);
+function prPx(p){const d=p.view();return d.length?d[d.length-1].close:null}
+function prFmt(n,d=2){return Number.isFinite(n)?n.toLocaleString('en-US',{maximumFractionDigits:d,minimumFractionDigits:d}):'-'}
+function prPnl(px){return pr.pos&&px!=null?(px-pr.pos.entry)*pr.pos.qty*(pr.pos.side==='buy'?1:-1):0}
+function prTrade(p,side,q){
+ const px=prPx(p);if(px==null||!(q>0))return toast('請輸入大於 0 的手數');
+ const fee=px*q*.0005;pr.cash-=fee;const o=pr.pos;
+ if(!o)pr.pos={side,qty:q,entry:px,t:p.replay,sym:p.sym};
+ else if(o.side===side){o.entry=(o.entry*o.qty+px*q)/(o.qty+q);o.qty+=q}
+ else{const c=Math.min(q,o.qty),pnl=(px-o.entry)*c*(o.side==='buy'?1:-1);pr.cash+=pnl;
+  pr.hist.push({sym:o.sym,side:o.side,qty:c,entry:o.entry,exit:px,pnl:pnl-fee,t0:o.t,t1:p.replay});
+  if(q>o.qty+1e-12)pr.pos={side,qty:q-o.qty,entry:px,t:p.replay,sym:p.sym};else if(q<o.qty-1e-12)o.qty-=c;else pr.pos=null}
+ prSave();pracSync(p)}
+function prClose(p){const o=pr.pos;if(o)prTrade(p,o.side==='buy'?'sell':'buy',o.qty)}
+function prLog(){
+ const d=$('#dlg');if(d.open)d.close();d.className='';d.textContent='';
+ const h=pr.hist,w=h.filter(x=>x.pnl>0).length,tot=h.reduce((a,x)=>a+x.pnl,0);
+ d.append(el('h4',{textContent:'練習紀錄'}),el('div',{textContent:`共 ${h.length} 筆　勝率 ${h.length?(w/h.length*100).toFixed(0):0}%　總損益 ${prFmt(tot)}　餘額 ${prFmt(pr.cash)}`,style:'margin:6px 0 10px'}));
+ const t=el('table',{style:'width:100%;font-size:12px;border-collapse:collapse'},el('tr',{},...['商品','方向','手數','進場','出場','損益'].map(x=>el('th',{textContent:x,style:'text-align:left;color:#787b86'}))));
+ for(const x of h.slice().reverse().slice(0,100))t.append(el('tr',{},el('td',{textContent:x.sym.replace('-SWAP','.P')}),el('td',{textContent:x.side==='buy'?'多':'空'}),el('td',{textContent:String(+x.qty.toPrecision(4))}),el('td',{textContent:String(+x.entry.toPrecision(6))}),el('td',{textContent:String(+x.exit.toPrecision(6))}),el('td',{textContent:prFmt(x.pnl),style:`color:${x.pnl>=0?'#26a69a':'#ef5350'};font-weight:700`})));
+ d.append(el('div',{style:'max-height:50vh;overflow:auto'},h.length?t:el('p',{textContent:'還沒有平倉紀錄'})),el('div',{style:'display:flex;gap:8px;margin-top:10px'},
+  el('button',{textContent:'重設練習帳戶',onclick:()=>{if(confirm('清除紀錄並把餘額重設為 10,000？')){pr={cash:10000,pos:null,hist:[]};prSave();pracSync(pane_());d.close()}}}),el('button',{textContent:'關閉',onclick:()=>d.close()})));
+ d.showModal()}
+let prOpen=false;
+window.pracSync=function(p){
+ let bar=$('#pracBar');const on=!!(p&&p.practice&&p.replay&&p===pane_());
+ if(!on){$('#pracBox')?.remove();return}
+ let box=$('#pracBox');if(!box){box=el('div',{id:'pracBox'});document.body.append(box)}
+ if(!bar){
+  bar=el('div',{id:'pracBar'});box.append(bar);
+  const rs=p.el.querySelector('.rp select');
+  const B=(t,f,c)=>el('button',{type:'button',textContent:t,onclick:f,className:c||''});
+  const jump=el('input',{type:'date',title:'跳到日期',onchange:e=>{const v=e.target.value;if(!v)return;const [y,m,dd]=v.split('-').map(Number),t=Date.UTC(y,m-1,dd)/1000,i=p.data.findIndex(x=>x.time>=t);
+    if(i<1)return toast('這個日期沒有已載入的資料（往左拉載入更多歷史）');p.play(false);p.replay=p.data[i].time;p.render();p.rpUI()}});
+  bar.append(el('span',{className:'pb-l',textContent:'重播'}),B('◀◀',()=>p.back(),'pb-i'),B('▶',()=>p.play(!p.timer),'pb-i pb-play'),B('▶▶',()=>{p.play(false);p.step()},'pb-i'),
+   el('select',{onchange:e=>{rs.value=e.target.value;p.timer&&p.play(true)}},...[...rs.options].map(o=>el('option',{value:o.value,textContent:o.textContent,selected:o.value===rs.value}))),
+   B('跳到…',()=>jump.showPicker?.()||jump.click()),jump,B('模擬交易',()=>{prOpen=!prOpen;pracSync(p)},'pb-t'),B('隨機出題',()=>rand()),B('離開重播',()=>p.exitReplay()))}
+ bar.querySelector('.pb-play').textContent=p.timer?'⏸':'▶';bar.querySelector('.pb-t').classList.toggle('on',prOpen);
+ let tr=$('#pracTrade');if(!prOpen){tr?.remove();return}
+ if(!tr){tr=el('div',{id:'pracTrade'});box.insertBefore(tr,bar);
+  const px=prPx(p),def=px?+(1000/px).toPrecision(2):1;
+  tr.append(el('span',{textContent:'手數'}),el('input',{type:'number',id:'prQty',min:0,step:'any',value:def}),
+   el('button',{className:'pt-b',textContent:'買進',onclick:()=>prTrade(p,'buy',+$('#prQty').value)}),el('button',{className:'pt-s',textContent:'賣出',onclick:()=>prTrade(p,'sell',+$('#prQty').value)}),
+   el('button',{textContent:'平倉',onclick:()=>prClose(p)}),el('button',{textContent:'紀錄',onclick:prLog}),el('div',{id:'prInfo'}))}
+ const px=prPx(p),pnl=prPnl(px),o=pr.pos;
+ tr.querySelector('#prInfo').innerHTML=`現價 ${px==null?'-':+px.toPrecision(7)}　${o?`持倉 ${o.side==='buy'?'多':'空'} ${+o.qty.toPrecision(4)} @ ${+o.entry.toPrecision(6)}　浮動 <b style="color:${pnl>=0?'#26a69a':'#ef5350'}">${prFmt(pnl)}</b>`:'無持倉'}　權益 ${prFmt(pr.cash+pnl)}`}
 // 多週期
 const BARS=[['5m','5 分'],['15m','15 分'],['1H','1 小時'],['4H','4 小時'],['1D','日線']];
 async function mtf(){
