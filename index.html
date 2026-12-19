@@ -3820,13 +3820,21 @@ function btStats(tr){
 function sigListOf(p,data,name){try{const n=data.length,r=pineRun(compile(onchart[name]),data,infoOf(p,name)),pl=[...r.plots.values()].map(q=>({title:q.title,data:q.data,hidden:q.hidden,real:true})),auto=[];
    // 自動判斷 1：圖上的向上／向下標記（plotshape、plotchar）
    for(const[dn,lab]of[[false,'▲ 向下方標記（多）'],[true,'▼ 向上方標記（空）']]){const a=new Array(n);let c=0;for(const m of r.shapes)if(m.value==null&&m.i<n&&(dn?!m.below:m.below)){a[m.i]={v:1};c++}if(c)auto.push({title:`自動：${lab}，共 ${c} 個`,data:a,auto:1,dir:dn?-1:1})}
+   // 自動判斷 1.5：圖上的文字標籤（「做空進場」「多單進場」這類）；出場／停損停利字樣的不當進場
+   {const by=new Map();for(const o of r.objs.label){const t=String(o.text||'').trim();if(!t||!Number.isFinite(o.x)||o.x<0||o.x>=n)continue;if(/出場|平倉|止盈|止損|停利|停損|exit|close|tp|sl/i.test(t))continue;
+     const dir=/空|short|sell|賣|▼/i.test(t)?-1:/多|long|buy|買|▲/i.test(t)?1:0;if(!dir)continue;if(!by.has(t))by.set(t,{dir,idx:new Set()});by.get(t).idx.add(Math.round(o.x))}
+    for(const[t,v]of by){if(v.idx.size<2)continue;const a=new Array(n);for(const i of v.idx)a[i]={v:1};auto.push({title:`自動：標籤「${t.replace(/\s+/g,' ').slice(0,12)}」，共 ${v.idx.size} 個`,data:a,auto:1,lab:1,dir:v.dir})}}
    // 自動判斷 2：兩條線交叉（均線類）
    const lines=pl.filter(q=>!q.hidden&&q.data.filter(x=>Number.isFinite(x?.v)).length>n*.5).slice(0,4);
    for(let a=0;a<lines.length;a++)for(let b=a+1;b<lines.length;b++){const A=lines[a],B=lines[b];for(const up of[true,false]){const arr=new Array(n);let c=0;for(let i=1;i<n;i++){const x0=A.data[i-1]?.v,x1=A.data[i]?.v,y0=B.data[i-1]?.v,y1=B.data[i]?.v;if([x0,x1,y0,y1].every(Number.isFinite)&&(up?x0<=y0&&x1>y1:x0>=y0&&x1<y1)){arr[i]={v:1};c++}}if(c)auto.push({title:`自動：${A.title} ${up?'上穿':'下穿'} ${B.title}，共 ${c} 次`,data:arr,auto:1,dir:up?1:-1,pair:a+'-'+b})}}
+   // 自動判斷 3：收盤價穿越圖上的線（通道、均線、支撐壓力類，沒有訊號也能回測）
+   const near=lines.filter(q=>{const r=[];for(let i=0;i<n;i++){const v=q.data[i]?.v;if(Number.isFinite(v)&&data[i].close>0)r.push(Math.abs(v/data[i].close-1))}r.sort((a,b)=>a-b);return r.length&&r[r.length>>1]<.25});
+   for(const L of near)for(const up of[true,false]){const arr=new Array(n);let c=0;for(let i=1;i<n;i++){const y0=L.data[i-1]?.v,y1=L.data[i]?.v,x0=data[i-1].close,x1=data[i].close;if([y0,y1].every(Number.isFinite)&&(up?x0<=y0&&x1>y1:x0>=y0&&x1<y1)){arr[i]={v:1};c++}}if(c)auto.push({title:`自動：收盤價 ${up?'上穿':'下穿'} ${L.title}，共 ${c} 次`,data:arr,auto:1,dir:up?1:-1,pair:'px-'+L.title})}
    return[...pl,...auto]}catch(e){return null}}
 function pickSigs(cur){
  if(!cur)return{};const alerts=cur.filter(q=>q.title.startsWith('🔔')),autos=cur.filter(q=>q.auto);
  let L=alerts.find(x=>/多|long|buy|買/i.test(x.title)),S=alerts.find(x=>/空|short|sell|賣/i.test(x.title));
+ if(!L&&!S){const labs=autos.filter(x=>x.lab);if(labs.length){L=labs.find(x=>x.dir===1);S=labs.find(x=>x.dir===-1)}}
  if(!L&&!S){L=autos.find(x=>x.dir===1);S=autos.find(x=>x.dir===-1&&(!L||x.pair===L.pair||!x.pair===!L.pair))}
  if(!L&&!S&&alerts[0])L=alerts[0];
  return{L,S};
