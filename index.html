@@ -316,7 +316,7 @@ let angLock=false,tool='', history_=[], redo_=[], magnet=false, locked=false, hi
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
-const DEF={...DARK,showGrid:true,xhOn:true,xhSolid:false,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
+const DEF={...DARK,showGrid:true,xhOn:true,xhSolid:false,angDiag:35,angTol:30,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,bgOp:60,bgFit:'cover',...store.get('cfg',{})};
 const idb={o(){return new Promise((ok,no)=>{const q=indexedDB.open('gz_kb',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no()})},
  async get(k){try{const db=await this.o();return await new Promise(r=>{const t=db.transaction('s').objectStore('s').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r()})}catch{}},
@@ -1456,9 +1456,9 @@ class Pane{
  angle(type,prev,m,a){
   if(!['trend','ray','info','extended','angle','arrow','channel','polyline','path'].includes(type)||!prev)return a;
   const x=this.X(prev.t),y=this.Y(prev.p);if(x==null||y==null)return a;
-  const th=Math.atan2(m.y-y,m.x-x),ax=Math.round(th/(Math.PI/2)),off=Math.abs(th-ax*Math.PI/2)*180/Math.PI;let k;if(off<=30)k=((ax*2)%8+8)%8;else k=((Math.floor(((th*180/Math.PI)%360+360)%360/90)*2+1)%8);
-  if(k===0||k===4)return{t:a.t,p:prev.p};if(k===2||k===6)return{t:prev.t,p:a.p};
-  const dx=Math.cos(k*Math.PI/4),dy=Math.sin(k*Math.PI/4),len=(m.x-x)*dx+(m.y-y)*dy,q=this.pointAt({x:x+dx*len,y:y+dy*len},false);return q||a;
+  const R=Math.PI/180,tol=Math.min(44,Math.max(1,+cfg.angTol||30)),dg=Math.min(89,Math.max(1,+cfg.angDiag||35)),th=Math.atan2(m.y-y,m.x-x),ax=Math.round(th/(Math.PI/2)),off=Math.abs(th-ax*Math.PI/2)/R;
+  if(off<=tol){const k=((ax%4)+4)%4;if(k===0||k===2)return{t:a.t,p:prev.p};return{t:prev.t,p:a.p}}
+  const dd=((th/R)%360+360)%360,qd=Math.floor(dd/90),ang=[dg,180-dg,180+dg,360-dg][qd]*R,dx=Math.cos(ang),dy=Math.sin(ang),len=(m.x-x)*dx+(m.y-y)*dy,q=this.pointAt({x:x+dx*len,y:y+dy*len},false);return q||a;
  }
  press(m,shift,detail=1){
   const a=this.pointAt(m);if(!a||!tool)return;
@@ -1975,6 +1975,11 @@ function openProps(pane,s,keep){
  }
  row(s.type==='rect'?'邊框顏色':'顏色',input('color',s.color,v=>s.color=v));
  if(s.type==='rect'){row('背景顏色',input('color',(s.fillColor||s.color).slice(0,7),v=>s.fillColor=v));row('中線',check(!!s.mid,v=>s.mid=v))}
+ if(['trend','ray','extended','arrow','info'].includes(s.type)&&s.pts.length>1){
+  const gx=()=>{const x0=pane.X(s.pts[0].t),y0=pane.Y(s.pts[0].p),x1=pane.X(s.pts[1].t),y1=pane.Y(s.pts[1].p);return{x0,y0,x1,y1}};
+  const cur=()=>{const{x0,y0,x1,y1}=gx();return Math.round(-Math.atan2(y1-y0,x1-x0)*1800/Math.PI)/10};
+  row('角度（度，水平向右為0，向上為正）',num(cur(),v=>{const{x0,y0,x1,y1}=gx();if([x0,y0,x1,y1].some(q=>q==null))return;const L=Math.hypot(x1-x0,y1-y0)||100,r=-v*Math.PI/180,q=pane.pointAt({x:x0+Math.cos(r)*L,y:y0+Math.sin(r)*L},false);if(q){s.pts[1]=q;rerender()}}));
+ }
  row('粗細',num(s.width,v=>s.width=Math.min(30,Math.max(.5,v))));
  row('線型',el('select',{onchange:e=>s.dash=+e.target.value},...['實線','虛線','點線'].map((t,i)=>el('option',{value:i,textContent:t,selected:i===(s.dash||0)}))));
  row('填色透明度 0~1',num(s.alpha??.15,v=>s.alpha=Math.max(0,Math.min(1,v))));
@@ -2277,7 +2282,7 @@ function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle
 function openSettings(){
  const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
  d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span>${bgData?`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" id="bgOn" ${cfg.bgOn!==false?'checked':''}>顯示</label>`:''}<button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
- <h4>繪圖十字輔助線</h4><label>畫圖時顯示十字線<input type="checkbox" name="xhOn" ${cfg.xhOn!==false?'checked':''}></label><label>使用實線<input type="checkbox" name="xhSolid" ${cfg.xhSolid?'checked':''}></label>${c('xhColor','十字線顏色')}${num(['xhW'],'十字線粗細（1～4）')}
+ <h4>繪圖十字輔助線</h4><label>畫圖時顯示十字線<input type="checkbox" name="xhOn" ${cfg.xhOn!==false?'checked':''}></label><label>使用實線<input type="checkbox" name="xhSolid" ${cfg.xhSolid?'checked':''}></label>${c('xhColor','十字線顏色')}${num(['xhW'],'十字線粗細（1～4）')}${num(['angDiag'],'鎖角：斜線角度（度）')}${num(['angTol'],'鎖角：水平／垂直吸附範圍（度）')}
  <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='range'||i.type==='file')return;if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
