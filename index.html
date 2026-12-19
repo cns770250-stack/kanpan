@@ -1472,7 +1472,7 @@ class Pane{
  }
  // 尚未放下的點跟著游標／準星走
  follow(m,shift){
-  this.mouse=m;const s=this.draft;if(!s||DEFS[s.type].n===0)return;const a=this.pointAt(m);if(!a)return;
+  this.mouse=m;this._shift=!!shift;const s=this.draft;if(!s||DEFS[s.type].n===0)return;const a=this.pointAt(m);if(!a)return;
   const b=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;for(let i=this.step_;i<s.pts.length;i++)s.pts[i]={...b}
  }
  plot(){const ts=this.chart.timeScale();return{w:ts.width(),h:this.wrap.clientHeight-ts.height()}}
@@ -1627,7 +1627,8 @@ class Pane{
    if(MOBILE){const q=magnet&&this.pointAt(this.mouse),px=q?this.X(q.t):x,py=q?this.Y(q.p):y,a=q||this.pointAt(this.mouse);
     aimLines(g,px,py,pw,ph);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(px,py,9,0,7);g.stroke();g.fillStyle='#2962ff';g.beginPath();g.arc(px,py,2.5,0,7);g.fill();if(a)aimLabel(g,px,py,pw,a.p.toFixed(this.prec))}
    else{const snap=magnet&&DEFS[tool].n!==0,a=snap&&this.pointAt(this.mouse);if(a){x=this.X(a.t);y=this.Y(a.p)}
-   if(cfg.xhOn!==false){try{const px=this.candle.coordinateToPrice(this.mouse.y),q=this.pointAt(this.mouse,false);if(px!=null&&q)this.chart.setCrosshairPosition(px,q.t,this.candle)}catch{}}
+   let lk=null;{const ds=this.draft;if(this._shift&&ds&&this.step_>0&&DEFS[ds.type].n!==0){lk=ds.pts[ds.pts.length-1];if(lk){x=this.X(lk.t);y=this.Y(lk.p)}}}
+   if(cfg.xhOn!==false){try{const px=lk?lk.p:this.candle.coordinateToPrice(this.mouse.y),q=lk?{t:lk.t}:this.pointAt(this.mouse,false);if(px!=null&&q)this.chart.setCrosshairPosition(px,q.t,this.candle)}catch{}}
    if(cfg.xhOn!==false){g.strokeStyle=cfg.xhColor||'#787b86';g.lineWidth=Math.max(1,Math.min(4,+cfg.xhW||1));g.setLineDash(cfg.xhSolid?[]:[4,4]);g.beginPath();g.moveTo(0,y);g.lineTo(pw,y);g.moveTo(x,0);g.lineTo(x,ph);g.stroke()}
    if(a){g.setLineDash([]);g.strokeStyle='#2962ff';g.lineWidth=2;g.beginPath();g.arc(x,y,6,0,7);g.stroke();g.font='11px system-ui';g.fillStyle=cfg.txt;g.fillText(a.p.toFixed(this.prec),x+10,y-8)}}
   }
