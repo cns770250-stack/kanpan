@@ -588,9 +588,10 @@ const gLv=(s,k)=>s[k]||(s[k]=(k==='plv'?GPL0:GTL0).map(([v,c,on])=>({v,c,on:!!on
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
 // 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
+function posRR(s,h){const[e,tp,sl]=s.pts,dir=s.type==='long'?1:-1,r=Math.abs(e.p-sl.p);if(!r)return;if(h===1)s.rr=+(Math.abs(tp.p-e.p)/r).toFixed(2);else if(s.rr>0)tp.p=e.p+dir*r*s.rr}
 function posInfo(pane,s){
  const[en,tp,sl]=s.pts.map(q=>q.p),dir=s.type==='long'?1:-1,c=posCfg(s),account=c.account,want=c.riskMode==='usdt'?c.riskVal:account*c.riskVal/100;
- const lot=c.lot>0?c.lot:autoLot(pane.sym,en),raw=en!==sl?Math.min(want/Math.abs(en-sl),account*c.lev/Math.abs(en||1)):0;
+ const lot=c.lot>0?c.lot:autoLot(pane.sym,en),need=en!==sl?want/Math.abs(en-sl):0,cap=account*c.lev/Math.abs(en||1),raw=en!==sl?Math.min(need,cap):0,capped=need>cap;
  let units=c.myLot>0?c.myLot*lot:raw,qty=units/lot;
  if(!(c.lot>0)&&!(c.myLot>0)){qty=Math.floor(qty*100+1e-9)/100;units=qty*lot}   // 自動手數：向下取到 0.01 手，實際風險略小於設定值
  const risk=units*Math.abs(en-sl);
@@ -598,7 +599,7 @@ function posInfo(pane,s){
  let price=d.length?(to>=from?d[to].close:d.at(-1).close):en,closed=false,filled=false;
  for(let k=from;k<=to;k++){const c=d[k];if(!filled&&c.low<=en&&c.high>=en)filled=true;if(!filled)continue;
   if(dir>0?c.low<=sl:c.high>=sl){price=sl;closed=true;break}if(dir>0?c.high>=tp:c.low<=tp){price=tp;closed=true;break}}
- return{account,risk,qty,units,price,closed,pnl:(price-en)*dir};
+ return{account,risk,qty,units,price,closed,pnl:(price-en)*dir,want,capped,pct:account>0?risk/account*100:0,over:risk>want*1.0001&&want>0};
 }
 const inRect=(m,[x,y,w,h])=>m.x>=x&&m.x<=x+w&&m.y>=y&&m.y<=y+h;
 const nearest=(list,m,r)=>list.reduce((best,q)=>{const d=Math.hypot(q.x-m.x,q.y-m.y);return d<r&&(!best||d<best.d)?{...q,d}:best},null);
@@ -764,7 +765,7 @@ function render(g,pane,s,z,pw,ph){
   const yc=pane.Y(i.price);if(Number.isFinite(yc))box(x,ye,w,yc-ye,rgba(i.pnl>=0?o.tpColor:o.slColor,Math.min(1,(i.pnl>=0?o.tpA:o.slA)+.06)));
   g.lineWidth=o.lineW;line(P_(x,ye),P_(x+w,ye),o.lineColor);
   if(o.showEntry===false&&!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
-  if(o.showEntry!==false&&o.priceLabels!==false){const rr_=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2),qq=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),t_=`進場 ${(+en).toFixed(dec)}  風報比 ${rr_}  手數 ${qq}`;g.font=o.txtSize+'px system-ui';const tw_=g.measureText(t_).width+12,px_=Math.min(pw-tw_-2,x+w+6);g.fillStyle='#4b4f5acc';g.beginPath();g.roundRect?g.roundRect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8,4):g.rect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8);g.fill();g.fillStyle=o.txtColor;g.textBaseline='middle';g.fillText(t_,px_+6,ye);g.textBaseline='alphabetic'}
+  if(o.showEntry!==false&&o.priceLabels!==false){const rr_=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2),qq=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),t_=`進場 ${(+en).toFixed(dec)}  風報比 ${rr_}  手數 ${qq}  風險 ${i.pct.toFixed(2)}%${i.over?' ⚠超過設定':i.capped?' ⚠已達槓桿上限':''}`;g.font=o.txtSize+'px system-ui';const tw_=g.measureText(t_).width+12,px_=Math.min(pw-tw_-2,x+w+6);g.fillStyle='#4b4f5acc';g.beginPath();g.roundRect?g.roundRect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8,4):g.rect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8);g.fill();g.fillStyle=o.txtColor;g.textBaseline='middle';g.fillText(t_,px_+6,ye);g.textBaseline='alphabetic'}
   if(!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
   const fs=o.txtSize;g.font=fs+'px system-ui';
   const pill=(rows,cy,bg)=>{rows=rows.filter(Boolean);if(!rows.length)return;const tw=Math.max(...rows.map(r=>g.measureText(r).width))+16,th=rows.length*(fs+4)+6,px=Math.max(2,Math.min(pw-tw-2,x+w/2-tw/2)),py=cy(th);
@@ -1507,7 +1508,7 @@ class Pane{
  // 尚未放下的點跟著游標／準星走
  follow(m,shift){
   this.mouse=m;this._shift=!!shift;const s=this.draft;if(!s||DEFS[s.type].n===0)return;const a=this.pointAt(m);if(!a)return;
-  if(isPos(s)){const k=s.type==='long'?1:-1,e=s.pts[0],t=this.toTime(Math.max(this.toLogical(e.t)+1,this.toLogical(a.t))),d=k*(a.p-e.p);if(d>0){s.pts[1]={t,p:a.p};s.pts[2]={t,p:e.p-k*d/2}}else if(d<0){s.pts[2]={t,p:a.p};s.pts[1]={t,p:e.p+k*(-d)*2}}else{s.pts[1]={...s.pts[1],t};s.pts[2]={...s.pts[2],t}}return}
+  if(isPos(s)){const k=s.type==='long'?1:-1,e=s.pts[0],t=this.toTime(Math.max(this.toLogical(e.t)+1,this.toLogical(a.t))),d=k*(a.p-e.p);const R=s.rr>0?s.rr:2;if(d>0){s.pts[1]={t,p:a.p};s.pts[2]={t,p:e.p-k*d/R}}else if(d<0){s.pts[2]={t,p:a.p};s.pts[1]={t,p:e.p+k*(-d)*R}}else{s.pts[1]={...s.pts[1],t};s.pts[2]={...s.pts[2],t}}return}
   const b=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;for(let i=this.step_;i<s.pts.length;i++)s.pts[i]={...b}
  }
  plot(){const ts=this.chart.timeScale();return{w:ts.width(),h:this.wrap.clientHeight-ts.height()}}
@@ -1601,6 +1602,7 @@ class Pane{
      // 矩形：控制點各自只改它碰到的邊；0、1 是原本的兩個角
      else if(s.type==='rect'&&handle>1){const[p0,p1]=s.pts,[tk,pk]=[[0,1],[1,0],[null,0],[null,1],[0,null],[1,null]][handle-2];if(tk!=null)[p0,p1][tk].t=a.t;if(pk!=null)[p0,p1][pk].p=a.p}
      else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
+     if(isPos(s)&&s.rrLock)posRR(s,handle);
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
    const up=()=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);this.scrollLock(false);this.drag=null;if(moved){save();select(s,this)}
@@ -1974,7 +1976,7 @@ var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspatter
 const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
-const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis'):FIBKEYS;
+const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis','rr','rrLock'):FIBKEYS;
 const pickSet=s=>JSON.parse(JSON.stringify(Object.fromEntries(setKeys(s.type).map(k=>[k,k==='text'&&!s[k]?undefined:s[k]]))));
 const setsOf=t=>Object.keys(fibsets[t]||{});
 const saveSets=()=>store.set('fibsets',fibsets);
@@ -3008,6 +3010,7 @@ function openPosProps(pane,s){
  const d=$('#dlg');if(d.open)d.close();d.textContent='';d.classList.add('posdlg');d.addEventListener('close',()=>d.classList.remove('posdlg'),{once:true});
  const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.key()]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;
  let tab=openPosProps.tab||'in',done=false;
+ d.oninput=d.onchange=()=>{try{pane.paint()}catch{}};
  const body=el('div'),tabs=el('div',{className:'tabs'});
  const row=(label,...n)=>body.append(el('div',{className:'prow'},el('span',{textContent:label}),...n));
  const num=(value,on,extra={})=>el('input',{type:'number',step:'any',value,...extra,oninput:e=>{const v=+e.target.value;if(e.target.value!==''&&isFinite(v))on(v,e.target)}});
@@ -3056,7 +3059,7 @@ function openPosProps(pane,s){
  for(const[k,n]of[['in','輸入'],['st','樣式'],['vis','可見性']]){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
  const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
- const KEYS=Object.keys(POS_DEF).concat('vis');
+ const KEYS=Object.keys(POS_DEF).concat('vis','rr','rrLock');
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
  const tpl=select_('',tplOpts(),v=>{
   const refill=()=>tpl.replaceChildren(...tplOpts().map(([v,t])=>el('option',{value:v,textContent:t})));
@@ -3064,7 +3067,7 @@ function openPosProps(pane,s){
   if(v.startsWith('p:')){lastTpl[s.type]=v.slice(2);loadFibSet(s,v.slice(2))}
   if(v.startsWith('d:')&&confirm(`刪除範本「${v.slice(2)}」？`)){delete fibsets[s.type][v.slice(2)];saveSets()}
   refill();
-  if(v==='save'){const c=posCfg(s);templates[s.type]=JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,c[k]]).filter(x=>x[1]!==undefined))));store.set('tpl',templates);alert('已儲存，新畫的倉位會套用')}
+  if(v==='save'){const c={...posCfg(s),rr:s.rr,rrLock:s.rrLock};templates[s.type]=JSON.parse(JSON.stringify(Object.fromEntries(KEYS.map(k=>[k,c[k]]).filter(x=>x[1]!==undefined))));store.set('tpl',templates);alert('已儲存，新畫的倉位會套用')}
   if(v==='load'||v==='reset'){KEYS.forEach(k=>delete s[k]);delete s.risk;delete s.riskPct;if(v==='load')Object.assign(s,JSON.parse(JSON.stringify(templates[s.type]||{})))}
   tpl.value='';draw()});
  d.oncancel=ev=>{ev.preventDefault();cancel()};
@@ -3079,16 +3082,17 @@ function openPosAdv(pane,s){
  const before=JSON.stringify(s),all=JSON.stringify(drawings[pane.key()]||[]),tick=posTick(pane),dec=Math.max(decimals(tick),0),dir=s.type==='long'?1:-1;let done=false;
  const [e,tp,sl]=s.pts,inp={},cfg0=posCfg(s);
  const fld=(label,key,val,on,extra={})=>{const i=el('input',{type:'number',step:'any',value:val,...extra,oninput:ev=>{if(ev.target.value==='')return;const v=+ev.target.value;if(isFinite(v))on(v)}});inp[key]=i;return el('label',{className:'adl'},el('span',{textContent:label}),i)};
+ const rp=()=>{try{pane.paint()}catch{}},keep=h=>{if(s.rrLock)posRR(s,h)};d.oninput=d.onchange=rp;
  const rrNow=()=>Math.abs(e.p-sl.p)?+(Math.abs(tp.p-e.p)/Math.abs(e.p-sl.p)).toFixed(2):0;
  const sync=()=>{inp.en.value=e.p.toFixed(dec);inp.sl.value=sl.p.toFixed(dec);inp.tp.value=tp.p.toFixed(dec);inp.rr.value=rrNow();inp.sls.value=+(Math.abs(e.p-sl.p)/tick).toFixed(1);inp.tps.value=+(Math.abs(tp.p-e.p)/tick).toFixed(1)};
  const ok_=(en,t,sl_)=>dir*(t-en)>0&&dir*(en-sl_)>0;
  const grid=el('div',{className:'adgrid'},
-  fld('進場價','en',e.p.toFixed(dec),v=>{if(ok_(v,tp.p,sl.p)){e.p=v;sync()}}),
-  fld('風報比（改目標價會自動換算）','rr',rrNow(),v=>{if(v>0){tp.p=+(e.p+dir*Math.abs(e.p-sl.p)*v).toFixed(dec);sync();inp.rr.value=v}}),
-  fld('停損價','sl',sl.p.toFixed(dec),v=>{if(ok_(e.p,tp.p,v)){sl.p=v;sync()}}),
-  fld('停損步數','sls',+(Math.abs(e.p-sl.p)/tick).toFixed(1),v=>{if(v>0){sl.p=+(e.p-dir*v*tick).toFixed(dec);sync()}}),
-  fld('目標價','tp',tp.p.toFixed(dec),v=>{if(ok_(e.p,v,sl.p)){tp.p=v;sync()}}),
-  fld('目標步數','tps',+(Math.abs(tp.p-e.p)/tick).toFixed(1),v=>{if(v>0){tp.p=+(e.p+dir*v*tick).toFixed(dec);sync()}}),
+  fld('進場價','en',e.p.toFixed(dec),v=>{if(ok_(v,tp.p,sl.p)){e.p=v;keep(2);sync()}}),
+  fld('風報比（改目標價會自動換算）','rr',rrNow(),v=>{if(v>0){tp.p=+(e.p+dir*Math.abs(e.p-sl.p)*v).toFixed(dec);if(s.rrLock)s.rr=v;sync();inp.rr.value=v;rp()}}),
+  fld('停損價','sl',sl.p.toFixed(dec),v=>{if(ok_(e.p,tp.p,v)){sl.p=v;keep(2);sync()}}),
+  fld('停損步數','sls',+(Math.abs(e.p-sl.p)/tick).toFixed(1),v=>{if(v>0){sl.p=+(e.p-dir*v*tick).toFixed(dec);keep(2);sync()}}),
+  fld('目標價','tp',tp.p.toFixed(dec),v=>{if(ok_(e.p,v,sl.p)){tp.p=v;keep(1);sync()}}),
+  fld('目標步數','tps',+(Math.abs(tp.p-e.p)/tick).toFixed(1),v=>{if(v>0){tp.p=+(e.p+dir*v*tick).toFixed(dec);keep(1);sync()}}),
   fld('帳戶資金（選填）','acc',cfg0.account,v=>{if(v>0)s.account=v}),
   fld('每筆風險 %（選填）','risk',cfg0.riskMode==='%'?cfg0.riskVal:'',v=>{if(v>0){s.riskVal=v;s.riskMode='%';delete s.risk;delete s.riskPct}}),
   fld('自訂手數（選填，填了就用這個手數算金額）','lot',cfg0.myLot||'',v=>{s.myLot=v>0?v:''}));
@@ -3097,7 +3101,7 @@ function openPosAdv(pane,s){
  const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
  d.oncancel=ev=>{ev.preventDefault();cancel()};
  d.append(el('div',{className:'dh'},el('b',{textContent:dir>0?'多單部位':'空單部位'}),el('span',{style:'flex:1'}),el('button',{type:'button',textContent:'切回原版',style:'font-size:12px;border:1px solid #2d3340;border-radius:6px;padding:3px 8px;margin-right:8px',onclick:()=>{store.set('posUI','tv');cancel();openPosProps(pane,s)}}),el('button',{type:'button',textContent:'✕',onclick:cancel})),
-  el('div',{className:'adbody'},grid,sw('圖上顯示進場價與賺賠比','showEntry',true),sw('圖上顯示停利','showTp',true),sw('圖上顯示停損','showSl',true),
+  el('div',{className:'adbody'},grid,el('label',{className:'adsw'},el('span',{textContent:'鎖定風報比（拖曳停損或進場時，目標自動跟著移動）'}),el('input',{type:'checkbox',className:'swt',checked:!!s.rrLock,onchange:ev=>{s.rrLock=ev.target.checked;if(s.rrLock)s.rr=rrNow();rp()}})),sw('圖上顯示進場價與賺賠比','showEntry',true),sw('圖上顯示停利','showTp',true),sw('圖上顯示停損','showSl',true),
    el('h5',{textContent:'外觀'}),sw('鎖定（不能用滑鼠拖曳）','lock',false),
    el('p',{className:'mute',style:'font-size:12px',textContent:`一步是這個商品的最小跳動單位：${tick}。也可以直接用滑鼠拖曳圓點調整。`})),
   el('div',{className:'foot'},el('button',{textContent:'刪除',style:'color:#ef5350',onclick:()=>{done=true;snapshot(pane.key());drawings[pane.key()]=drawings[pane.key()].filter(x=>x!==s);save();d.close();select(null)}}),el('button',{textContent:'複製一份',onclick:()=>{ok();paste(pane,s)}}),el('span',{style:'flex:1'}),el('button',{textContent:'取消',onclick:cancel}),el('button',{textContent:'套用',className:'on',onclick:ok})));
