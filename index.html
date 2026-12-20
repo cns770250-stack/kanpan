@@ -588,6 +588,10 @@ const gLv=(s,k)=>s[k]||(s[k]=(k==='plv'?GPL0:GTL0).map(([v,c,on])=>({v,c,on:!!on
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
 // 倉位工具：數量 = 風險金額 ÷ |進場−停損|；碰到目標或停損即視為已平倉（同一根都碰到算停損）
+function posRemember(s){
+ const own=Object.keys(POS_DEF).concat('vis','rr','rrLock'),shared=['lot','account','riskVal','riskMode','lev','qtyPrec','myLot','rr','rrLock'],c={...posCfg(s),rr:s.rr,rrLock:s.rrLock};
+ for(const T of['long','short']){const o=T===s.type?own:shared,t=templates[T]||{};for(const k of o){if(c[k]===undefined||c[k]==='')delete t[k];else t[k]=JSON.parse(JSON.stringify(c[k]))}templates[T]=t}
+ store.set('tpl',templates)}
 function posRR(s,h){const[e,tp,sl]=s.pts,dir=s.type==='long'?1:-1,r=Math.abs(e.p-sl.p);if(!r)return;if(h===1)s.rr=+(Math.abs(tp.p-e.p)/r).toFixed(2);else if(s.rr>0)tp.p=e.p+dir*r*s.rr}
 function posInfo(pane,s){
  const[en,tp,sl]=s.pts.map(q=>q.p),dir=s.type==='long'?1:-1,c=posCfg(s),account=c.account,want=c.riskMode==='usdt'?c.riskVal:account*c.riskVal/100;
@@ -765,7 +769,7 @@ function render(g,pane,s,z,pw,ph){
   const yc=pane.Y(i.price);if(Number.isFinite(yc))box(x,ye,w,yc-ye,rgba(i.pnl>=0?o.tpColor:o.slColor,Math.min(1,(i.pnl>=0?o.tpA:o.slA)+.06)));
   g.lineWidth=o.lineW;line(P_(x,ye),P_(x+w,ye),o.lineColor);
   if(o.showEntry===false&&!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
-  if(o.showEntry!==false&&o.priceLabels!==false){const rr_=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2),qq=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),t_=`進場 ${(+en).toFixed(dec)}  風報比 ${rr_}  手數 ${qq}  風險 ${i.pct.toFixed(2)}%${i.over?' ⚠超過設定':i.capped?' ⚠已達槓桿上限':''}`;g.font=o.txtSize+'px system-ui';const tw_=g.measureText(t_).width+12,px_=Math.min(pw-tw_-2,x+w+6);g.fillStyle='#4b4f5acc';g.beginPath();g.roundRect?g.roundRect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8,4):g.rect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8);g.fill();g.fillStyle=o.txtColor;g.textBaseline='middle';g.fillText(t_,px_+6,ye);g.textBaseline='alphabetic'}
+  if(o.showEntry!==false&&o.priceLabels!==false){const rr_=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2),qq=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),t_=`進場 ${(+en).toFixed(dec)}  風報比 ${rr_}  ${i.over||i.capped?'':`手數 ${qq}`}`.trim();g.font=o.txtSize+'px system-ui';const tw_=g.measureText(t_).width+12,px_=Math.min(pw-tw_-2,x+w+6);g.fillStyle='#4b4f5acc';g.beginPath();g.roundRect?g.roundRect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8,4):g.rect(px_,ye-(o.txtSize+8)/2,tw_,o.txtSize+8);g.fill();g.fillStyle=o.txtColor;g.textBaseline='middle';g.fillText(t_,px_+6,ye);g.textBaseline='alphabetic'}
   if(!(o.always||(sel?.s===s)||pane.hoverS===s||pane.draft===s))break;
   const fs=o.txtSize;g.font=fs+'px system-ui';
   const pill=(rows,cy,bg)=>{rows=rows.filter(Boolean);if(!rows.length)return;const tw=Math.max(...rows.map(r=>g.measureText(r).width))+16,th=rows.length*(fs+4)+6,px=Math.max(2,Math.min(pw-tw-2,x+w/2-tw/2)),py=cy(th);
@@ -776,7 +780,7 @@ function render(g,pane,s,z,pw,ph){
   if(o.showSl!==false)pill([leg('sl','停損',sl,-i.risk)],outside(ys),rgba(o.slColor,1));
   if(o.showTp!==false)pill([leg('tp','目標',tp,i.units*Math.abs(tp-en))],outside(yt),rgba(o.tpColor,1));
   const q=o.qtyPrec===''?String(+i.qty.toFixed(3)):i.qty.toFixed(o.qtyPrec),ratio=+(Math.abs(tp-en)/(Math.abs(en-sl)||1)).toFixed(2);
-  const first=[has_('pnl')?(o.compact?'':`${i.closed?'已':'未'}平倉盈虧：`)+F(i.pnl):'',has_('qty')?(o.compact?'':'數量：')+q:''].filter(Boolean).join(', '),second=has_('rr')?(o.compact?'':'風險/報酬比：')+ratio:'';
+  const first=[has_('pnl')?(o.compact?'':`${i.closed?'已':'未'}平倉盈虧：`)+F(i.pnl):'',has_('qty')&&!(i.over||i.capped)?(o.compact?'':'數量：')+q:''].filter(Boolean).join(', '),second=has_('rr')?(o.compact?'':'風險/報酬比：')+ratio:'';
   pill(o.compact?[[first,second].filter(Boolean).join(' | ')]:[first,second],th=>ys<ye?ye-th-14:ye+14,rgba(i.pnl>=0?o.tpColor:o.slColor,1));
   break}
  case'forecast':g.setLineDash([6,4]);line(a,b);style();head(a,b);bubble(`起 ${f(q0.p)}`,a.x-30,a.y+8,hex(col,.9));bubble(`${f(q1.p)}\n${stats()} / ${dur()}`,b.x+8,b.y-10,hex(col,.9));break;
@@ -3058,7 +3062,7 @@ function openPosProps(pane,s){
  };
  for(const[k,n]of[['in','輸入'],['st','樣式'],['vis','可見性']]){const b=el('button',{type:'button',textContent:n,onclick:()=>{tab=k;draw()}});b.dataset.k=k;tabs.append(b)}
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}posRemember(s);d.close();select(s,pane)};
  const KEYS=Object.keys(POS_DEF).concat('vis','rr','rrLock');
  const tplOpts=()=>[['','範本'],['as','另存新範本…'],...setsOf(s.type).map(n=>['p:'+n,'套用：'+n]),...setsOf(s.type).map(n=>['d:'+n,'刪除：'+n]),['save','儲存為預設'],['load','套用預設'],['reset','恢復原廠設定']];
  const tpl=select_('',tplOpts(),v=>{
@@ -3098,7 +3102,7 @@ function openPosAdv(pane,s){
   fld('自訂手數（選填，填了就用這個手數算金額）','lot',cfg0.myLot||'',v=>{s.myLot=v>0?v:''}));
  const sw=(label,key,def)=>el('label',{className:'adsw'},el('span',{textContent:label}),el('input',{type:'checkbox',className:'swt',checked:s[key]??def,onchange:ev=>s[key]=ev.target.checked}));
  const cancel=()=>{if(done)return;done=true;const o=JSON.parse(before);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,o);d.close();select(s,pane)};
- const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}d.close();select(s,pane)};
+ const ok=()=>{done=true;if(JSON.stringify(s)!==before){history_.push([pane.key(),all]);redo_.length=0;save()}posRemember(s);d.close();select(s,pane)};
  d.oncancel=ev=>{ev.preventDefault();cancel()};
  d.append(el('div',{className:'dh'},el('b',{textContent:dir>0?'多單部位':'空單部位'}),el('span',{style:'flex:1'}),el('button',{type:'button',textContent:'切回原版',style:'font-size:12px;border:1px solid #2d3340;border-radius:6px;padding:3px 8px;margin-right:8px',onclick:()=>{store.set('posUI','tv');cancel();openPosProps(pane,s)}}),el('button',{type:'button',textContent:'✕',onclick:cancel})),
   el('div',{className:'adbody'},grid,el('label',{className:'adsw'},el('span',{textContent:'鎖定風報比（拖曳停損或進場時，目標自動跟著移動）'}),el('input',{type:'checkbox',className:'swt',checked:!!s.rrLock,onchange:ev=>{s.rrLock=ev.target.checked;if(s.rrLock)s.rr=rrNow();rp()}})),sw('圖上顯示進場價與賺賠比','showEntry',true),sw('圖上顯示停利','showTp',true),sw('圖上顯示停損','showSl',true),
