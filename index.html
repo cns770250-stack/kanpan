@@ -567,7 +567,7 @@ const GROUPS=[
  ['形態/波浪/循環','⋀',[['圖表形態',[['xabcd','XABCD形態',5],['cypher','賽福形態',5],['hs','頭肩形態',7,{color:'#089981'}],['abcd','ABCD形態',4],['tripattern','三角形態',4],['threedrives','三驅形態',7]]],
   ['艾略特波浪',[['ew5','脈衝波(1·2·3·4·5)',6],['ewabc','修正浪(A·B·C)',4],['ewtri','三角波(A·B·C·D·E)',6],['ewwxy','雙重組合浪(W·X·Y)',4],['ewwxyxz','三重組合浪(W·X·Y·X·Z)',6]]],
   ['循環',[['cyclic','循環線',2],['timecycle','時間循環',2],['sine','正弦曲線',2]]]]],
- ['預測/測量','⇅',[['預測',[['long','多頭倉位',1,{color:'#26a69a'}],['short','空頭倉位',1,{color:'#ef5350'}],['forecast','倉位預測',2],['barspattern','K線形態',3],['ghost','模擬K線',-1],['sector','扇形',3]]],
+ ['預測/測量','⇅',[['預測',[['long','多頭倉位',2,{color:'#26a69a'}],['short','空頭倉位',2,{color:'#ef5350'}],['forecast','倉位預測',2],['barspattern','K線形態',3],['ghost','模擬K線',-1],['sector','扇形',3]]],
   ['基於成交量',[['avwap','錨定VWAP',1,{color:'#ff9800'}],['frvp','固定範圍成交量分佈圖',2],['avp','錨定成交量分佈圖',1]]],
   ['測量',[['pricerange','價格範圍',2],['daterange','日期範圍',2],['dprange','日期和價格範圍',2],['measure','量尺（暫時）',2]]]]],
  ['筆刷/形狀','▭',[['筆刷',[['brush','筆刷',0],['highlighter','螢光筆',0,{color:'#ffeb3b'}]]],['箭頭',[['arrowmark','箭頭標記',2],['arrow','箭頭',2],['arrowup','上箭頭',1,{color:'#26a69a'}],['arrowdown','下箭頭',1,{color:'#ef5350'}]]],
@@ -1454,7 +1454,7 @@ class Pane{
  slice(t1,t2){const a=this.bar(Math.min(t1,t2)),b=this.bar(Math.max(t1,t2));return this.view().slice(a,b+1)}
  anchors(s){const d=DEFS[s.type];if(d.n===0)return[];
   if(s.type==='table'){const a0=this.X(s.pts[0].t),b0=this.Y(s.pts[0].p),out=[{x:a0,y:b0,i:0,round:true}];if(sel?.s!==s)return out;const{cw,rh}=tblDims(s);let x=a0,y=b0;out.push({x:a0+cw.reduce((p,v)=>p+v,0),y:b0+rh.reduce((p,v)=>p+v,0),i:1});cw.slice(0,-1).forEach((w,k)=>{x+=w;out.push({x,y:b0,i:100+k,sq:1})});rh.slice(0,-1).forEach((h,k)=>{y+=h;out.push({x:a0,y,i:200+k,sq:1})});return out}
-  if(s.type==='long'||s.type==='short'){const x=this.X(s.pts[0].t),y=this.Y(s.pts[0].p);return[{x,y,i:0,round:true},{x,y:this.Y(s.pts[1].p),i:1},{x,y:this.Y(s.pts[2].p),i:2},{x:this.X(s.pts[1].t),y,i:3}]}
+  if(s.type==='long'||s.type==='short'){const x=this.X(s.pts[0].t),y=this.Y(s.pts[0].p);const xr=this.X(s.pts[1].t),xm=(x+xr)/2;return[{x,y,i:0,round:true},{x:xm,y:this.Y(s.pts[1].p),i:1},{x:xm,y:this.Y(s.pts[2].p),i:2},{x:xr,y,i:3}]}
   if(s.type==='rect'&&s.pts.length>1){const x0=this.X(s.pts[0].t),x1=this.X(s.pts[1].t),y0=this.Y(s.pts[0].p),y1=this.Y(s.pts[1].p),mx=(x0+x1)/2,my=(y0+y1)/2;
    return[[x0,y0],[x1,y1],[x0,y1],[x1,y0],[mx,y0,1],[mx,y1,1],[x0,my,1],[x1,my,1]].map(([x,y,sq],i)=>({x,y,i,sq}))}
   return s.pts.map((q,i)=>{let x=this.X(q.t),y=this.Y(q.p);if(s.type==='hline')x=this.chart.timeScale().width()/2;if(s.type==='vline')y=40;return{x,y,i}})}
@@ -1496,6 +1496,7 @@ class Pane{
  press(m,shift,detail=1){
   const a=this.pointAt(m);if(!a||!tool)return;
   const s=this.draft;
+  if(s&&isPos(s)){this.follow(m,false);this.finish();this.last=m;return}
   if(s){const n=DEFS[s.type].n;s.pts[this.step_]=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;
    if(n===-1){if(detail>1||(this.last&&Math.hypot(m.x-this.last.x,m.y-this.last.y)<5)){this.finishPath();return}this.step_++;s.pts.push({...a})}
    else if(++this.step_>=n)this.finish();
@@ -1506,6 +1507,7 @@ class Pane{
  // 尚未放下的點跟著游標／準星走
  follow(m,shift){
   this.mouse=m;this._shift=!!shift;const s=this.draft;if(!s||DEFS[s.type].n===0)return;const a=this.pointAt(m);if(!a)return;
+  if(isPos(s)){const k=s.type==='long'?1:-1,e=s.pts[0],t=this.toTime(Math.max(this.toLogical(e.t)+1,this.toLogical(a.t))),d=k*(a.p-e.p);if(d>0){s.pts[1]={t,p:a.p};s.pts[2]={t,p:e.p-k*d/2}}else if(d<0){s.pts[2]={t,p:a.p};s.pts[1]={t,p:e.p+k*(-d)*2}}else{s.pts[1]={...s.pts[1],t};s.pts[2]={...s.pts[2],t}}return}
   const b=shift&&(s.type!=='channel'||this.step_===1)?this.angle(s.type,s.pts[this.step_-1],m,a):a;for(let i=this.step_;i<s.pts.length;i++)s.pts[i]={...b}
  }
  plot(){const ts=this.chart.timeScale();return{w:ts.width(),h:this.wrap.clientHeight-ts.height()}}
@@ -1552,7 +1554,7 @@ class Pane{
    if(MOBILE&&n!==0)return;
    if(n===0){s.pts.length>1?this.finish():this.draft=null;return}
    const m=this.pos(e);
-   if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){s.pts[1]=e.shiftKey?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
+   if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){if(isPos(s))this.follow(m,false);else s.pts[1]=e.shiftKey?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
   });
   if(!this.sk)w.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(this.hold);if(this.onAxis(this.pos(e))){closeMenus();axisMenu(this,e.clientX,e.clientY);return}if(this.draft){DEFS[this.draft.type].n===-1?this.finishPath():setTool('');return}if(tool){setTool('');return}const h=this.hit(this.pos(e));if(!h&&indMenu(this,e,this.pos(e)))return;if(h)select(h.s,this);openMenu(e.clientX,e.clientY,this,h?.s,this.pos(e))});
   if(!this.sk)w.addEventListener('dblclick',e=>{if(tool)return;const m=this.pos(e),h=this.hit(m);if(h){select(h.s,this);const c=h.s.type==='table'&&h.handle==null?tblCellAt(h.s,m):null;if(c)tblEdit(this,h.s,c.r,c.c);else openProps(this,h.s)}});
