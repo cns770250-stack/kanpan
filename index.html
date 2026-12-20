@@ -2998,7 +2998,7 @@ $('#topSym').onclick=$('#findBtn').onclick=()=>openSearch(false);
 // ───────── 倉位工具：資料與設定視窗 ─────────
 const POS_STATS=[['tpDiff','TP價格偏移'],['tpPct','TP偏移%'],['tpTicks','TP跳動點'],['tpAmt','TP金額'],['slDiff','SL價格偏移'],['slPct','SL偏移%'],['slTicks','SL跳動點'],['slAmt','SL金額'],['pnl','盈虧'],['qty','數量'],['rr','風險/報酬比']];
 // 每手單位（自動）：外匯 10 萬、黃金 100、其他依價格大小，讓手數落在合理範圍
-const autoLot=(sym,p)=>/^XAU|^GOLD/i.test(sym)?100:/^[A-Z]{3}\/[A-Z]{3}$/.test(sym)?1e5:pCS(sym,p);
+const autoLot=(sym,p)=>/^XAU|^GOLD/i.test(sym)?100:/^[A-Z]{3}\/[A-Z]{3}$/.test(sym)?1e5:p<10?1000:p<100?100:p<1000?10:1;
 const POS_DEF={lot:0,account:1000,riskVal:1,riskMode:'%',lev:10000,qtyPrec:'',lineColor:'#787b86',lineW:1,slColor:'#f23645',slA:.2,tpColor:'#089981',tpA:.2,txtColor:'#ffffff',txtSize:12,priceLabels:true,myLot:'',showTp:true,showSl:true,showEntry:true,stats:POS_STATS.map(x=>x[0]),compact:false,always:false};
 const POS_VIS=[['m','分鐘',59],['h','小時',24],['d','日',366],['w','週',52],['M','個月',12]];
 const isPos=s=>s.type==='long'||s.type==='short';
@@ -4240,7 +4240,7 @@ const pcfg=Object.assign({slPct:.4,tpPct:.6,lines:true,merge:false,mini:false,ca
 const pcSave=()=>store.set('pcfg',pcfg),pAsk=(k,msg)=>pcfg.conf[k]===false||confirm(msg);
 const pM=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const pUnit=px=>px>0?10**Math.floor(Math.log10(px)):1,pLotsOf=x=>x.qty/((x.entry||x.price||1)*(x.cs||1)),pLots=pLotsOf;
-const pCS=(sym,px)=>{const b=String(sym).replace(/[^A-Za-z]/g,'').toUpperCase();if(/^(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY){2}$/.test(b.slice(0,6))&&b.length<=7&&px<500)return 100000;return px>0?Math.max(1,10**Math.round(Math.log10(1000/px))):1};
+const pCS=(sym,px)=>{const b=String(sym).replace(/[^A-Za-z]/g,'').toUpperCase();if(/^XAU|^GOLD/.test(b))return 100;if(/^(EUR|GBP|AUD|NZD|USD|CAD|CHF|JPY){2}$/.test(b.slice(0,6))&&b.length<=7&&px<500)return 100000;return px<10?1000:px<100?100:px<1000?10:1};
 const pFmtT=t=>new Date(t).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'});
 function pStat(){const{u,eq}=pEq(),used=pUsed();return{u,eq,used,free:eq-used,ratio:used>0?eq/used*100:null}}
 function pPrice(sym){const v=pLast(sym);return v>0?v:null}
@@ -4332,7 +4332,7 @@ function pSettings(){const d=toolDlg();d.style.cssText='width:min(520px,96vw)';d
  const H=t=>d.append(el('h5',{textContent:t,style:'margin:14px 0 6px;opacity:.7'}));
  const num=(label,get,set,step='any')=>d.append(el('label',{className:'pset'},el('span',{textContent:label}),el('input',{type:'number',step,value:get(),onchange:e=>{const v=+e.target.value;if(isFinite(v)&&v>=0){set(v);pcSave();pRender()}}})));
  const chk=(label,get,set)=>d.append(el('label',{className:'pset chk'},el('input',{type:'checkbox',checked:!!get(),onchange:e=>{set(e.target.checked);pcSave();pRender();pMiniRender();pSyncLines.sig='';pBotRender()}}),el('span',{textContent:label})));
- H('模擬帳戶');d.append(el('label',{className:'pset'},el('span',{textContent:'帳戶名稱'}),nm),el('label',{className:'pset'},el('span',{textContent:'槓桿'}),lv),el('p',{className:'pset-n',textContent:'手續費單邊 0.05%；1 手＝合約單位依價格自動決定（SOL=10、BTC=1、DOGE=10000），不計價差、滑價與爆倉。'}));
+ H('模擬帳戶');d.append(el('label',{className:'pset'},el('span',{textContent:'帳戶名稱'}),nm),el('label',{className:'pset'},el('span',{textContent:'槓桿'}),lv),el('p',{className:'pset-n',textContent:'手續費單邊 0.05%；1 手＝合約單位依價格自動決定（價格<10：1000、<100：100、<1000：10、其餘 1），不計價差、滑價與爆倉。'}));
  H('下單面板');
  num('預設手數',()=>PU.lots,v=>{if(v>0){PU.lots=v;store.set('pLots',v)}},'0.01');num('停損預設距離（現價的 %）',()=>pcfg.slPct,v=>pcfg.slPct=v);num('停利預設距離（現價的 %）',()=>pcfg.tpPct,v=>pcfg.tpPct=v);
  chk('面板上的一鍵交易（按了直接成交，不再確認）',()=>PU.one,v=>{PU.one=v;store.set('pOne',v)});
@@ -4406,7 +4406,7 @@ function pRender(){
   el('button',{className:'up',textContent:'只平獲利單',onclick:()=>pCloseSel(t=>{const x=pPrice(t.sym);return x&&pPnl(t,x)>0},'批量平倉')}),el('button',{className:'dn',textContent:'只平虧損單',onclick:()=>pCloseSel(t=>{const x=pPrice(t.sym);return x&&pPnl(t,x)<0},'批量平倉')}),
   el('button',{textContent:'平所有 Buy 單',onclick:()=>pCloseSel(t=>t.dir>0,'批量平倉')}),el('button',{textContent:'平所有 Sell 單',onclick:()=>pCloseSel(t=>t.dir<0,'批量平倉')}),el('button',{textContent:'平目前商品',onclick:()=>pCloseSel(t=>t.sym===p.sym,'批量平倉')}),el('button',{textContent:'刪除所有掛單',onclick:()=>{if(!paper.ord.length||!pAsk('delOrd','刪除所有掛單？'))return;paper.ord=[];pSave();pRefreshViews()}})):null;
  pBox.append(el('div',{className:'pp-h'+(pcfg.panelLock?' lk':'')},el('b',{textContent:'交易'}),el('span',{style:'flex:1'}),el('button',{textContent:pcfg.panelLock?'🔒':'🔓',title:pcfg.panelLock?'面板已鎖定位置（按一下解鎖）':'鎖定面板位置（不能再拖移）',onclick:()=>{pcfg.panelLock=!pcfg.panelLock;pcSave();pRender();pMiniRender()}}),el('button',{textContent:'✕',onclick:()=>{pOpen=false;store.set('paperOpen',false);pRender()}})),acc,btns,symE,tabs,...(PU.tab!=='mkt'?[limBox]:[]),el('div',{className:'psb'},sellE,buyE),lotRow,presets,...(rmenu?[rmenu]:[]),el('div',{className:'pstw'},sltp('停損價',PU.slOn,slI,'slOn','sl'),sltp('停利價',PU.tpOn,tpI,'tpOn','tp')),noSL,calcHead,...(PU.marg?[cal]:[]),posBox,posL,ordH,ordL,bt,...(batch?[batch]:[]),
-  el('div',{className:'pp-n',textContent:`這是 GZ 模擬帳戶 ${paper.name}：僅模擬，不會真的下單。以圖上最新價成交（不計價差、滑價與爆倉），單邊手續費 0.05%，1 手＝合約單位依價格自動決定（SOL=10、BTC=1、DOGE=10000，跟 MT5 加密貨幣差不多）。`}));
+  el('div',{className:'pp-n',textContent:`這是 GZ 模擬帳戶 ${paper.name}：僅模擬，不會真的下單。以圖上最新價成交（不計價差、滑價與爆倉），單邊手續費 0.05%，1 手＝合約單位依價格自動決定（價格<10：1000、<100：100、<1000：10、其餘 1）。`}));
  pBoxUpd=()=>{const px=pPrice(p.sym),s=pStat(),pc=pChg();netE.textContent=pM(s.eq);uE.textContent=pM(s.u);uE.className='pa-u '+(s.u<0?'neg':'');balE.textContent=pM(paper.bal);usedE.textContent=pM(s.used);freeE.textContent=pM(s.free);ratE.textContent=s.ratio==null?'—':s.ratio.toFixed(0)+'%';barF.style.width=s.ratio==null?'0':Math.min(100,s.ratio/10)+'%';
   const c=symE.querySelector('.ps-c');c.textContent=pc==null?'':(pc>=0?'+':'')+pc.toFixed(2)+'%';c.style.cssText=`color:${pc==null?'':pCol(pc)};background:${pc==null?'':pCol(pc)}22`;
   const kp={mkt:['賣出 / 做空','買進 / 做多'],lim:['限價賣出','限價買進'],stp:['停損賣出','停損買進']}[PU.tab],lv=+limI.value;sL.textContent=kp[0];bL.textContent=kp[1];
