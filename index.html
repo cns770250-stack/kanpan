@@ -80,7 +80,7 @@ dialog h4{margin:12px 0 4px}
 .menu button{background:none;border:0;text-align:left;display:flex;justify-content:space-between;gap:16px;width:100%;padding:7px 10px}
 .menu button:hover{background:#2a303d}.menu button:disabled{opacity:.35}.menu small{color:#787b86}
 .menu hr{border:0;border-top:1px solid #2d3340;margin:4px 0}.menu h5{color:#787b86;font-weight:400;padding:8px 10px 4px}
-.menu .row{display:flex}.menu .item{flex:1}.menu .item.on{background:#2962ff}.menu .star{width:auto;color:#ffca28}
+.menu.emo{width:268px;max-height:80vh;overflow:auto;padding:4px 8px 10px}.emog{display:flex;flex-wrap:wrap;gap:4px}.emog button{width:36px;height:36px;font-size:22px;background:none;border:0;border-radius:6px;cursor:pointer;padding:0;line-height:1}.emog button:hover{background:#2a2e39}.emog button.stk{width:auto;height:24px;font-size:12px;font-weight:700;color:#fff;border-radius:12px;padding:0 10px}.menu .row{display:flex}.menu .item{flex:1}.menu .item.on{background:#2962ff}.menu .star{width:auto;color:#ffca28}
 #fav{position:fixed;z-index:20;gap:1px;align-items:center;flex-wrap:wrap;width:max-content;max-width:96vw;padding:3px 5px;background:#14171f;border:1px solid #2d3340;border-radius:9px;box-shadow:0 4px 16px #0008}
 #fav button{width:32px;height:32px;padding:4px;display:grid;place-items:center;font-size:11px;border-color:transparent}#fav .grip{cursor:move;touch-action:none;padding:0 5px;color:#787b86}
 #fav svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}#fav svg .o{fill:#14171f}#fav svg text{fill:currentColor;stroke:none;text-anchor:middle;font-family:system-ui}
@@ -548,7 +548,7 @@ const GROUPS=[
  ['筆刷/形狀','▭',[['筆刷',[['brush','筆刷',0],['highlighter','螢光筆',0,{color:'#ffeb3b'}]]],['箭頭',[['arrowmark','箭頭標記',2],['arrow','箭頭',2],['arrowup','上箭頭',1,{color:'#26a69a'}],['arrowdown','下箭頭',1,{color:'#ef5350'}]]],
   ['形狀',[['rect','矩形',2,{color:'#b2b5be',init:{width:4,fillColor:'#089981',alpha:.25,mid:true}}],['rotrect','旋轉矩形',3],['path','路徑',-1],['circle','圓',2],['ellipse','橢圓',2],['polyline','折線',-1],['triangle','三角形',3],['arc','弧形',3],['curve','曲線',3]]]]],
  ['文字和筆記','T',[['文字和筆記',[['text','文字',1,{text:'文字'}],['note','筆記',1,{text:'筆記'}],['pricenote','價格筆記',2,{text:''}],['pin','固定',1,{text:'固定'}],['table','表格',1,{text:'欄1|欄2\n值1|值2'}],['callout','標註',2,{text:'標註',color:'#0097a7'}],['comment','評論',1,{text:'評論'}],['pricelabel','價格標籤',1],['signpost','指示牌',1,{text:'指示牌'}],['flag','旗標',1,{color:'#ef5350'}]]]]]];
-const DEFS={airange:{id:'airange',name:'AI 範圍',n:2},aidot:{id:'aidot',name:'觸碰點',n:1}};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
+const DEFS={emoji:{id:'emoji',name:'表情符號',n:1},airange:{id:'airange',name:'AI 範圍',n:2},aidot:{id:'aidot',name:'觸碰點',n:1}};GROUPS.forEach(g=>g[2].forEach(([,items])=>items.forEach(([id,name,n,o])=>DEFS[id]={id,name,n,...o})));
 const FIBC=['#787b86','#f23645','#ff9800','#4caf50','#089981','#00bcd4','#787b86','#2962ff','#f23645','#9c27b0','#e91e63'];
 const lv=a=>a.map((v,i)=>({v,c:FIBC[i%FIBC.length],on:true}));
 const defLevels=t=>lv(t==='fibtime'||t==='fibtrendtime'?[0,1,2,3,5,8,13,21]:t==='fibext'?[0,.236,.382,.5,.618,.786,1,1.272,1.618,2.618]:[0,.236,.382,.5,.618,.786,1,1.618]);
@@ -821,6 +821,7 @@ function render(g,pane,s,z,pw,ph){
  case'pricelabel':{path([a,P_(a.x+12,a.y-14),P_(a.x+24,a.y-14)],true,col,col,false);bubble(f(q0.p),a.x+6,a.y-size-24,col);break}
  case'signpost':if(POS){line(a,note(s.text||'指示牌',a,hex(col,.95)));break}line(a,P_(a.x,a.y-34));bubble(s.text||'指示牌',a.x-g.measureText(s.text||'指示牌').width/2-7,a.y-34-size-11,hex(col,.95));break;
  case'aidot':ell(a.x,a.y,3.5,3.5,0,Math.PI*2,col,col);break;
+ case'emoji':{const sz=s.esz||(s.stk?15:32);g.save();g.textAlign='center';if(s.stk){g.font=`bold ${sz}px system-ui,sans-serif`;const w=g.measureText(s.emoji).width+sz*1.1,h=sz*1.7,r=h/2;g.fillStyle=s.stk;g.beginPath();g.moveTo(a.x-w/2+r,a.y-h/2);g.arcTo(a.x+w/2,a.y-h/2,a.x+w/2,a.y+h/2,r);g.arcTo(a.x+w/2,a.y+h/2,a.x-w/2,a.y+h/2,r);g.arcTo(a.x-w/2,a.y+h/2,a.x-w/2,a.y-h/2,r);g.arcTo(a.x-w/2,a.y-h/2,a.x+w/2,a.y-h/2,r);g.closePath();g.fill();g.fillStyle='#fff';g.textBaseline='middle';g.fillText(s.emoji,a.x,a.y+1);z.box.push([a.x-w/2,a.y-h/2,w,h])}else{g.font=`${sz}px "Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif`;g.textBaseline='middle';g.fillStyle='#000';g.fillText(s.emoji,a.x,a.y+1);z.box.push([a.x-sz*.65,a.y-sz*.65,sz*1.3,sz*1.3])}g.restore();break}
  case'flag':line(a,P_(a.x,a.y-28));path([P_(a.x,a.y-28),P_(a.x+20,a.y-22),P_(a.x,a.y-15)],true,col);box(a.x,a.y-28,20,28);break;
  }
  if(gap?.cut){g.restore();g.font=size+'px system-ui'}
@@ -1442,6 +1443,7 @@ class Pane{
   if(type==='long'||type==='short'){const k=type==='long'?1:-1,t=this.toTime(this.toLogical(a.t)+20),h=this.wrap.clientHeight,u=Math.abs(this.candle.coordinateToPrice(h*.4)-this.candle.coordinateToPrice(h*.5));s.pts=[a,{t,p:a.p+k*u*2},{t,p:a.p-k*u}]}
   else s.pts=Array.from({length:Math.max(1,d.n)},()=>({...a}));
   if(type.startsWith('fib')&&!s.levels)s.levels=defLevels(type);
+  if(type==='emoji'){const e=window.emojiSel||{v:'🚀'};s.emoji=e.v;if(e.c)s.stk=e.c;s.esz=e.c?15:32}
   return s;
  }
  finish(){
@@ -1830,7 +1832,7 @@ function select(s,pane){
  const change=f=>{snapshot(pane.key());f();save()};
  if(propPos){q.style.left=propPos.x+'px';q.style.top=propPos.y+'px';q.style.right='auto';q.style.bottom='auto'}
  q.append(el('b',{textContent:DEFS[s.type].name,title:'按住可拖移'}),el('input',{type:'color',value:s.color,title:'顏色',onchange:e=>change(()=>s.color=e.target.value)}),
-  el('select',{title:'粗細',onchange:e=>change(()=>s.width=+e.target.value)},...[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>el('option',{value:v,textContent:v+'px',selected:v===s.width}))),
+  s.type==='emoji'?el('select',{title:'大小',onchange:e=>change(()=>s.esz=+e.target.value)},...[...new Set([12,15,18,24,32,44,60,80,s.esz||(s.stk?15:32)])].sort((a,b)=>a-b).map(v=>el('option',{value:v,textContent:'大小 '+v,selected:v===(s.esz||(s.stk?15:32))}))):el('select',{title:'粗細',onchange:e=>change(()=>s.width=+e.target.value)},...[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>el('option',{value:v,textContent:v+'px',selected:v===s.width}))),
   el('button',{textContent:'⚙ 設定',onclick:()=>openProps(pane,s)}),el('button',{textContent:s.lock?'🔒':'🔓',title:'鎖定',onclick:()=>{change(()=>s.lock=!s.lock);select(s,pane)}}),el('button',{textContent:'🗑',title:'移除',onclick:removeSel}));
 }
 let propPos=null;
@@ -2219,6 +2221,19 @@ function place(x,y){const bar=$('#fav');x=Math.max(0,Math.min(innerWidth-bar.off
  const btn=(title,html,fn)=>{const b=el('button',{title,innerHTML:html,onclick:fn});b.setAttribute('aria-label',title);nav.append(b);return b};
  const cur=btn('游標／選取',ico('<path d="M12 3v7M12 14v7M3 12h7M14 12h7"/>'),()=>pick(''));cur.dataset.tool='';cur.classList.add('on');
  GROUPS.forEach(([title,icon],i)=>{const b=btn(title,`<span class="gi">${icon}</span>`,()=>flyout(i,b));b.dataset.group=i});
+ {const EMO=[['圖示','🚀 🔥 💰 🎯 🐂 🐻 📈 📉 💎 💵 🪙 🏦 ⚡ 💣 💥 🏆 🔨 🌊 🥬 🤑 💸 🪂 🔪 🍜 🧱 🪜 🐢 🧘 💀 🌕'],
+  ['文字貼紙',[['支撐','#089981'],['壓力','#f23645'],['突破','#089981'],['跌破','#f23645'],['假突破','#ff6d00'],['進場','#2962ff'],['出場','#9c27b0'],['觀望','#607d8b'],['盤整','#607d8b'],['做多','#089981'],['做空','#f23645'],['抄底','#ff6d00'],['頂部','#9c27b0'],['加碼','#2e7d32'],['減碼','#ff6d00'],['停損','#ff6d00'],['停利','#b8860b'],['抱住','#1565c0']]],
+  ['表情','👍 👎 👏 💪 👀 🙏 ✋ 👉 😀 😎 🤔 😱 😭 😡 🥳 😴'],['符號','✅ ❌ ⚠️ ❓ ❗ 🛑 🚫 ⭐ ❤️ 🔴 🟢 🟡 ⬆️ ⬇️ ➡️ 🔄'],['其他','📌 💡 ⏰ 🔔 🚩 🏁 📰 📅 📣 🔒 🔑 🛡️ 🌙 ☀️ ❄️']];
+  const eb=btn('表情符號／貼紙','<span class="gi">😀</span>',()=>{
+   const open=$('.menu.emo');closeMenus();if(open)return;
+   const m=el('div',{className:'menu fly emo'});
+   const go=o=>{window.emojiSel=o;store.set('emojiSel',o);pick('emoji')};
+   for(const[t,v]of EMO){m.append(el('h5',{textContent:t}));const gd=el('div',{className:'emog'});
+    if(typeof v==='string')v.split(' ').forEach(c=>gd.append(el('button',{type:'button',textContent:c,onclick:()=>go({v:c})})));
+    else v.forEach(([c,k])=>gd.append(el('button',{type:'button',className:'stk',textContent:c,style:`background:${k}`,onclick:()=>go({v:c,c:k})})));
+    m.append(gd)}
+   document.body.append(m);const r=eb.getBoundingClientRect();m.style.left=r.right+4+'px';m.style.top=Math.max(4,Math.min(r.top,innerHeight-m.offsetHeight-4))+'px'});
+  eb.dataset.group='emo';window.emojiSel=store.get('emojiSel',null)||{v:'🚀'}}
  btn('AI 範圍',ico('<path d="M3.500 3v18M20.500 3v18M12 7l1.400 3.600L17 12l-3.600 1.400L12 17l-1.400-3.600L7 12l3.600-1.400z"/>'),()=>{clearAiRange();pick(tool==='airange'?'':'airange')}).dataset.tool='airange';
  nav.append(el('hr'));
  const toggle=(act,title,svg,f)=>{const b=btn(title,ico(svg),()=>f(b));b.dataset.act=act};
