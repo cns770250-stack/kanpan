@@ -5134,5 +5134,33 @@ if(panel==='friends'||panel==='notes')openPanel(panel);
  $('#bottom').append(tg);paint();poll();setInterval(()=>{poll();paint()},15000);setTimeout(paint,2500);
  const _ts=topSync;topSync=function(){_ts.apply(this,arguments);paint()};
 })();
+
+// ── 任何文字輸入框都能插入表情符號 ──
+(()=>{
+ const SETS=[['常用','🚀 🔥 💰 🎯 🐂 🐻 📈 📉 💎 💵 🪙 🏦 ⚡ 💣 💥 🏆 🔨 🌊 🤑 💸 🪂 🧱 🐢 💀 🌕'],['表情','😀 😁 😂 🤣 😊 😍 😎 🤔 😅 😱 😭 😡 🥳 😴 🤯 🥶 🥵 🤝 👍 👎 👏 💪 👀 🙏 ✋ 👉 👈 👆 👇'],['符號','✅ ❌ ⚠️ ❓ ❗ 🛑 🚫 ⭐ ❤️ 🔴 🟢 🟡 🔵 ⚪ ⬆️ ⬇️ ➡️ ⬅️ 🔄 ➕ ➖ ✔️ 💯'],['其他','📌 💡 ⏰ 🔔 🚩 🏁 📰 📅 📣 🔒 🔑 🛡️ 🌙 ☀️ ❄️ 📊 📝 🔍 🎉 🧠']];
+ let btn=null,pop=null,tgt=null;
+ const skip=e=>!e||e.readOnly||e.disabled||e.dataset.noemo!==undefined||e.closest('#emoPop')||(e.tagName==='INPUT'&&e.type!=='text')||/搜尋|代號|token|金鑰|key|密碼|password|http|API/i.test((e.placeholder||'')+(e.id||'')+(e.name||'')+(e.className||''))||e.classList.contains('sq');
+ const host=e=>e.closest('dialog[open]')||document.body;
+ function hide(){btn?.remove();pop?.remove();btn=pop=null}
+ function insert(c){
+  const e=tgt;if(!e)return;e.focus();const a=e.selectionStart??e.value.length,b=e.selectionEnd??a;
+  e.value=e.value.slice(0,a)+c+e.value.slice(b);const n=a+c.length;try{e.setSelectionRange(n,n)}catch{}
+  e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}))}
+ function open(){
+  pop?.remove();pop=document.createElement('div');pop.id='emoPop';
+  for(const[t,v]of SETS){const h=document.createElement('h6');h.textContent=t;pop.append(h);const g=document.createElement('div');g.className='emog';
+   v.split(' ').forEach(c=>{const b=document.createElement('button');b.type='button';b.textContent=c;b.onmousedown=ev=>ev.preventDefault();b.onclick=()=>insert(c);g.append(b)});pop.append(g)}
+  host(tgt).append(pop);const r=btn.getBoundingClientRect();
+  pop.style.left=Math.max(4,Math.min(innerWidth-pop.offsetWidth-4,r.right-pop.offsetWidth))+'px';
+  const below=r.bottom+4+pop.offsetHeight<=innerHeight;pop.style.top=(below?r.bottom+4:Math.max(4,r.top-pop.offsetHeight-4))+'px'}
+ function show(e){
+  btn?.remove();pop?.remove();pop=null;tgt=e;btn=document.createElement('button');btn.type='button';btn.id='emoBtn';btn.textContent='😀';btn.title='插入表情符號';
+  btn.onmousedown=ev=>ev.preventDefault();btn.onclick=()=>pop?(pop.remove(),pop=null):open();
+  host(e).append(btn);const r=e.getBoundingClientRect();btn.style.left=Math.min(innerWidth-30,r.right-26)+'px';btn.style.top=Math.max(2,r.top+(e.tagName==='TEXTAREA'?4:(r.height-22)/2))+'px'}
+ document.addEventListener('focusin',e=>{const t=e.target;if(t.tagName!=='INPUT'&&t.tagName!=='TEXTAREA')return;if(skip(t)){if(!t.closest('#emoPop'))hide();return}show(t)});
+ document.addEventListener('pointerdown',e=>{if(btn&&!e.target.closest('#emoBtn,#emoPop')&&e.target!==tgt)hide()},true);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&pop){pop.remove();pop=null;e.stopPropagation()}},true);
+ const st=document.createElement('style');st.textContent='#emoBtn{position:fixed;z-index:99999;width:24px;height:22px;padding:0;border:0;border-radius:4px;background:#2a2e39;color:#fff;font-size:14px;line-height:1;cursor:pointer;opacity:.85}#emoBtn:hover{opacity:1;background:#363c4a}#emoPop{position:fixed;z-index:99999;width:268px;max-height:300px;overflow:auto;background:#1e222d;border:1px solid #2d3340;border-radius:8px;padding:2px 8px 8px;box-shadow:0 6px 24px #000a}#emoPop h6{margin:8px 0 4px;color:#787b86;font-weight:400;font-size:12px}#emoPop .emog{display:flex;flex-wrap:wrap;gap:2px}#emoPop .emog button{width:34px;height:34px;font-size:21px;background:none;border:0;border-radius:6px;cursor:pointer;padding:0}#emoPop .emog button:hover{background:#2a2e39}';document.head.append(st);
+})();
 </script>
 </body></html>
