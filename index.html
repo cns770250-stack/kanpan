@@ -2575,7 +2575,7 @@ function initEditor(){
  const title=()=>name.value.trim()||'未命名腳本';
  $('#edBtn').onclick=()=>$('#ed').classList.toggle('show');$('#edClose').onclick=()=>$('#ed').classList.remove('show');
  $('#edAdd').onclick=()=>{try{pineRun(compile(code.value),pane_().view().slice(-300),infoOf(pane_(),title()))}catch(e){msg.textContent=e.message;return}onchart[title()]=code.value;hideInd=false;$('[data-act=hide]').classList.toggle('on',hidden);saveScripts();chips();msg.textContent='';rerender();if(!msg.textContent)msg.textContent='已新增到圖表'};
- $('#edSave').onclick=()=>{scripts[title()]=code.value;if(title() in onchart){onchart[title()]=code.value;rerender()}saveScripts();edList(title());msg.textContent='已儲存：'+title()};
+ $('#edSave').onclick=()=>{scripts[title()]=code.value;if(title() in onchart){onchart[title()]=code.value;rerender()}saveScripts();syncTplCode(title(),code.value);edList(title());msg.textContent='已儲存：'+title()};
  $('#edNew').onclick=()=>{name.value='未命名腳本';code.value='//@version=6\nindicator("我的腳本")\nplot(close)';edList();keep()};
  $('#edDel').onclick=()=>{const n=$('#edSel').value;if(n&&confirm(`刪除腳本「${n}」？`)){delete scripts[n];saveScripts();edList()}};
  $('#edSel').onchange=e=>{const n=e.target.value;if(n){name.value=n;code.value=scripts[n];keep()}};
@@ -2588,7 +2588,7 @@ const snapshotLayout=()=>clone({ind,cfg,tools:templates,favs,onchart,params});
 function cleanCfg(c){const o={...DEF,bgOp:cfg.bgOp,bgOpL:cfg.bgOpL,bgFit:cfg.bgFit};for(const k in DEF){const v=c?.[k];if(typeof DEF[k]==='string'){if(/^#[0-9a-f]{6}$/i.test(v))o[k]=v}else if(typeof DEF[k]==='boolean'){if(typeof v==='boolean')o[k]=v}else if(typeof v==='number'&&v>0&&v<=1000)o[k]=v}return o}
 function applyLayout(t){
  for(const k of['m1','m7','m21','m60','m200','ema','bb','vol','rsi','macd'])ind[k]=t.ind?.[k]?1:0;
- cfg=cleanCfg(t.cfg);templates=clone(t.tools||{});favs=(t.favs||[]).filter(i=>DEFS[i]);onchart=clone(t.onchart||{});params=clone(t.params||{});
+ cfg=cleanCfg(t.cfg);templates=clone(t.tools||{});favs=(t.favs||[]).filter(i=>DEFS[i]);onchart=latestCode(clone(t.onchart||{}));params=clone(t.params||{});
  store.set('ind',ind);store.set('tpl',templates);store.set('favs',favs);saveScripts();
  $$('[data-ind]').forEach(b=>b.classList.toggle('on',!!ind[b.dataset.ind]));chips();favBar();applyCfg();
 }
@@ -2614,10 +2614,16 @@ const saveIT=()=>{store.set('indtpl',indtpl);quickBar()};
 const hasIT=n=>Object.prototype.hasOwnProperty.call(indtpl,n);
 const snapIT=()=>clone({ind,per:Object.fromEntries(PER.map(k=>[k,cfg[k]])),onchart,params:Object.fromEntries(Object.keys(onchart).filter(n=>params[n]).map(n=>[n,params[n]]))});
 const descIT=t=>[...$$('[data-ind]').map(b=>b.dataset.ind).filter(k=>t.ind?.[k]).map(k=>MA[k]?'MA'+t.per[['m7','m21','m60','m200'].indexOf(k)<0?'p1':'p'+(['m7','m21','m60','m200'].indexOf(k)+1)]:IND_NAMES[k]),...Object.keys(t.onchart||{})].join(', ')||'（無指標）';
+// 指標範本／版面模板只存了代碼的複本；腳本改版後，把所有模板裡同名的代碼一起換成最新
+function syncTplCode(name,code){let hit=0;
+ for(const t of Object.values(indtpl))if(t.onchart&&typeof t.onchart[name]==='string'){t.onchart[name]=code;hit++}
+ for(const t of Object.values(layouts||{}))if(t.onchart&&typeof t.onchart[name]==='string'){t.onchart[name]=code;hit++}
+ if(hit){store.set('indtpl',indtpl);store.set('layouts',layouts)}}
+const latestCode=oc=>{for(const k in oc)if(typeof scripts[k]==='string')oc[k]=scripts[k];return oc};
 function applyIT(n){
  const t=indtpl[n];
  for(const b of $$('[data-ind]'))ind[b.dataset.ind]=t.ind?.[b.dataset.ind]?1:0;
- cfg=cleanCfg({...cfg,...t.per});onchart=clone(t.onchart||{});
+ cfg=cleanCfg({...cfg,...t.per});onchart=latestCode(clone(t.onchart||{}));
  for(const k in onchart){if(t.params?.[k])params[k]=clone(t.params[k]);else delete params[k]}
  t.used=Date.now();saveIT();hideInd=false;applyCfg();syncView();
 }
