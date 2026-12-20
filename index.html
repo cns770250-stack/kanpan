@@ -1852,7 +1852,7 @@ function axisMenu(pane,x,y){
 }
 setInterval(()=>panes.forEach(p=>p.pollQuote()),3000);
 let favs=store.get('favs',['trend','angle','hray','channel','rect','fib','fibext','long','short','xabcd','hs','frvp','brush','path','circle','text','table','callout']).filter(i=>DEFS[i]), clip=null;
-const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e};
+const el=(tag,props={},...kids)=>{const e=Object.assign(document.createElement(tag),props);for(const k in props)if(k.startsWith('data-'))e.setAttribute(k,props[k]);e.append(...kids);return e};
 function setTool(t){tool=t;aimView=null;[...panes,...panes.flatMap(subViews)].forEach(v=>{v.aim=null;if(MOBILE)v.mouse=null});panes.flatMap(subViews).forEach(v=>{v.draft=null;v.wrap.classList.toggle('draw',!!t)});panes.forEach(p=>{p.draft=null;if(t&&p.picking)p.exitReplay();p.wrap.classList.toggle('draw',!!t||!!p.picking)});$$('[data-tool]').forEach(b=>b.classList.toggle('on',b.dataset.tool===t));$('#toolname').textContent=t==='airange'?'點擊以設定範圍的起點與終點':t?`${DEFS[t].name}${DEFS[t].n>1?`（點 ${DEFS[t].n} 下）`:DEFS[t].n===-1?'（連點，右鍵或 Enter 結束）':DEFS[t].n===0?'（按住拖曳）':''}`:'';
  if(MOBILE){$('#msheet').classList.remove('show');if(t&&DEFS[t].n!==0){const v=pane_();v.aimCenter();aimView=v}mbar()}}
 const pick=id=>{closeMenus();select(null);setTool(id)};
@@ -4316,7 +4316,7 @@ let pBoxUpd=()=>{};
 function pUpdate(){if(PU.bot){const f=$('#pBot .pb-f');if(f)f.replaceWith(pFoot())}
  if(pBoxUpd)pBoxUpd();document.querySelectorAll('[data-pid]').forEach(n=>{const t=paper.pos.find(x=>x.id===n.dataset.pid);if(!t)return;const q=pLast(t.sym);if(!q)return;const v=pPnl(t,q);n.textContent=(v>=0?'+':'')+v.toFixed(2);n.style.color=pCol(v)})}
 function pRender(){
- pEnsure();pBox.textContent='';pBox.style.display=pOpen?'':'none';pChip.classList.toggle('on',pOpen);pSyncLines.sig='';if(!pOpen){pBoxUpd=null;return}
+ pEnsure();if(PU.bot||$('#pBot'))pBotRender();if(pCenter?.open)pCenterRender();pBox.textContent='';pBox.style.display=pOpen?'':'none';pChip.classList.toggle('on',pOpen);pSyncLines.sig='';if(!pOpen){pBoxUpd=null;return}
  const p=pane_(),sy=shortSym(p.sym),dg=p.prec??2,mk=(tag,cls,t)=>{const e=el(tag,{className:cls||''});if(t!=null)e.textContent=t;return e};
  const acc=mk('div','pa'),netE=mk('b','pa-net'),uE=mk('span','pa-u'),balE=mk('b'),usedE=mk('b'),freeE=mk('b'),ratE=mk('b'),bar=mk('div','pa-bar'),barF=mk('i');bar.append(barF);
  acc.append(el('div',{className:'pa-t'},el('span',{className:'pa-n',textContent:paper.name+' ▾'}),el('span',{className:'pa-l',textContent:'槓桿 1:'+paper.lev})),el('div',{className:'pa-m'},mk('span','','淨值'),netE,uE),
