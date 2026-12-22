@@ -1272,6 +1272,7 @@ function pineRun(ast,data,info){
  for(const set of Object.values(out.objs))for(const o of set)if(o.xloc==='xloc.bar_time')for(const k of['x','x1','x2','left','right'])if(has(o,k)&&Number.isFinite(o[k]))o[k]=timeToIndex(o[k]);
  return out;
 }
+function lblTxt(c){let r,g,b;c=String(c||'');let m=c.match(/^#([0-9a-f]{3,8})$/i);if(m){let h=m[1];if(h.length<6)h=[...h].map(x=>x+x).join('');r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}else if(m=c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/)){r=+m[1];g=+m[2];b=+m[3]}else return'#ffffff';return(0.299*r+0.587*g+0.114*b)>150?'#000000':'#ffffff'}
 class Pane{
  constructor(i){
   this.i=i;this.data=[];this.gen=0;this.zones=new WeakMap();
@@ -1382,7 +1383,7 @@ class Pane{
   tzApply(chart,this);const auto=wireSub(this,chart,el,()=>builtinInfo(k));
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
   const series=k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
-  const levels=k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true})):null;
+  const levels=k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff'})):null;
   // 超買、超賣線一定要留在畫面內
   if(k==='rsi')series[0].applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(r?.priceRange){r.priceRange.minValue=Math.min(r.priceRange.minValue,cfg.rl,cfg.rh);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,cfg.rl,cfg.rh)}return r}});
   const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>indSettings(k);
@@ -1807,7 +1808,7 @@ Object.assign(Pane.prototype,{
  priceLine(key,price,label,line,color,title){
   let q=this.pl[key];
   if(!Number.isFinite(price)||(!label&&!line)){if(q){this.candle.removePriceLine(q);delete this.pl[key]}return}
-  const o={price,color,lineWidth:1,lineStyle:2,lineVisible:line,axisLabelVisible:label,title:label&&this.ax.lName?title:''};
+  const o={price,color,lineWidth:1,lineStyle:2,lineVisible:line,axisLabelVisible:label,axisLabelTextColor:lblTxt(color),title:label&&this.ax.lName?title:''};
   if(q)q.applyOptions(o);else this.pl[key]=this.candle.createPriceLine(o);
  },
  axisLines(){
@@ -2602,7 +2603,7 @@ function runScripts(pane,d){
    let first=null;
    const format=r.format==='format.volume'?{priceFormat:{type:'volume'}}:{};
    for(const p of r.plots.values()){if(p.hidden)continue;
-    if(p.scaleOnly){const q=p.data[d.length-1];if(q&&Number.isFinite(q.v)&&r.overlay)x.lines.push([pane.candle,pane.candle.createPriceLine({price:q.v,color:safeColor(q.color)||'#787b86',lineVisible:false,axisLabelVisible:true})]);continue}const hist=/histogram|columns/.test(p.style),dots=/circles|cross/.test(p.style);
+    if(p.scaleOnly){const q=p.data[d.length-1];if(q&&Number.isFinite(q.v)&&r.overlay)x.lines.push([pane.candle,pane.candle.createPriceLine({price:q.v,color:safeColor(q.color)||'#787b86',lineVisible:false,axisLabelVisible:true,axisLabelTextColor:lblTxt(safeColor(q.color)||'#787b86')})]);continue}const hist=/histogram|columns/.test(p.style),dots=/circles|cross/.test(p.style);
     const so={...o,...format,...(hist?{}:{lineWidth:Math.max(1,Math.min(4,p.width|0)),lineVisible:!dots,pointMarkersVisible:dots,lineType:/stepline/.test(p.style)?1:0})};let s=reuse(hist);if(s)s.applyOptions(so);else s=hist?chart.addHistogramSeries(so):chart.addLineSeries(so);s.kbHist=hist;
     s.setData(d.map((b,i)=>{const q=p.data[i];return q&&typeof q.v==='number'&&isFinite(q.v)?{time:b.time,value:q.v,color:safeColor(q.color)||'#00000000'}:{time:b.time}}));s.kbName=p.title;x.series.push(s);first??=s}
    if(!r.overlay&&!first){first=reuse(false)||chart.addLineSeries(o);first.kbHist=false;first.setData(d.map(b=>({time:b.time})));x.series.push(first)}
@@ -2610,7 +2611,7 @@ function runScripts(pane,d){
    if(x.sub)x.sub.main=first;
    const target=r.overlay?pane.candle:first;
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
-   for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title})]);
+   for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title,axisLabelTextColor:lblTxt(safeColor(h.color)||'#787b86')})]);
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
    if(!params[name]?.tblHide){if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables)}
    markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:safeColor(m.color)||'#2962ff',text:m.text})));
@@ -4113,7 +4114,7 @@ function journalView(){
 /* ===== 資金費率／未平倉量 ===== */
 function fundingView(){
  const d=toolDlg('fndlg'),p=pane_();d.append(el('h4',{textContent:'💹 資金費率與未平倉量'}));
- const B='https://www.okx.com/api/v5/',get=async u=>{const j=await okxGet(B+u);if(j.code!=='0')throw new Error(j.msg||j.code);return j.data};
+ const B='https://www.okx.com/api/v5/',get=async u=>{const j=/^rubik\//.test(u)?await(await fetch(gzProxy()+'/www.okx.com/api/v5/'+u)).json():await okxGet(B+u);if(j.code!=='0')throw new Error(j.msg||j.code);return j.data};
  let sym=/-USDT-SWAP$/.test(p.sym)?p.sym:'BTC-USDT-SWAP';
  const inp=el('input',{type:'text',value:sym,style:'width:180px',spellcheck:false}),go=el('button',{className:'on',textContent:'查詢'}),out=el('div',{className:'tl-out'});
  d.append(el('div',{className:'tl-form'},inp,go),out,el('div',{className:'tl-note',textContent:'資料來自 OKX 公開介面，僅支援 OKX 的 USDT 永續合約（例如 BTC-USDT-SWAP）。資金費率為正＝多方付給空方（偏多擁擠）；負＝空方付給多方。'}),el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
@@ -4206,7 +4207,7 @@ function pSyncLines(){
  else for(const l of pLineModel(p))want[l.id]=[l.price,l.color,(pcfg.lineLock?'🔒 ':'')+l.title,l.kind==='entry'?0:l.ghost?1:2];
  const sig=p.sym+JSON.stringify(want);if(pSyncLines.sig===sig)return;pSyncLines.sig=sig;
  for(const k in pLines){try{pLines[k][1].candle.removePriceLine(pLines[k][0])}catch{}delete pLines[k]}
- for(const k in want){const[price,color,title,ls]=want[k];try{pLines[k]=[p.candle.createPriceLine({price,color,lineWidth:1,lineStyle:ls,axisLabelVisible:true,title}),p]}catch{}}}
+ for(const k in want){const[price,color,title,ls]=want[k];try{pLines[k]=[p.candle.createPriceLine({price,color,lineWidth:1,lineStyle:ls,axisLabelVisible:true,axisLabelTextColor:lblTxt(color),title}),p]}catch{}}}
 function pLineDown(pane,e){
  if(!pcfg.lines||pcfg.merge||pcfg.lineLock)return;const m=pane.pos(e);if(m.x>pane.chart.timeScale().width())return;
  const tol=MOBILE?16:6;let hit=null,bd=1e9;for(const l of pLineModel(pane)){if(!l.drag)continue;const y=pane.Y(l.price);if(y==null)continue;const d=Math.abs(y-m.y);if(d<=tol&&d<bd){hit=l;bd=d}}
