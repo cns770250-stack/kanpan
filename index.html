@@ -1438,7 +1438,7 @@ class Pane{
  step(){const n=this.data.find(x=>x.time>this.replay);if(!n){this.play(false);return}this.replay=n.time;this.render();this.rpUI()}
  play(on){clearInterval(this.timer);this.timer=on&&this.replay?setInterval(()=>this.step(),+this.el.querySelector('.rp select').value):null;if(this.el)this.rpUI()}
  // 時間 <-> 邏輯索引（可跨週期、可畫到未來）
- toLogical(t){const d=this.view(),n=d.length,step=TF[this.tf];if(t<=d[0].time)return(t-d[0].time)/step;if(t>=d[n-1].time)return n-1+(t-d[n-1].time)/step;let a=0,b=n-1;while(b-a>1){const m=a+b>>1;d[m].time<=t?a=m:b=m}return a+(t-d[a].time)/(d[b].time-d[a].time)}
+ toLogical(t){const d=this.view(),n=d.length,step=TF[this.tf];if(!n)return 0;if(t<=d[0].time)return(t-d[0].time)/step;if(t>=d[n-1].time)return n-1+(t-d[n-1].time)/step;let a=0,b=n-1;while(b-a>1){const m=a+b>>1;d[m].time<=t?a=m:b=m}return a+(t-d[a].time)/(d[b].time-d[a].time)}
  toTime(l){const d=this.view(),n=d.length,step=TF[this.tf];l=Math.round(l);return l<0?d[0].time+l*step:l>=n?d[n-1].time+(l-n+1)*step:d[l].time}
  X(t){const ts=this.chart.timeScale(),l=this.toLogical(t),i=Math.floor(l),a=ts.logicalToCoordinate(i),b=ts.logicalToCoordinate(i+1);return a+(b-a)*(l-i)}
  Y(p){return this.candle.priceToCoordinate(p)}
