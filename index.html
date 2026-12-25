@@ -1274,6 +1274,66 @@ function pineRun(ast,data,info){
  return out;
 }
 function lblTxt(c){let r,g,b;c=String(c||'');let m=c.match(/^#([0-9a-f]{3,8})$/i);if(m){let h=m[1];if(h.length<6)h=[...h].map(x=>x+x).join('');r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}else if(m=c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/)){r=+m[1];g=+m[2];b=+m[3]}else return'#ffffff';return(0.299*r+0.587*g+0.114*b)>150?'#000000':'#ffffff'}
+// ───────── 市場數據副圖（Binance 公開資料：CVD／多空人數比／持倉總額）─────────
+const XD={cvds:{n:'聚合 CVD（現貨）',d:'現貨 taker 買賣量差累積，K 線型'},cvdp:{n:'聚合 CVD（合約）',d:'永續合約 taker 買賣量差累積，K 線型'},lsr:{n:'多空持倉人數比',d:'全市場多空帳戶數比（Binance，近 30 天）'},oi:{n:'持倉總額',d:'永續合約未平倉總額 USD（Binance，近 30 天）'}};
+let xOn=store.get('xOn',{});
+const xInfo=k=>({name:XD[k].n,settings:()=>toast('資料來源：Binance 公開資料。'+XD[k].d),remove:()=>xToggle(k)});
+function xToggle(k){xOn[k]=xOn[k]?0:1;store.set('xOn',xOn);panes.forEach(p=>p.render())}
+function xSeries(chart,k){
+ const o={priceLineVisible:false,lastValueVisible:true};
+ if(k==='cvds'||k==='cvdp')return[chart.addCandlestickSeries({...o,upColor:cfg.up,downColor:cfg.dn,wickUpColor:cfg.up,wickDownColor:cfg.dn,borderVisible:false,priceFormat:{type:'volume'}})];
+ if(k==='lsr'){const s=chart.addLineSeries({...o,color:'#26a69a',lineWidth:1,priceFormat:{type:'price',precision:2,minMove:.01}});s.createPriceLine({price:1,color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:false});return[s]}
+ return[chart.addAreaSeries({...o,lineColor:'#42a5f5',topColor:'rgba(66,165,245,.55)',bottomColor:'rgba(66,165,245,.12)',lineWidth:1,priceFormat:{type:'volume'}})];
+}
+function xBase(sym){
+ let m=/^([A-Z0-9]+)-(USDT|USDC)(-SWAP)?$/.exec(sym);if(m)return m[1]+'USDT';
+ m=/^[A-Z]{2}:([A-Z0-9]+USDT)(\.P)?$/.exec(sym);return m?m[1]:null;
+}
+const XIV={'1m':'1m','3m':'3m','5m':'5m','15m':'15m','30m':'30m','1H':'1h','4H':'4h','1Dutc':'1d','1Wutc':'1w'};
+const xCache=new Map();
+function xUrl(k,S,iv){
+ if(k==='cvds')return`https://api.binance.com/api/v3/klines?symbol=${S}&interval=${iv}&limit=1000`;
+ if(k==='cvdp')return`https://fapi.binance.com/fapi/v1/klines?symbol=${S}&interval=${iv}&limit=1000`;
+ if(iv==='1m'||iv==='3m'||iv==='1w')return null;
+ return k==='lsr'?`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${S}&period=${iv}&limit=500`:`https://fapi.binance.com/futures/data/openInterestHist?symbol=${S}&period=${iv}&limit=500`;
+}
+// 回傳 Map(time→原始列)；資料還在載入回 null；無資料或失敗回 false
+function xLoad(pane,k){
+ const S=xBase(pane.sym),iv=XIV[pane.tf];if(!S||!iv)return false;
+ const url=xUrl(k,S,iv);if(!url)return false;
+ const c=xCache.get(url);
+ if(c&&c.rows&&Date.now()-c.t<60000)return c.rows;
+ if(c&&c.err&&Date.now()-c.t<30000)return false;
+ if(c&&c.busy)return c.rows||null;
+ const e=c||{};xCache.set(url,e);e.busy=1;
+ exJ(url).then(j=>{
+  const m=new Map();
+  if(k==='cvds'||k==='cvdp')j.forEach(x=>m.set(Math.floor(x[0]/1000)+28800,2*(+x[9])-(+x[5])));
+  else j.forEach(x=>m.set(Math.floor(x.timestamp/1000)+28800,k==='lsr'?+x.longShortRatio:+x.sumOpenInterestValue));
+  e.rows=m;e.t=Date.now();e.err=0;
+ }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
+ return e.rows||null;
+}
+const xFmt=v=>{const a=Math.abs(v);return(v<0?'-':'')+(a>=1e9?(a/1e9).toFixed(3)+'B':a>=1e6?(a/1e6).toFixed(3)+'M':a>=1e3?(a/1e3).toFixed(3)+'K':a.toFixed(a<10?3:1))};
+function xRender(pane,d){
+ for(const k in XD){
+  if(!xOn[k]||hideInd){pane.dropSub(k);continue}
+  const s=pane.subs[k]||pane.makeSub(k);
+  {const key=pane.sym+pane.tf;if(s.key&&s.key!==key){s.auto();s.xrows=null}s.key=key}
+  const rows=xLoad(pane,k),tag=s.el.querySelector('span');
+  if(rows===null){tag.textContent=XD[k].n+' · 載入中…';}
+  else if(!rows||!rows.size){s.series[0].setData([]);tag.textContent=XD[k].n+' · 此商品或週期沒有資料（需 Binance 的 USDT 商品，且週期 ≥5分）';s.xrows=null}
+  else if(s.xrows!==rows||s.xlen!==d.length){
+   s.xrows=rows;s.xlen=d.length;let cum=0,last=null,first=null;
+   const out=d.map(x=>{const v=rows.get(x.time);if(v==null)return{time:x.time};
+    if(k==='cvds'||k==='cvdp'){const o=cum;cum+=v;last=cum;return{time:x.time,open:o,high:Math.max(o,cum),low:Math.min(o,cum),close:cum}}
+    last=v;return{time:x.time,value:v}});
+   s.series[0].setData(out);
+   tag.textContent=XD[k].n+'　'+(last==null?'':xFmt(last))+'　· Binance';
+  }
+  const r=pane.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
+ }
+}
 class Pane{
  constructor(i){
   this.i=i;this.data=[];this.gen=0;this.zones=new WeakMap();
@@ -1381,14 +1441,14 @@ class Pane{
  makeSub(k){
   const el=document.createElement('div');el.className='sub';el.innerHTML='<div></div><span></span>';this.el.querySelector('.subs').append(el);
   wrapBg(el);const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
-  tzApply(chart,this);const auto=wireSub(this,chart,el,()=>builtinInfo(k));
+  tzApply(chart,this);const auto=wireSub(this,chart,el,()=>XD[k]?xInfo(k):builtinInfo(k));
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
-  const series=k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
-  const levels=k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff'})):null;
+  const series=XD[k]?xSeries(chart,k):k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
+  const levels=XD[k]?null:k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff'})):null;
   // 超買、超賣線一定要留在畫面內
   if(k==='rsi')series[0].applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(r?.priceRange){r.priceRange.minValue=Math.min(r.priceRange.minValue,cfg.rl,cfg.rh);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,cfg.rl,cfg.rh)}return r}});
-  const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title='點一下改參數';tag.onclick=()=>indSettings(k);
-  el.querySelector('span').textContent=k==='rsi'?`RSI(${cfg.rn})`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg})`;
+  const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title=XD[k]?'資料來源：Binance 公開資料':'點一下改參數';tag.onclick=()=>XD[k]?toast('資料來源：Binance 公開資料（'+XD[k].d+'）'):indSettings(k);
+  el.querySelector('span').textContent=XD[k]?XD[k].n:k==='rsi'?`RSI(${cfg.rn})`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg})`;
   return this.subs[k]={el,chart,series,levels,auto,view:subView(this,k,el,chart,()=>series[0])};
  }
  render(){
@@ -1411,6 +1471,7 @@ class Pane{
     s.series[0].setData(al(d,h,v=>({color:v>=0?cfg.up:cfg.dn})));s.series[1].setData(al(d,m));s.series[2].setData(al(d,sg))}
    const r=this.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
   }
+  xRender(this,d);
   const last=d.at(-1);
   if(last){const el=this.el.querySelector('.price');el.textContent=last.close.toFixed(this.prec??2);el.style.color=last.close>=last.open?cfg.up:cfg.dn}
   runScripts(this,d);
@@ -3482,6 +3543,7 @@ function openIndicators(cat){
  let fav=store.get('indfav',[]);cat=cat||store.get('indcat','built');
  const q=el('input',{type:'search',placeholder:'搜尋',className:'indq'}),nav=el('div',{className:'indnav'}),list=el('div',{className:'indlist'});
  const items=()=>[...$$('[data-ind]').map(b=>{const k=b.dataset.ind;return{id:'b:'+k,kind:'built',name:indName(k),desc:BUILTIN_DESC[k]||'',on:!!ind[k]&&!hideInd,toggle:()=>b.click(),settings:()=>indSettings(k)}}),
+  ...Object.keys(XD).map(k=>({id:'x:'+k,kind:'built',name:XD[k].n,desc:XD[k].d,on:!!xOn[k]&&!hideInd,toggle:()=>xToggle(k),settings:xInfo(k).settings})),
   ...Object.keys(LIB).map(n=>({id:'l:'+n,kind:'built',name:n,desc:LIBDESC[n]||'',on:libKey(n) in onchart,toggle:()=>libToggle(n),settings:()=>openParams(libKey(n))})),
   ...[...new Set([...Object.keys(scripts),...Object.keys(onchart)])].map(n=>({id:'s:'+n,kind:'mine',name:n,desc:'',on:n in onchart,
    toggle:()=>{if(n in onchart)delete onchart[n];else{onchart[n]=scripts[n];hideInd=false}scripts[n]??=onchart[n];saveScripts();chips();rerender()},settings:()=>openParams(n),
