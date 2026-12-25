@@ -20,6 +20,7 @@ main.one .pane:nth-child(2){display:none}
 #wstabs .t i{font-style:normal;opacity:.45;padding:0 2px}#wstabs .t i:hover{opacity:1;color:#ef5350}
 #wstabs .add{background:none;border:0;color:#9598a1;font-size:16px;padding:0 8px;cursor:pointer}
 .pane{border-bottom:1px solid #252a34}.pane.off{display:none}
+main.pzoom{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}main.pzoom>.pane:not(.pz){display:none}main.pzoom>.pane.pz{border:0}
 main.dense .bar{padding:2px 4px;gap:3px}main.dense .bar button{padding:1px 5px;font-size:11px}main.dense input.sym{width:100px}
 main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{display:none}
 .laym{position:fixed;z-index:80;background:#171b24;border:1px solid #2d3340;border-radius:6px;padding:4px;display:flex;flex-direction:column;min-width:150px;box-shadow:0 8px 24px #0008}.laym button{text-align:left;background:none;border-color:transparent}.laym button.on{background:#2962ff}
@@ -2436,6 +2437,7 @@ const LAYOUTS={'1':[1,1,1],'2v':[2,2,1],'2h':[2,1,2],'3':[3,3,1],'4':[4,2,2],'6'
 const LAYN={'1':'單圖','2v':'左右 2 圖','2h':'上下 2 圖','3':'3 圖並排','4':'4 圖（2×2）','6':'6 圖（3×2）','8':'8 圖（4×2）','16':'16 圖（4×4）'};
 let layCode=store.get('lay','')||(store.get('dual',true)?'2v':'1');if(!LAYOUTS[layCode])layCode='2v';
 function setLayout(code){
+ if($('main').classList.contains('pzoom')){$('main').classList.remove('pzoom');panes.forEach(p=>p.el.classList.remove('pz'))}
  if(!LAYOUTS[code])code='2v';const[n,c,r]=LAYOUTS[code];layCode=code;store.set('lay',code);
  while(panes.length<n){const p=new Pane(panes.length);panes.push(p);wirePane(p)}
  const m=$('main');m.style.display='grid';m.style.gridTemplateColumns=`repeat(${c},minmax(0,1fr))`;m.style.gridTemplateRows=`repeat(${r},minmax(0,1fr))`;
@@ -3385,6 +3387,16 @@ function subView(pane,sk,el,chart,series){
  return v;
 }
 
+// ───────── 多圖版面：雙擊單一盤面放大／還原整個工作區 ─────────
+function paneZoomed(){return $('main').classList.contains('pzoom')}
+function paneZoom(pane,on){
+ const m=$('main');panes.forEach(p=>p.el.classList.remove('pz'));
+ if(on===undefined)on=!paneZoomed();
+ m.classList.toggle('pzoom',!!on);
+ if(on){pane.el.classList.add('pz');setActive(pane.i)}
+ setTimeout(()=>dispatchEvent(new Event('resize')),30);
+}
+const multiPane=()=>panes.filter(p=>!p.el.classList.contains('off')).length>1;
 // ───────── 主圖／副圖單獨放大 ─────────
 function toggleMax(pane,box){
  const on=!box.classList.contains('max');unmax(pane);
@@ -3412,10 +3424,11 @@ function maxInit(pane){
   if(tool||pane.draft||pane.picking||Date.now()-drawing<700)return;
   const m=pane.pos(e);
   if(pane.hit(m)||pane.onAxis(m)||m.y>=w.clientHeight-pane.chart.timeScale().height()||m.x<0||m.x>pane.chart.timeScale().width())return;
-  const i=indAt(pane,m);if(i)i.settings();else toggleMax(pane,w);
+  const i=indAt(pane,m);if(i)i.settings();else if(multiPane()||paneZoomed())paneZoom(pane);else toggleMax(pane,w);
  },true);
+ pane.el.querySelector('.bar')?.addEventListener('dblclick',e=>{if(e.target.closest('input,button,select'))return;paneZoom(pane)});
 }
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').open&&!tool)panes.forEach(unmax)});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#dlg').open&&!tool){if(panes.some(p=>p.el.querySelector('.max')))panes.forEach(unmax);else if(paneZoomed())paneZoom(null,false)}});
 addEventListener('resize',()=>panes.forEach(p=>{const t=p.el.querySelector('.max');if(t){unmax(p);toggleMax(p,t)}}));
 
 // ───────── 副圖操作、指標右鍵 ─────────
