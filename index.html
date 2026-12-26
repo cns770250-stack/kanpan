@@ -1328,7 +1328,7 @@ function xLoad0(pane,k){
  const e=c||{};xCache.set(url,e);e.busy=1;
  exJ(url).then(j=>{
   const m=new Map();
-  if(k==='cvds'||k==='cvdp'){m.vol=new Map();j.forEach(x=>{const t=Math.floor(x[0]/1000)+28800;m.set(t,2*(+x[9])-(+x[5]));m.vol.set(t,+x[5])})}
+  if(k==='cvds'||k==='cvdp'){m.vol=new Map();m.px=new Map();j.forEach(x=>{const t=Math.floor(x[0]/1000)+28800;m.px.set(t,+x[4]);m.set(t,2*(+x[9])-(+x[5]));m.vol.set(t,+x[5])})}
   else j.forEach(x=>m.set(Math.floor(x.timestamp/1000)+28800,k==='lsr'?+x.longShortRatio:+x.sumOpenInterestValue));
   e.rows=m;e.t=Date.now();e.err=0;
  }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
@@ -1357,8 +1357,14 @@ function xLoad(pane,k){
  if(b._c&&b._c.o===o)return b._c.r;
  const rs=[];for(const[t,v]of b.vol){const x=o.get(t);if(x&&x.v>0&&v>0)rs.push(v/x.v)}
  rs.sort((a,b)=>a-b);const med=rs.length>=3?rs[rs.length>>1]:0;
- if(!(med>0.05&&med<20)){b._c={o,r:b};return b}
- const m=new Map();m.src='Binance＋OKX';for(const[t,v]of b)m.set(t,v+(o.get(t)?.d||0));
+ let usd=0;
+ if(!(med>0.05&&med<20)){
+  // OKX 合約量可能以 USD 計：換成幣數再比一次
+  const ru=[];for(const[t,v]of b.vol){const x=o.get(t),p=b.px.get(t);if(x&&x.v>0&&v>0&&p>0)ru.push(v*p/x.v)}
+  ru.sort((a,b)=>a-b);const mu=ru.length>=3?ru[ru.length>>1]:0;
+  if(mu>0.05&&mu<20)usd=1;else{b._c={o,r:b};return b}
+ }
+ const m=new Map();m.src='Binance＋OKX';for(const[t,v]of b)m.set(t,v+(o.get(t)?.d||0)/(usd?(b.px.get(t)||Infinity):1));
  b._c={o,r:m};return m;
 }
 const xFmt=v=>{const a=Math.abs(v);return(v<0?'-':'')+(a>=1e9?(a/1e9).toFixed(3)+'B':a>=1e6?(a/1e6).toFixed(3)+'M':a>=1e3?(a/1e3).toFixed(3)+'K':a.toFixed(a<10?3:1))};
