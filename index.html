@@ -1302,7 +1302,7 @@ function xUrl(k,S,iv){
 // 回傳 Map(time→原始列)；資料還在載入回 null；無資料或失敗回 false
 const XTS={'5m':300,'15m':900,'30m':1800,'1H':3600,'4H':14400,'1Dutc':86400};
 const XOP=tf=>tf==='1Dutc'?'1D':(tf==='1H'||tf==='4H')?'1H':'5m';
-function xLoad(pane,k){
+function xLoad0(pane,k){
  const S=xBase(pane.sym),iv=XIV[pane.tf];if(!S||!iv)return false;
  if((k==='lsr'||k==='oi')&&XTS[pane.tf]){
   const ccy=S.replace(/USDT$/,''),per=XOP(pane.tf),sec=XTS[pane.tf],ep=k==='lsr'?'long-short-account-ratio':'open-interest-volume',
@@ -1328,11 +1328,38 @@ function xLoad(pane,k){
  const e=c||{};xCache.set(url,e);e.busy=1;
  exJ(url).then(j=>{
   const m=new Map();
-  if(k==='cvds'||k==='cvdp')j.forEach(x=>m.set(Math.floor(x[0]/1000)+28800,2*(+x[9])-(+x[5])));
+  if(k==='cvds'||k==='cvdp'){m.vol=new Map();j.forEach(x=>{const t=Math.floor(x[0]/1000)+28800;m.set(t,2*(+x[9])-(+x[5]));m.vol.set(t,+x[5])})}
   else j.forEach(x=>m.set(Math.floor(x.timestamp/1000)+28800,k==='lsr'?+x.longShortRatio:+x.sumOpenInterestValue));
   e.rows=m;e.t=Date.now();e.err=0;
  }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
  return e.rows||null;
+}
+
+// OKX taker 買賣量（現貨／合約），與 Binance 加總成聚合 CVD；單位對不上就只用 Binance
+function xOkx(k,S,tf){
+ if(!XTS[tf])return false;
+ const ccy=S.replace(/USDT$/,''),sec=XTS[tf],u='rubik/stat/taker-volume?ccy='+ccy+'&instType='+(k==='cvds'?'SPOT':'CONTRACTS')+'&period='+XOP(tf),key='okx:'+u+'|'+sec,c=xCache.get(key);
+ if(c&&c.rows&&Date.now()-c.t<60000)return c.rows;
+ if(c&&(c.busy||(c.err&&Date.now()-c.t<30000)))return c.rows||null;
+ const e=c||{};xCache.set(key,e);e.busy=1;
+ fetch(gzProxy()+'/www.okx.com/api/v5/'+u).then(r=>r.json()).then(j=>{
+  if(j.code!=='0'||!j.data?.length)throw 0;
+  const m=new Map();
+  j.data.forEach(x=>{const t=Math.floor(x[0]/1000/sec)*sec+28800,b=+x[2],s_=+x[1],o=m.get(t)||{d:0,v:0};o.d+=b-s_;o.v+=b+s_;m.set(t,o)});
+  e.rows=m;e.t=Date.now();e.err=0;
+ }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
+ return e.rows||null;
+}
+function xLoad(pane,k){
+ const b=xLoad0(pane,k);
+ if((k!=='cvds'&&k!=='cvdp')||!b||!b.size||!b.vol)return b;
+ const o=xOkx(k,xBase(pane.sym),pane.tf);if(!o||!o.size)return b;
+ if(b._c&&b._c.o===o)return b._c.r;
+ const rs=[];for(const[t,v]of b.vol){const x=o.get(t);if(x&&x.v>0&&v>0)rs.push(v/x.v)}
+ rs.sort((a,b)=>a-b);const med=rs.length>=3?rs[rs.length>>1]:0;
+ if(!(med>0.05&&med<20)){b._c={o,r:b};return b}
+ const m=new Map();m.src='Binance＋OKX';for(const[t,v]of b)m.set(t,v+(o.get(t)?.d||0));
+ b._c={o,r:m};return m;
 }
 const xFmt=v=>{const a=Math.abs(v);return(v<0?'-':'')+(a>=1e9?(a/1e9).toFixed(3)+'B':a>=1e6?(a/1e6).toFixed(3)+'M':a>=1e3?(a/1e3).toFixed(3)+'K':a.toFixed(a<10?3:1))};
 function xRender(pane,d){
