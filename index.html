@@ -1277,7 +1277,7 @@ function pineRun(ast,data,info){
 }
 function lblTxt(c){let r,g,b;c=String(c||'');let m=c.match(/^#([0-9a-f]{3,8})$/i);if(m){let h=m[1];if(h.length<6)h=[...h].map(x=>x+x).join('');r=parseInt(h.slice(0,2),16);g=parseInt(h.slice(2,4),16);b=parseInt(h.slice(4,6),16)}else if(m=c.match(/rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/)){r=+m[1];g=+m[2];b=+m[3]}else return'#ffffff';return(0.299*r+0.587*g+0.114*b)>150?'#000000':'#ffffff'}
 // ───────── 市場數據副圖（Binance 公開資料：CVD／多空人數比／持倉總額）─────────
-const XD={cvds:{n:'聚合 CVD（現貨）',d:'現貨 taker 買賣量差累積，K 線型'},cvdp:{n:'聚合 CVD（合約）',d:'永續合約 taker 買賣量差累積，K 線型'},lsr:{n:'多空持倉人數比',d:'全市場多空帳戶數比（Binance，近 30 天）'},oi:{n:'持倉總額',d:'永續合約未平倉總額 USD（Binance，近 30 天）'}};
+const XD={cvds:{n:'聚合 CVD（現貨）',d:'現貨 taker 買賣量差累積，K 線型'},cvdp:{n:'聚合 CVD（合約）',d:'永續合約 taker 買賣量差累積，K 線型'},lsr:{n:'多空持倉人數比',d:'多空帳戶數比（優先 OKX，失敗改用 Binance 近 30 天）'},oi:{n:'持倉總額',d:'永續合約未平倉總額 USD（Binance，近 30 天）'}};
 let xOn=store.get('xOn',{});
 const xInfo=k=>({name:XD[k].n,settings:()=>toast('資料來源：Binance 公開資料。'+XD[k].d),remove:()=>xToggle(k)});
 function xToggle(k){xOn[k]=xOn[k]?0:1;store.set('xOn',xOn);panes.forEach(p=>p.render())}
@@ -1300,8 +1300,26 @@ function xUrl(k,S,iv){
  return k==='lsr'?`https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol=${S}&period=${iv}&limit=500`:`https://fapi.binance.com/futures/data/openInterestHist?symbol=${S}&period=${iv}&limit=500`;
 }
 // 回傳 Map(time→原始列)；資料還在載入回 null；無資料或失敗回 false
+const XTS={'5m':300,'15m':900,'30m':1800,'1H':3600,'4H':14400,'1Dutc':86400};
+const XOP=tf=>tf==='1Dutc'?'1D':(tf==='1H'||tf==='4H')?'1H':'5m';
 function xLoad(pane,k){
  const S=xBase(pane.sym),iv=XIV[pane.tf];if(!S||!iv)return false;
+ if((k==='lsr'||k==='oi')&&XTS[pane.tf]){
+  const ccy=S.replace(/USDT$/,''),per=XOP(pane.tf),sec=XTS[pane.tf],ep=k==='lsr'?'long-short-account-ratio':'open-interest-volume',
+   u='rubik/stat/contracts/'+ep+'?ccy='+ccy+'&period='+per,key='okx:'+u+'|'+sec,c=xCache.get(key);
+  if(c&&c.rows&&Date.now()-c.t<60000)return c.rows;
+  if(c&&c.busy)return c.rows||null;
+  if(!c||!c.err||Date.now()-c.t>30000){
+   const e=c||{};xCache.set(key,e);e.busy=1;
+   fetch(gzProxy()+'/www.okx.com/api/v5/'+u).then(r=>r.json()).then(j=>{
+    if(j.code!=='0'||!j.data?.length)throw 0;
+    const m=new Map();m.src='OKX';
+    j.data.slice().sort((a,b)=>a[0]-b[0]).forEach(x=>{const t=Math.floor(x[0]/1000/sec)*sec+28800;m.set(t,+x[1])});
+    e.rows=m;e.t=Date.now();e.err=0;
+   }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
+   if(!e.err)return e.rows||null;
+  }
+ }
  const url=xUrl(k,S,iv);if(!url)return false;
  const c=xCache.get(url);
  if(c&&c.rows&&Date.now()-c.t<60000)return c.rows;
@@ -1330,8 +1348,8 @@ function xRender(pane,d){
    const out=d.map(x=>{const v=rows.get(x.time);if(v==null)return{time:x.time};
     if(k==='cvds'||k==='cvdp'){const o=cum;cum+=v;last=cum;return{time:x.time,open:o,high:Math.max(o,cum),low:Math.min(o,cum),close:cum}}
     last=v;return{time:x.time,value:v}});
-   s.series[0].setData(out);
-   tag.textContent=XD[k].n+'　'+(last==null?'':xFmt(last))+'　· Binance';
+   s.series[0].setData(out);s.auto();
+   tag.textContent=XD[k].n+'　'+(last==null?'':xFmt(last))+'　· '+(rows.src||'Binance');
   }
   const r=pane.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
  }
