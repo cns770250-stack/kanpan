@@ -1311,23 +1311,35 @@ function xOkxQ(u){
 }
 const XTS={'5m':300,'15m':900,'30m':1800,'1H':3600,'4H':14400,'1Dutc':86400};
 const XOP=tf=>tf==='1Dutc'?'1D':(tf==='1H'||tf==='4H')?'1H':'5m';
+// OKX rubik 統計：回傳 Map(時間→值)；載入中回 null；失敗回有 err 屬性的空 Map
+const xSt=new Map();
+function xOkxStat(ep,ccy,per,sec){
+ const u='rubik/stat/contracts/'+ep+'?ccy='+ccy+'&period='+per,key=u+'|'+sec,c=xSt.get(key);
+ if(c&&c.m&&Date.now()-c.t<60000)return c.m;
+ if(c&&c.busy)return c.m||null;
+ if(c&&c.bad&&Date.now()-c.t<30000){const m=new Map();m.err=1;return m}
+ const e=c||{};xSt.set(key,e);e.busy=1;
+ xOkxQ(u).then(j=>{
+  if(j.code!=='0'||!j.data?.length)throw 0;
+  const m=new Map();j.data.slice().sort((a,b)=>a[0]-b[0]).forEach(x=>m.set(Math.floor(x[0]/1000/sec)*sec+28800,+x[1]));
+  e.m=m;e.t=Date.now();e.bad=0;
+ }).catch(()=>{e.bad=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs.lsr||p.subs.oi)p.render()})});
+ return e.m||null;
+}
 function xLoad0(pane,k){
  const S=xBase(pane.sym),iv=XIV[pane.tf];if(!S||!iv)return false;
  if((k==='lsr'||k==='oi')&&XTS[pane.tf]){
-  const ccy=S.replace(/USDT$/,''),per=XOP(pane.tf),sec=XTS[pane.tf],ep=k==='lsr'?'long-short-account-ratio':'open-interest-volume',
-   u='rubik/stat/contracts/'+ep+'?ccy='+ccy+'&period='+per,key='okx:'+u+'|'+sec,c=xCache.get(key);
-  if(c&&c.rows&&Date.now()-c.t<60000)return c.rows;
-  if(c&&c.busy)return c.rows||null;
-  if(!c||!c.err||Date.now()-c.t>30000){
-   const e=c||{};xCache.set(key,e);e.busy=1;
-   xOkxQ(u).then(j=>{
-    if(j.code!=='0'||!j.data?.length)throw 0;
-    const m=new Map();m.src='OKX';
-    j.data.slice().sort((a,b)=>a[0]-b[0]).forEach(x=>{const t=Math.floor(x[0]/1000/sec)*sec+28800;m.set(t,+x[1])});
-    e.rows=m;e.t=Date.now();e.err=0;
-   }).catch(()=>{e.err=1;e.t=Date.now()}).finally(()=>{e.busy=0;panes.forEach(p=>{if(p.subs[k])p.render()})});
-   if(!e.err)return e.rows||null;
+  const ccy=S.replace(/USDT$/,''),per=XOP(pane.tf),sec=XTS[pane.tf],ep=k==='lsr'?'long-short-account-ratio':'open-interest-volume';
+  const A=xOkxStat(ep,ccy,per,sec),H=per==='5m'?xOkxStat(ep,ccy,'1H',sec):null;
+  if(A&&A.err===undefined&&A.size&&(per!=='5m'||H!==null)){
+   if(A._m&&A._m.h===H)return A._m.r;
+   const m=new Map();m.src='OKX';
+   if(H&&H.size){let first=Infinity;for(const t of A.keys())first=Math.min(first,t);
+    for(const[t,v]of H)for(let x=t;x<t+3600;x+=sec)if(x<first)m.set(x,v)}
+   for(const[t,v]of A)m.set(t,v);
+   A._m={h:H,r:m};return m;
   }
+  if(A===null||(per==='5m'&&A&&A.size&&H===null))return null;
  }
  const url=xUrl(k,S,iv);if(!url)return false;
  const c=xCache.get(url);
