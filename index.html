@@ -58,6 +58,7 @@ main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{displ
 .wrap[data-cur=text],.wrap[data-cur=text] *,.sub[data-cur=text],.sub[data-cur=text] *{cursor:text!important}
 .sub>canvas{position:absolute;inset:0;pointer-events:none;z-index:3}
 .sub.draw>canvas{pointer-events:auto;cursor:crosshair;touch-action:none}
+.subs{flex:0 1 auto;display:flex;flex-direction:column;max-height:46%;min-height:0;overflow-y:auto;scrollbar-width:thin}.subs>.sub:not(.max){flex:1 1 110px;min-height:60px;height:auto}.pane>.wrap{min-height:50%}
 .sub{height:110px;position:relative;border-top:1px solid #252a34}.sub>div{position:absolute;inset:0}.sub span{position:absolute;left:8px;top:2px;z-index:4;font-size:11px;color:#787b86}
 .props,.rp{display:none;gap:6px;align-items:center;flex-wrap:wrap;padding:5px 8px;border-bottom:1px solid #252a34;font-size:12px}
 .props.show,.rp.show{display:flex}.props input[type=number]{width:105px}.props input[type=color]{width:34px;padding:1px;height:28px}
@@ -1355,7 +1356,7 @@ class Pane{
   this.ema=[line('#00e5ff'),line('#ff6d9d')];this.subs={};
   const inp=el.querySelector('input');inp.value=this.sym;
   inp.onfocus=()=>inp.select();
-  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;else if(/^\d{4,6}[A-Z]?$/.test(v))v='TW/'+v;if(v){this.sym=v;inp.value=v;this.load()}};
+  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;else if(/^\d{4,6}[A-Z]?$/.test(v))v='TW/'+v;if(v){this.sym=v;inp.value=v;this.load();if(typeof symSync!=='undefined'&&symSync&&!Pane.syncing)panes.forEach((p,k)=>{if(p!==this&&!p.el.classList.contains('off')){p.sym=v;p.el.querySelector('input.sym').value=v;p.load()}})}};
   el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{this.tf=b.dataset.tf;this.load()});
   this.chart.subscribeCrosshairMove(p=>{this.hover=p.time;this.info()});
   this.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r)return;for(const k in this.subs)this.subs[k].chart.timeScale().setVisibleLogicalRange(r);(this.sx||[]).forEach(x=>x.sub?.chart.timeScale().setVisibleLogicalRange(r));if(r.from<20)this.older()});
@@ -2446,7 +2447,7 @@ addEventListener('keydown',e=>{
 });
 const IND_NAMES={m1:'MA①',m7:'MA②',m21:'MA③',m60:'MA④',m200:'MA⑤',ema:'EMA',bb:'布林',vol:'成交量',rsi:'RSI',macd:'MACD'};
 const indName=k=>MA[k]?'MA'+MA[k][0]:IND_NAMES[k];
-const activeInd=()=>[...$$('[data-ind]').map(b=>b.dataset.ind).filter(k=>ind[k]).map(k=>({name:indName(k),off:()=>ind[k]=0})),...Object.keys(onchart).map(n=>({name:n,off:()=>delete onchart[n]}))];
+const activeInd=()=>[...$$('[data-ind]').map(b=>b.dataset.ind).filter(k=>ind[k]).map(k=>({name:indName(k),off:()=>ind[k]=0})),...Object.keys(onchart).map(n=>({name:n,off:()=>delete onchart[n]})),...Object.keys(XD).filter(k=>xOn[k]).map(k=>({name:XD[k].n,off:()=>{xOn[k]=0;store.set('xOn',xOn)}}))];
 function syncView(){
  store.set('ind',ind);saveScripts();$$('[data-ind]').forEach(b=>b.classList.toggle('on',!!ind[b.dataset.ind]));chips();
  $('[data-act=hide]').classList.toggle('on',hidden||hideInd);panes.forEach(p=>p.render());
@@ -2506,8 +2507,18 @@ function setLayout(code){
  m.classList.toggle('one',n===1);m.classList.toggle('dense',n>=4);m.classList.toggle('dense16',n>=16);$('#dual').classList.toggle('on',n>1);$('#dual').title='版面：'+LAYN[code];
  if(active>=n)setActive(0);setTimeout(()=>dispatchEvent(new Event('resize')),50)}
 function wirePane(p){p.el.addEventListener('pointerdown',()=>setActive(p.i),true);paneHooks.forEach(h=>h(p))}
+const MTFSET={2:['15m','1H'],3:['15m','1H','4H'],4:['15m','1H','4H','1Dutc'],6:['5m','15m','1H','4H','1Dutc','1Wutc'],8:['1m','5m','15m','30m','1H','4H','1Dutc','1Wutc']};
+let symSync=store.get('symSync',false);
+function sameSymMTF(){
+ const vis=panes.filter(p=>!p.el.classList.contains('off')),n=vis.length,base=panes[active]||vis[0];
+ if(n<2){toast('先把版面換成多圖（2 圖以上）');return}
+ const set=MTFSET[n]||['1m','5m','15m','30m','1H','4H','1Dutc','1Wutc'];
+ Pane.syncing=1;vis.forEach((p,i)=>{p.sym=base.sym;p.tf=set[i%set.length];p.el.querySelector('input.sym').value=p.sym;p.load()});Pane.syncing=0;
+ toast('已把 '+n+' 個盤面都設成 '+base.sym.replace(/-SWAP$/,'')+'，週期 '+set.slice(0,n).map(t=>t.replace('utc','')).join('／'));
+}
 $('#dual').onclick=e=>{document.querySelector('.laym')?.remove();const r=$('#dual').getBoundingClientRect(),m=el('div',{className:'laym'});
  Object.keys(LAYOUTS).forEach(k=>m.append(el('button',{className:k===layCode?'on':'',textContent:LAYN[k],onclick:()=>{m.remove();setLayout(k);tabSave()}})));
+ m.append(el('hr'),el('button',{textContent:'⚡ 同商品多週期（目前商品）',title:'所有盤面改成目前盤面的商品，週期依序排開',onclick:()=>{m.remove();sameSymMTF();tabSave()}}),el('button',{textContent:(symSync?'☑':'☐')+' 換商品時全部盤面一起換',onclick:()=>{symSync=!symSync;store.set('symSync',symSync);m.remove();toast(symSync?'已開啟：任一盤面換商品，其他盤面一起換':'已關閉：各盤面商品各自獨立')}}));
  m.style.left=Math.max(4,Math.min(r.left,innerWidth-160))+'px';m.style.top=r.bottom+4+'px';document.body.append(m);
  setTimeout(()=>addEventListener('pointerdown',function f(ev){if(!ev.target.closest('.laym')){m.remove();removeEventListener('pointerdown',f,true)}},true))};
 let wst=store.get('wstabs',null),wsi=+store.get('wsi',0)||0;const wsBar=document.createElement('div');wsBar.id='wstabs';
