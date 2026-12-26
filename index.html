@@ -1429,7 +1429,7 @@ class Pane{
   this.ema=[line('#00e5ff'),line('#ff6d9d')];this.subs={};
   const inp=el.querySelector('input');inp.value=this.sym;
   inp.onfocus=()=>inp.select();
-  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;else if(/^\d{4,6}[A-Z]?$/.test(v))v='TW/'+v;if(v){this.sym=v;inp.value=v;this.load();if(typeof symSync!=='undefined'&&symSync&&!Pane.syncing)panes.forEach((p,k)=>{if(p!==this&&!p.el.classList.contains('off')){p.sym=v;p.el.querySelector('input.sym').value=v;p.load()}})}};
+  inp.onchange=()=>{let v=inp.value.trim().toUpperCase();if(/^[A-Z]{1,5}$/.test(v))v='STK/'+v;else if(/^\d{4,6}[A-Z]?$/.test(v))v='TW/'+v;if(v){this.sym=v;inp.value=v;this.load()}};
   el.querySelectorAll('[data-tf]').forEach(b=>b.onclick=()=>{this.tf=b.dataset.tf;this.load()});
   this.chart.subscribeCrosshairMove(p=>{this.hover=p.time;this.info()});
   this.chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(!r)return;for(const k in this.subs)this.subs[k].chart.timeScale().setVisibleLogicalRange(r);(this.sx||[]).forEach(x=>x.sub?.chart.timeScale().setVisibleLogicalRange(r));if(r.from<20)this.older()});
@@ -1440,6 +1440,8 @@ class Pane{
   this.load();
  }
  async load(){
+  if(typeof symSync!=='undefined'&&symSync&&!Pane.syncing&&this._ls&&this._ls!==this.sym){Pane.syncing=1;const v=this.sym;panes.forEach(p=>{if(p!==this&&!p.el.classList.contains('off')&&p.sym!==v){p.sym=v;const i=p.el.querySelector('input.sym');if(i)i.value=v;p.load()}});Pane.syncing=0}
+  this._ls=this.sym;
   const gen=++this.gen;this.exitReplay(true);this.draft=null;if(sel?.pane===this)select(null);store.set('pane'+this.i,{sym:this.sym,tf:this.tf});
   this.el.querySelectorAll('[data-tf]').forEach(b=>b.classList.toggle('on',b.dataset.tf===this.tf));
   this.stopWS();this.data=[];this.pending=null;this.done=false;this.busy=true;this.render();
