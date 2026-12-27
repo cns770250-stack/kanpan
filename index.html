@@ -22,6 +22,8 @@ main.one .pane:nth-child(2){display:none}
 .pane{border-bottom:1px solid #252a34}.pane.off{display:none}
 main.pzoom{grid-template-columns:minmax(0,1fr)!important;grid-template-rows:minmax(0,1fr)!important}main.pzoom>.pane:not(.pz){display:none}main.pzoom>.pane.pz{border:0}
 main.dense .bar{padding:2px 4px;gap:3px}main.dense .bar button{padding:1px 5px;font-size:11px}main.dense input.sym{width:100px}
+main.dense .bar{flex-wrap:nowrap;overflow:hidden;white-space:nowrap;height:26px;box-sizing:border-box}main.dense .price,main.dense .stat{font-variant-numeric:tabular-nums;flex:none}main.dense .price{min-width:7.5em;text-align:right}
+@media(max-width:1500px){main.dense .bar [data-tf]:not(.on),main.dense .rbtn,main.dense .stat.cd{display:none}}
 main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{display:none}
 .laym{position:fixed;z-index:80;background:#171b24;border:1px solid #2d3340;border-radius:6px;padding:4px;display:flex;flex-direction:column;min-width:150px;box-shadow:0 8px 24px #0008}.laym button{text-align:left;background:none;border-color:transparent}.laym button.on{background:#2962ff}
 #panel.show.wide{display:flex;flex-direction:column;overflow:hidden;width:340px}#panel.show.wide.cal{width:380px}#panel.wide>*{flex:none}
