@@ -2056,11 +2056,31 @@ function openTable(p){
   el('div',{className:'foot'},el('button',{textContent:`下載 CSV（${data.length} 根）`,onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob(['﻿'+[head,...data.map(row)].map(r=>r.join(',')).join('\n')],{type:'text/csv'})),download:`${p.sym}_${TFN[p.tf]}.csv`});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}),el('button',{textContent:'關閉',onclick:()=>d.close()})));
  if(!d.open)d.showModal();
 }
+// 找斐波：列出這個商品所有斐波工具，一鍵跳到它的起點與落點（目前週期）
+function fibFind(pane,x,y){
+ pane=pane||panes[active];
+ const L=keysOf(pane.key()).flatMap(k=>drawings[k]||[]).filter(s=>/^fib/.test(s.type)&&s.pts?.length>1&&!s.sk);
+ if(!L.length){toast('這個商品還沒有畫斐波');return}
+ const nm={fib:'回撤',fibext:'趨勢擴展',fibchannel:'通道',fibtime:'時區',fibtrendtime:'趨勢時區',fibcircle:'圓',fibspeed:'速度扇',fibwedge:'楔形',fibspiral:'螺旋'};
+ const dt=t=>new Date(t*1000).toISOString().slice(5,16).replace('T',' ');
+ const go=s=>{
+  const hid=s.tfs&&!s.tfs.includes(pane.tf);
+  if(hid){s.tfs=[...s.tfs,pane.tf];save()}
+  const ls=s.pts.map(p=>pane.toLogical(p.t)).filter(Number.isFinite),a=Math.min(...ls),b=Math.max(...ls),pad=Math.max((b-a)*.3,12);
+  pane.chart.timeScale().setVisibleLogicalRange({from:a-pad,to:b+pad});
+  pane.render();select(s,pane);
+  toast(a<0?'此週期K線沒載到那麼早，請往左拖曳載入更多，或改用較高週期':(hid?'已讓這個斐波在 '+pane.tf.replace('utc','')+' 顯示並定位':'已定位斐波'));
+ };
+ if(L.length===1){go(L[0]);return}
+ const pr=v=>(+v).toFixed(pane.prec??2);
+ const items=L.map(s=>{const a=s.pts[0],b=s.pts[1],hid=s.tfs&&!s.tfs.includes(pane.tf);return[`${nm[s.type]||s.type}　${pr(a.p)} → ${pr(b.p)}　${dt(a.t)}${hid?'　（此週期隱藏）':''}`,()=>go(s)]});
+ showMenu(items,x??innerWidth/2-150,y??120);
+}
 function chartMenu(x,y,pane,at){
  const sym=pane.sym,a=pane.pointAt(at,false),price=a?a.p.toFixed(pane.prec??2):'',n=allOf(sym).length,list=activeInd();
  const place=type=>()=>{const s=pane.make(type,a);pane.draft=s;pane.finish()};
  showMenu([
-  ['↺ 重設圖表視圖',()=>resetView(pane),'Alt+R'],null,
+  ['↺ 重設圖表視圖',()=>resetView(pane),'Alt+R'],['🎯 找斐波（跳到起點與落點）',()=>fibFind(pane,x,y),'Alt+F'],null,
   [`複製價格 ${price}`,a&&(()=>copyText(price))],['貼上',clip&&(()=>paste(pane,clip,at)),'Ctrl+V'],null,
   [`⏰ 在 ${price} 新增 ${sym} 快訊`,a&&(()=>addAlert(pane,at)),'Alt+A'],
   ['✦ AI 分析',null,'',Object.entries(AI_Q).map(([k,[name]])=>[name,()=>openAI(pane,k)])],
@@ -3771,6 +3791,7 @@ function listMenu(x,y){const has=alerts_.some(a=>a.list===watchName);showMenu([
  ['⬆ 上傳清單…',uploadWatch],['⬇ 下載清單',downloadWatch],null,
  ['🗀 開啟清單…',()=>openLists(x,y),'Shift+W'],
  ...(keyed()?[['🔑 外匯 API 金鑰…',()=>{const k=prompt('貼上 Twelve Data 金鑰（只存在這台瀏覽器）')?.trim();if(k){try{localStorage.setItem('td_apikey',k)}catch{}fxCache.clear();pollWatch()}}]]:[])],x,y)}
+addEventListener('keydown',e=>{if(e.code==='KeyF'&&e.altKey&&!e.ctrlKey&&!e.metaKey&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)&&!$('dialog[open]')){e.preventDefault();fibFind()}});
 addEventListener('keydown',e=>{if(e.code!=='KeyW'||!e.shiftKey||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||$('dialog[open]'))return;e.preventDefault();openLists(innerWidth-300,60)});
 $('#plusBtn').onclick=()=>{addWatch(pane_().sym)};
 function badge(){$('#sAlert i').textContent=unread||'';$('#sAlert i').style.display=unread?'':'none';if(MOBILE)mbar()}
