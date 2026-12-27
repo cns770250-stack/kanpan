@@ -1625,7 +1625,7 @@ class Pane{
   const s=this.draft;this.draft=null;if(!s)return;
   if(s.type==='airange'){if(s.pts[0].t!==s.pts[1].t){this.aiSel={a:s.pts[0].t,b:s.pts[1].t,sym:this.sym};openRangeCard(this)}}
   else if(s.type==='measure')this.measure=s;
-  else{if(this.sk)s.sk=this.sk;snapshot(this.key());(drawings[this.key()]??=[]).push(s);save();select(s,this)}
+  else{if(this.sk)s.sk=this.sk;else s.tf0=this.tf;snapshot(this.key());(drawings[this.key()]??=[]).push(s);save();select(s,this)}
   setTool('');
  }
  finishPath(){const s=this.draft;if(!s||DEFS[s.type].n!==-1)return;s.pts.pop();s.pts=s.pts.filter((q,i,a)=>!i||Math.abs(this.X(q.t)-this.X(a[i-1].t))+Math.abs(this.Y(q.p)-this.Y(a[i-1].p))>3);if(s.pts.length>1)this.finish();else this.draft=null}
@@ -2063,13 +2063,25 @@ function fibFind(pane,x,y){
  if(!L.length){toast('這個商品還沒有畫斐波');return}
  const nm={fib:'回撤',fibext:'趨勢擴展',fibchannel:'通道',fibtime:'時區',fibtrendtime:'趨勢時區',fibcircle:'圓',fibspeed:'速度扇',fibwedge:'楔形',fibspiral:'螺旋'};
  const dt=t=>new Date(t*1000).toISOString().slice(5,16).replace('T',' ');
- const go=s=>{
+ const go=async s=>{
+  const single=panes.filter(p=>!p.el.classList.contains('off')).length===1,o=s.tf0||(s.tfs?.length===1?s.tfs[0]:null);
+  if(single&&o&&o!==pane.tf&&TF[o]){pane.tf=o;await pane.load()}
   const hid=s.tfs&&!s.tfs.includes(pane.tf);
   if(hid){s.tfs=[...s.tfs,pane.tf];save()}
+  // 低週期 K 線沒載到斐波起點時，自動往前載入歷史
+  {const minT=Math.min(...s.pts.map(p=>p.t));let n=0,shown=0;
+   try{await pane.bf}catch{}
+   while(pane.data.length&&pane.data[0].time>minT&&!pane.done&&n<150){
+    if(n%10===0)toast('載入歷史K線中…（'+Math.round((1-(pane.data[0].time-minT)/Math.max(1,pane.data.at(-1).time-minT))*100)+'%）');
+    const before=pane.data.length;pane.busy=false;await pane.older();n++;
+    if(pane.data.length===before&&!pane.done){await new Promise(f=>setTimeout(f,300));if(n>3&&pane.data.length===before)break}
+    await new Promise(f=>setTimeout(f,100));
+   }
+  }
   const ls=s.pts.map(p=>pane.toLogical(p.t)).filter(Number.isFinite),a=Math.min(...ls),b=Math.max(...ls),pad=Math.max((b-a)*.3,12);
   pane.chart.timeScale().setVisibleLogicalRange({from:a-pad,to:b+pad});
   pane.render();select(s,pane);
-  toast(a<0?'此週期K線沒載到那麼早，請往左拖曳載入更多，或改用較高週期':(hid?'已讓這個斐波在 '+pane.tf.replace('utc','')+' 顯示並定位':'已定位斐波'));
+  toast(a<-1?'此週期的歷史資料只能載到這裡，起點更早，請改用較高週期':(hid?'已讓這個斐波在 '+pane.tf.replace('utc','')+' 顯示並定位':'已定位斐波'));
  };
  if(L.length===1){go(L[0]);return}
  const pr=v=>(+v).toFixed(pane.prec??2);
