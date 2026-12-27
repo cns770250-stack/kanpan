@@ -42,7 +42,8 @@ main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{displ
 .wrap>canvas{pointer-events:none;z-index:3}
 .legend{position:absolute;left:8px;top:6px;z-index:4;pointer-events:none;font-size:12px;line-height:1.6;max-width:80%}
 .price{font-weight:600;font-size:15px;margin-left:auto}.stat{font-size:11px;color:#787b86}
-@media(max-width:800px){main{flex-direction:column;overflow-y:auto}.pane{flex:none!important;min-height:100%!important}.wrap{min-height:300px!important}.sub{flex:none}}
+@media(max-width:800px){body.m main{flex-direction:column;overflow-y:auto}body.m .pane{flex:none!important;min-height:100%!important}body.m .wrap{min-height:300px!important}body.m .sub{flex:none}}
+@media(max-width:800px){body:not(.m) main.dense .wrap{min-height:0}}
 .body{flex:1;display:flex;min-height:0}
 #tools{width:44px;display:flex;flex-direction:column;gap:2px;padding:4px;overflow-y:auto;border-right:1px solid #252a34;scrollbar-width:none}
 #tools button{padding:0;height:34px;flex:none;display:grid;place-items:center;border-color:transparent;background:none}
