@@ -44,6 +44,8 @@ main.dense16 .bar [data-tf]:not(.on),main.dense16 .rbtn,main.dense16 .stat{displ
 .price{font-weight:600;font-size:15px;margin-left:auto}.stat{font-size:11px;color:#787b86}
 @media(max-width:800px){body.m main{flex-direction:column;overflow-y:auto}body.m .pane{flex:none!important;min-height:100%!important}body.m .wrap{min-height:300px!important}body.m .sub{flex:none}}
 @media(max-width:800px){body:not(.m) main.dense .wrap{min-height:0}}
+/* 重複的入口只留一個：版面模板留上方按鈕、復原留上方 */
+#sTpl,#tools button[title^="復原"]{display:none!important}
 .body{flex:1;display:flex;min-height:0}
 #tools{width:44px;display:flex;flex-direction:column;gap:2px;padding:4px;overflow-y:auto;border-right:1px solid #252a34;scrollbar-width:none}
 #tools button{padding:0;height:34px;flex:none;display:grid;place-items:center;border-color:transparent;background:none}
