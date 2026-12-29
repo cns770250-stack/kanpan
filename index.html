@@ -312,6 +312,43 @@ dialog.pcenter{width:min(1000px,96vw);height:min(640px,90vh);padding:0;display:f
 .pd-i{display:inline-flex;width:15px;height:15px;border-radius:50%;background:#787b86;color:#131722;font-size:10px;font-weight:700;align-items:center;justify-content:center;cursor:help;flex:none}
 .pd-ctl{display:flex;gap:6px}.pd-n{opacity:.6;font-size:12px;line-height:1.5}.pd-v input[type=number]{min-width:60px;width:70px}.pd-d{opacity:.5}
 .pd-f{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #2a2e39}.pd-b{padding:7px 16px;border-radius:10px;border:1px solid #787b86;background:none;color:inherit;font-weight:700;cursor:pointer}.pd-ok{background:#e0e3eb;color:#131722;border-color:#e0e3eb}.pd-def{padding:7px 10px;border-radius:10px}
+/* ───── 視覺美化：彈窗／選單／模板 ───── */
+dialog{border:1px solid #2f3748;border-radius:14px;padding:20px 22px;background:linear-gradient(180deg,#1b2130,#141821);box-shadow:0 28px 70px #000c,0 0 0 1px #ffffff0a inset}
+dialog::backdrop{background:#04070dbd;backdrop-filter:blur(3px)}
+dialog>h4:first-child{margin:0 0 12px;font-size:16px;letter-spacing:.4px;color:#eef0f5;display:flex;align-items:center;gap:9px}
+dialog>h4:first-child::before{content:"";width:4px;height:17px;border-radius:2px;background:linear-gradient(#4f86ff,#2962ff)}
+dialog h4{color:#e3e6ee}
+dialog p{color:#8b93a5;font-size:12px;line-height:1.65}
+dialog input[type=text],dialog input[type=number],dialog input[type=search],dialog select,dialog textarea{background:#0e1218;border:1px solid #2d3547;border-radius:9px;padding:8px 11px;transition:border-color .15s,box-shadow .15s}
+dialog input:focus,dialog select:focus,dialog textarea:focus{outline:none;border-color:#4f86ff;box-shadow:0 0 0 3px #2962ff33}
+dialog button:not([class]){background:#232b3b;border:1px solid #323b50;border-radius:9px;padding:7px 14px;transition:background .15s,border-color .15s,transform .05s}
+dialog button:not([class]):hover{background:#2d3850;border-color:#47557a}dialog button:not([class]):active{transform:translateY(1px)}
+dialog button.on{background:linear-gradient(#3b72ff,#2962ff);border-color:#2962ff;border-radius:9px;padding:7px 16px;box-shadow:0 4px 14px #2962ff55}
+dialog .foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px;padding-top:14px;border-top:1px solid #262d3c}
+dialog hr{border:0;border-top:1px solid #262d3c}
+/* 版面模板列表 */
+.tplhead{display:flex;gap:10px;align-items:center}.tplhead input{flex:1;min-width:0}
+.tpllist{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}
+.tplcard{display:flex;align-items:center;gap:12px;padding:11px 14px;border:1px solid #2b3345;border-radius:11px;background:#10151d;transition:border-color .15s,background .15s}
+.tplcard:hover{border-color:#44527a;background:#141a25}.tplcard.cur{border-color:#2962ff;background:#131d33}
+.tplcard .ic{width:34px;height:34px;border-radius:9px;display:grid;place-items:center;background:#1d2536;font-size:17px;flex:none}
+.tplcard .nm{flex:1;min-width:0}.tplcard .nm b{display:block;font-size:14px;color:#eef0f5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tplcard .nm small{color:#7b8498;font-size:11px}
+.tplcard .acts{display:flex;gap:6px;flex:none}.tplcard .acts button{padding:5px 11px;font-size:12px}
+.tplcard .acts .go{background:#2962ff;border-color:#2962ff;color:#fff}.tplcard .acts .go:hover{background:#3b72ff}
+.tplcard .acts .del:hover{background:#4a1f27;border-color:#c0392b;color:#ff8a8a}
+.tplempty{padding:18px;text-align:center;border:1px dashed #323b50;border-radius:11px;color:#7b8498;font-size:12px}
+.bkrow{display:flex;gap:10px;margin-top:6px}.bkrow button{flex:1;padding:12px 10px!important;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:13px}.bkrow button small{color:#8b93a5;font-size:11px}
+/* 指標範本下拉 */
+#itpl{border:1px solid #2f3748;border-radius:13px;background:linear-gradient(180deg,#1b2130,#141821);box-shadow:0 18px 50px #000c;padding:8px;width:min(340px,94vw)}
+#itpl>button{border-radius:9px;padding:10px 12px;margin-bottom:2px;background:#232b3b;border:1px solid #323b50!important}#itpl>button:hover{background:#2d3850}
+#itpl h5{border-top:0;padding:10px 6px 5px;letter-spacing:.5px}
+#itpl .row{border-radius:9px;padding-right:2px;transition:background .12s}#itpl .row:hover{background:#1f2636}
+#itpl .row button:hover{background:none}#itpl .row .go{border-radius:9px}#itpl .ic{opacity:.55;border-radius:7px}#itpl .ic:hover{opacity:1;background:#2b3448!important}#itpl .go b{color:#eef0f5}
+/* 右鍵／下拉選單 */
+.menu,.laym{border:1px solid #2f3748;border-radius:11px;background:#171c27;box-shadow:0 16px 44px #000c;padding:5px}
+.menu button,.laym button{border-radius:7px;transition:background .1s}.menu button:hover{background:#27324a}.laym button:hover{background:#27324a}
+.menu hr{border-top-color:#262d3c}
+
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -2920,13 +2957,22 @@ function openLayouts(){
  const d=$('#dlg');d.oncancel=null;d.textContent='';
  const name=el('input',{type:'text',placeholder:'模板名稱，例如：55688 盤面'});
  const put=n=>{layoutName(n);layouts[n]=snapshotLayout();store.set('layouts',layouts);openLayouts()};
- d.append(el('h4',{textContent:'版面模板'}),el('label',{},name,el('button',{textContent:'儲存目前版面',onclick:()=>{const n=name.value.trim();if(n&&(!layouts[n]||confirm('覆蓋同名模板？')))put(n)}})),
+ const save=()=>{const n=name.value.trim();if(n&&(!layouts[n]||confirm('覆蓋同名模板？')))put(n)};
+ name.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();save()}};
+ d.append(el('h4',{textContent:'版面模板'}),el('div',{className:'tplhead'},name,el('button',{className:'on',textContent:'儲存目前版面',onclick:save})),
   el('p',{textContent:'包含：指標開關與參數、顏色與網格、繪圖工具預設、常用列、圖上的代碼指標。'}));
- for(const n in layouts)d.append(el('label',{},el('span',{textContent:n}),el('span',{},el('button',{textContent:'套用',onclick:()=>{layoutName(n);applyLayout(layouts[n]);d.close()}}),el('button',{textContent:'覆蓋',onclick:()=>{if(confirm(`用目前版面覆蓋「${n}」？`))put(n)}}),el('button',{textContent:'刪除',onclick:()=>{if(confirm(`刪除「${n}」？`)){delete layouts[n];store.set('layouts',layouts);openLayouts()}}}))));
+ const cur=store.get('layoutName',''),list=el('div',{className:'tpllist'}),ns=Object.keys(layouts);
+ if(!ns.length)list.append(el('div',{className:'tplempty',textContent:'還沒有版面模板。把版面調好後，在上面輸入名稱並儲存。'}));
+ for(const n of ns)list.append(el('div',{className:'tplcard'+(n===cur?' cur':'')},el('div',{className:'ic',textContent:'🗂'}),
+  el('div',{className:'nm'},el('b',{textContent:n}),el('small',{textContent:n===cur?'目前使用中':'版面模板'})),
+  el('div',{className:'acts'},el('button',{className:'go',textContent:'套用',onclick:()=>{layoutName(n);applyLayout(layouts[n]);d.close()}}),el('button',{textContent:'覆蓋',onclick:()=>{if(confirm(`用目前版面覆蓋「${n}」？`))put(n)}}),el('button',{className:'del',textContent:'刪除',onclick:()=>{if(confirm(`刪除「${n}」？`)){delete layouts[n];store.set('layouts',layouts);openLayouts()}}}))));
+ d.append(list);
  const file=el('input',{type:'file',accept:'.json',hidden:true,onchange:async e=>{try{const j=JSON.parse(await e.target.files[0].text());if(j.app!=='kb')throw 0;
    if(!confirm('匯入會合併模板與腳本，並覆蓋相同商品的畫線，繼續？'))return;
    Object.assign(layouts,j.layouts);Object.assign(indtpl,j.indtpl);saveIT();for(const k in j.fibsets)fibsets[k]={...fibsets[k],...j.fibsets[k]};saveSets();Object.assign(scripts,j.scripts);Object.assign(params,j.params);for(const k in j.drawings)drawings[k]=j.drawings[k].filter(s=>DEFS[s.type]);store.set('layouts',layouts);saveScripts();save();edList();select(null);openLayouts()}catch{alert('不是有效的看盤台備份檔')}}});
- d.append(el('h4',{textContent:'備份（換電腦或清除瀏覽器資料前請匯出）'}),el('div',{},el('button',{textContent:'匯出備份檔',onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'kb',fibsets,indtpl,layouts,scripts,drawings,params},null,1)],{type:'application/json'})),download:'看盤台備份.json'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}}),' ',el('button',{textContent:'匯入備份檔',onclick:()=>file.click()}),file),
+ d.append(el('h4',{textContent:'備份（換電腦或清除瀏覽器資料前請匯出）'}),el('div',{className:'bkrow'},
+  el('button',{onclick:()=>{const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify({app:'kb',fibsets,indtpl,layouts,scripts,drawings,params},null,1)],{type:'application/json'})),download:'看盤台備份.json'});a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}},'⤓ 匯出備份檔',el('small',{textContent:'模板、畫線、腳本'})),
+  el('button',{onclick:()=>file.click()},'⤒ 匯入備份檔',el('small',{textContent:'合併進目前資料'})),file),
   el('div',{className:'foot'},el('button',{textContent:'關閉',onclick:()=>d.close()})));
  if(!d.open)d.showModal();
 }
