@@ -4022,6 +4022,7 @@ let _calCache=null,_calAlerted=store.get('calAlerted',{});
 let _calP=null;
 function calLoad(force){
  if(!force&&_calCache&&Date.now()-_calCache.t<600000)return Promise.resolve(_calCache.ev);
+ if(!force)try{const c=JSON.parse(localStorage.getItem('gz_calev')||'null');if(c?.ev?.length&&Date.now()-c.t<1800000){_calCache={t:c.t,ev:c.ev};return Promise.resolve(c.ev)}}catch{}
  if(_calP)return _calP;
  return _calP=(async()=>{try{
   const B=gzProxy()+'/nfs.faireconomy.media/',ev=[];let ok=0;const dow=new Date().getDay();
