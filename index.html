@@ -396,7 +396,7 @@ let angLock=false,tool='', history_=[], redo_=[], magnet=false, locked=false, hi
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
-const DEF={...DARK,showGrid:true,shiftMeasure:true,xhOn:true,xhSolid:false,angDiag:35,angTol:30,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
+const DEF={...DARK,showGrid:true,shiftMeasure:true,angLockAuto:false,xhOn:true,xhSolid:false,angDiag:35,angTol:30,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,bgOp:60,bgFit:'cover',...store.get('cfg',{})};
 const idb={o(){return new Promise((ok,no)=>{const q=indexedDB.open('gz_kb',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no()})},
  async get(k){try{const db=await this.o();return await new Promise(r=>{const t=db.transaction('s').objectStore('s').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r()})}catch{}},
@@ -1460,6 +1460,8 @@ function xRender(pane,d){
   const r=pane.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
  }
 }
+// 鎖角：預設按住 Shift 才鎖；開了「自動鎖角」後預設就鎖，按住 Shift 反而暫時解除
+const SHL=e=>!!e.shiftKey!==!!cfg.angLockAuto;
 class Pane{
  constructor(i){
   this.i=i;this.data=[];this.gen=0;this.zones=new WeakMap();
@@ -1732,13 +1734,13 @@ class Pane{
     aim={id:e.pointerId,x:m.x,y:m.y,from:{...this.aim},t:Date.now(),moved:false};return}
    const a=this.pointAt(m);if(!a)return;
    cv.setPointerCapture(e.pointerId);this.down=m;this.measure=null;
-   this.press(m,e.shiftKey,e.detail);
+   this.press(m,SHL(e),e.detail);
   });
   cv.addEventListener('pointermove',e=>{
    if(aim){if(e.pointerId!==aim.id)return;const n=this.pos(e),dx=n.x-aim.x,dy=n.y-aim.y;if(!aim.moved&&Math.hypot(dx,dy)<8)return;aim.moved=true;
     this.aim=this.clampPlot({x:aim.from.x+dx,y:aim.from.y+dy});this.follow(this.aim,angLock);return}
    const m=this.mouse=this.pos(e),s=this.draft;if(!s)return;
-   if(DEFS[s.type].n===0){const a=this.pointAt(m);if(a&&e.buttons)s.pts.push(a)}else this.follow(m,e.shiftKey);
+   if(DEFS[s.type].n===0){const a=this.pointAt(m);if(a&&e.buttons)s.pts.push(a)}else this.follow(m,SHL(e));
   });
   cv.addEventListener('pointercancel',()=>aim=null);
   cv.addEventListener('pointerup',e=>{
@@ -1750,7 +1752,7 @@ class Pane{
    if(MOBILE&&n!==0)return;
    if(n===0){s.pts.length>1?this.finish():this.draft=null;return}
    const m=this.pos(e);
-   if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){if(isPos(s))this.follow(m,false);else s.pts[1]=e.shiftKey?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
+   if(n>1&&this.step_===1&&Math.hypot(m.x-this.down.x,m.y-this.down.y)>8){if(isPos(s))this.follow(m,false);else s.pts[1]=SHL(e)?this.angle(s.type,s.pts[0],m,this.pointAt(m)):this.pointAt(m);this.step_=2;if(n===2)this.finish();else for(let i=2;i<n;i++)s.pts[i]={...s.pts[1]}}
   });
   if(!this.sk)w.addEventListener('contextmenu',e=>{e.preventDefault();clearTimeout(this.hold);if(this.onAxis(this.pos(e))){closeMenus();axisMenu(this,e.clientX,e.clientY);return}if(this.draft){DEFS[this.draft.type].n===-1?this.finishPath():setTool('');return}if(tool){setTool('');return}const h=this.hit(this.pos(e));if(!h&&indMenu(this,e,this.pos(e)))return;if(h)select(h.s,this);openMenu(e.clientX,e.clientY,this,h?.s,this.pos(e))});
   if(!this.sk)w.addEventListener('dblclick',e=>{if(tool)return;const m=this.pos(e),h=this.hit(m);if(h){select(h.s,this);const c=h.s.type==='table'&&h.handle==null?tblCellAt(h.s,m):null;if(c)tblEdit(this,h.s,c.r,c.c);else openProps(this,h.s)}});
@@ -1796,7 +1798,7 @@ class Pane{
       else s.pts[0]={t:this.toTime(Math.min(this.toLogical(tp.t)-1,this.toLogical(a.t))),p:k*(tp.p-a.p)<0?tp.p:k*(a.p-sl.p)<0?sl.p:a.p}}
      // 矩形：控制點各自只改它碰到的邊；0、1 是原本的兩個角
      else if(s.type==='rect'&&handle>1){const[p0,p1]=s.pts,[tk,pk]=[[0,1],[1,0],[null,0],[null,1],[0,null],[1,null]][handle-2];if(tk!=null)[p0,p1][tk].t=a.t;if(pk!=null)[p0,p1][pk].p=a.p}
-     else s.pts[handle]=ev.shiftKey&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
+     else s.pts[handle]=SHL(ev)&&s.pts.length>1&&(s.type!=='channel'||handle<2)?this.angle(s.type,s.pts[handle?handle-1:1],n,a):a;
      if(isPos(s)&&s.rrLock)posRR(s,handle);
     }else{const ts=this.chart.timeScale(),dl=ts.coordinateToLogical(n.x)-ts.coordinateToLogical(m.x),dp=a.p-from.p;s.pts=orig.map(q=>({t:this.toTime(this.toLogical(q.t)+dl),p:q.p+dp}))}
    };
@@ -2317,6 +2319,7 @@ function openProps(pane,s,keep){
  row(s.type==='rect'?'邊框顏色':'顏色',input('color',s.color,v=>s.color=v));
  if(s.type==='rect'){row('背景顏色',input('color',(s.fillColor||s.color).slice(0,7),v=>s.fillColor=v));row('中線',check(!!s.mid,v=>s.mid=v))}
  if(['trend','ray','extended','arrow','info'].includes(s.type)&&s.pts.length>1){
+  row('自動鎖角（不用按 Shift）',check(!!cfg.angLockAuto,v=>{cfg.angLockAuto=v;store.set('cfg',cfg)}));
   const gx=()=>{const x0=pane.X(s.pts[0].t),y0=pane.Y(s.pts[0].p),x1=pane.X(s.pts[1].t),y1=pane.Y(s.pts[1].p);return{x0,y0,x1,y1}};
   const cur=()=>{const{x0,y0,x1,y1}=gx();return Math.round(-Math.atan2(y1-y0,x1-x0)*1800/Math.PI)/10};
   row('角度（度，水平向右為0，向上為正）',num(cur(),v=>{const{x0,y0,x1,y1}=gx();if([x0,y0,x1,y1].some(q=>q==null))return;const L=Math.hypot(x1-x0,y1-y0)||100,r=-v*Math.PI/180,q=pane.pointAt({x:x0+Math.cos(r)*L,y:y0+Math.sin(r)*L},false);if(q){s.pts[1]=q;rerender()}}));
@@ -2636,7 +2639,7 @@ function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle
 function openSettings(){
  const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
  d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span>${bgData?`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" id="bgOn" ${cfg.bgOn!==false?'checked':''}>顯示</label>`:''}<button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
- <h4>操作</h4><label>Shift＋左鍵：快速測量尺<input type="checkbox" name="shiftMeasure" ${cfg.shiftMeasure!==false?'checked':''}></label>
+ <h4>操作</h4><label>趨勢線自動鎖角（水平／垂直／固定角度，按住 Shift 暫時解除）<input type="checkbox" name="angLockAuto" ${cfg.angLockAuto?'checked':''}></label><label>Shift＋左鍵：快速測量尺<input type="checkbox" name="shiftMeasure" ${cfg.shiftMeasure!==false?'checked':''}></label>
  <h4>繪圖十字輔助線</h4><label>畫圖時顯示十字線<input type="checkbox" name="xhOn" ${cfg.xhOn!==false?'checked':''}></label><label>使用實線<input type="checkbox" name="xhSolid" ${cfg.xhSolid?'checked':''}></label>${c('xhColor','十字線顏色')}${num(['xhW'],'十字線粗細（1～4）')}${num(['angDiag'],'鎖角：斜線角度（度）')}${num(['angTol'],'鎖角：水平／垂直吸附範圍（度）')}
  <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
