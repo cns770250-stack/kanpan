@@ -387,6 +387,9 @@ dialog hr{border:0;border-top:1px solid #262d3c}
 body.m #mMeas{display:grid;place-items:center;position:fixed;left:10px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:30;width:44px;height:44px;border-radius:50%;padding:0;font-size:21px;background:#1b2130e6;border:1px solid #3a4560;box-shadow:0 6px 18px #0009}
 body.m #mMeas.on{background:#2962ff;border-color:#2962ff}
 
+.fibgrid.gn>div{justify-content:space-between}.fibgrid.gn .gnl{flex:1;min-width:34px;opacity:.9}.fibgrid.gn .gnc{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2d3340;border-radius:8px;background:#161a22}.fibgrid.gn .gnc select{padding:3px 2px;max-width:70px;border:0;background:transparent}.fibgrid.gn .gnc input[type=color]{width:28px;height:24px}
+.gnh{margin:16px 0 2px;font-size:12px;color:#8b93a5;letter-spacing:1px}
+
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -667,6 +670,19 @@ const segDist=(m,a,b)=>{const dx=b.x-a.x,dy=b.y-a.y,t=Math.max(0,Math.min(1,((m.
 const P_=(x,y)=>({x,y}),add=(a,b)=>P_(a.x+b.x,a.y+b.y),sub=(a,b)=>P_(a.x-b.x,a.y-b.y),mul=(a,k)=>P_(a.x*k,a.y*k),mid=(a,b)=>mul(add(a,b),.5),len=a=>Math.hypot(a.x,a.y);
 const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
 const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',1],[.618,'#1b8a78',0],[.705,'#8b2a35',0],[.75,'#2a4a9a',0],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',0],[.618,'#1b8a78',0],[.75,'#2a4a9a',0],[1,'#787b86',1]];
+
+// ───────── 江恩（固定江恩正方／江恩正方／江恩扇）預設：水平、扇形、弧形，各有勾選、顏色、線型 ─────────
+const GN_COL=['#787b86','#ff9800','#00bcd4','#4caf50','#089981','#787b86'];
+const GN_FAN=[[8,1,'#6f6592',0],[5,1,'#a03a46',0],[4,1,'#555555',0],[3,1,'#a86a12',0],[2,1,'#00bcd4',1],[1,1,'#4caf50',1],[1,2,'#089981',1],[1,3,'#17695b',0],[1,4,'#2a46a0',0],[1,5,'#6f5aa0',0],[1,8,'#6f6592',0]];
+const GN_ARC=[[1,0,'#ff9800'],[1,1,'#ff9800'],[1.5,0,'#ff9800'],[2,0,'#00bcd4'],[2,1,'#00bcd4'],[3,0,'#4caf50'],[3,1,'#4caf50'],[4,0,'#089981'],[4,1,'#089981'],[5,0,'#2962ff'],[5,1,'#2962ff']];
+const GNF9=[[8,1,'#ff9800'],[4,1,'#089981'],[3,1,'#4caf50'],[2,1,'#089981'],[1,1,'#00bcd4'],[1,2,'#2962ff'],[1,3,'#9c27b0'],[1,4,'#e91e63'],[1,8,'#f23645']];
+const gnCfg=s=>{
+ if(s.gnv)return s;
+ s.gnv=1;
+ if(s.type==='gannfan'){s.fan=GNF9.map(([m,n,c])=>({m,n,c,on:true,d:0}))}
+ else{s.lv=GN_COL.map((c,i)=>({v:i,c,on:true,d:0}));s.fan=GN_FAN.map(([m,n,c,on])=>({m,n,c,on:!!on,d:0}));s.arc=GN_ARC.map(([a,b,c])=>({a,b,c,on:true,d:0}))}
+ return s};
+const GN_TYPES=['gannfixed','gannsquare','gannfan'];
 const gLv=(s,k)=>s[k]||(s[k]=(k==='plv'?GPL0:GTL0).map(([v,c,on])=>({v,c,on:!!on})));
 const hex=(c,a)=>c+Math.round(Math.max(0,Math.min(1,a))*255).toString(16).padStart(2,'0');
 
@@ -812,11 +828,21 @@ function render(g,pane,s,z,pw,ph){
   TL.forEach(l=>{const x=xx(l.v);line(P_(x,a.y),P_(x,b.y),l.c);const lab=String(l.v);if(s.labT!==false)text(lab,x,Math.min(a.y,b.y)-3,l.c,'center');if(s.labB)text(lab,x,Math.max(a.y,b.y)+sz,l.c,'center')});
   if(s.gAng){const o=P_(a.x,rv?b.y:a.y),sx=Math.sign(w||1),dy=(rv?-1:1)*Math.sign(h||1),H=Math.abs(h),W=Math.abs(w),c=s.gAngC||'#787b86';[[1,1],[1,2],[2,1],[1,3],[3,1],[1,4],[4,1],[1,8],[8,1]].forEach(([m,n])=>line(o,P_(o.x+sx*W*Math.min(1,n/m),o.y+dy*H*Math.min(1,m/n)),c))}
   break}
- case'gannfixed':case'gannsquare':{let q=b;if(t==='gannfixed'){const m=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));q=P_(a.x+m*Math.sign(b.x-a.x||1),a.y+m*Math.sign(b.y-a.y||1))}
-  const w=q.x-a.x,h=q.y-a.y,steps=t==='gannbox'?[0,.25,.382,.5,.618,.75,1]:[0,.2,.4,.6,.8,1];box(a.x,a.y,w,h,hex(col,.05));
-  steps.forEach((v,i)=>{line(P_(a.x+w*v,a.y),P_(a.x+w*v,q.y),FIBC[i]);line(P_(a.x,a.y+h*v),P_(q.x,a.y+h*v),FIBC[i]);if(t==='gannbox'){text(String(v),a.x+w*v,a.y-3,FIBC[i],'center');text(String(v),a.x-4,a.y+h*v+4,FIBC[i],'right')}});
-  if(t!=='gannbox'){line(a,q);line(a,P_(q.x,a.y+h/2));line(a,P_(a.x+w/2,q.y));steps.slice(1).forEach(v=>{const pts=[];for(let k=0;k<=24;k++){const r=k/24*Math.PI/2;pts.push(P_(a.x+w*v*Math.cos(r),a.y+h*v*Math.sin(r)))}path(pts)})}break}
- case'gannfan':[[8,1],[4,1],[3,1],[2,1],[1,1],[1,2],[1,3],[1,4],[1,8]].forEach(([m,n],i)=>{const p=P_(a.x+(b.x-a.x)*Math.min(1,n/m),a.y+(b.y-a.y)*Math.min(1,m/n));ray(a,p,FIBC[i]);text(`${m}x${n}`,p.x+3,p.y,FIBC[i])});break;
+ case'gannfixed':case'gannsquare':case'gannfan':{gnCfg(s);
+  const D=l=>g.setLineDash([[],[6,4],[2,3]][l.d||0]),gl=(p,q,l,ex)=>{D(l);ex?ray(p,q,l.c):line(p,q,l.c);style()},al=s.bgA??.05;
+  if(t==='gannfan'){s.fan.forEach(l=>{if(!l.on)return;const p=P_(a.x+(b.x-a.x)*Math.min(1,l.n/l.m),a.y+(b.y-a.y)*Math.min(1,l.m/l.n));gl(a,p,l,true);if(s.lab!==false)text(`${l.m}x${l.n}`,p.x+3,p.y,l.c)});
+   if(s.fill!==false){const on=s.fan.filter(l=>l.on).map(l=>({l,p:P_(a.x+(b.x-a.x)*Math.min(1,l.n/l.m),a.y+(b.y-a.y)*Math.min(1,l.m/l.n))})).sort((m,n)=>Math.atan2(m.p.y-a.y,m.p.x-a.x)-Math.atan2(n.p.y-a.y,n.p.x-a.x));
+    for(let i=1;i<on.length;i++)path([a,far(a,on[i-1].p),far(a,on[i].p)],true,hex(on[i].l.c,s.bgA??.12),null,false)}
+   break}
+  let aa=a,q=b;if(t==='gannfixed'){const m=Math.max(Math.abs(b.x-a.x),Math.abs(b.y-a.y));q=P_(a.x+m*Math.sign(b.x-a.x||1),a.y+m*Math.sign(b.y-a.y||1))}
+  if(s.reverse){aa=P_(a.x,q.y);q=P_(q.x,a.y)}
+  const w=q.x-aa.x,h=q.y-aa.y,n=Math.max(1,(s.lv.at(-1)?.v||5));
+  const X=v=>aa.x+w*v/n,Y=v=>aa.y+h*v/n;
+  if(s.fill!==false)box(aa.x,aa.y,w,h,hex(col,al));else box(aa.x,aa.y,w,h);
+  s.lv.forEach(l=>{if(!l.on)return;gl(P_(X(l.v),aa.y),P_(X(l.v),q.y),l);gl(P_(aa.x,Y(l.v)),P_(q.x,Y(l.v)),l);if(s.lab!==false){text(String(l.v),X(l.v),aa.y-3,l.c,'center');text(String(l.v),aa.x-4,Y(l.v)+4,l.c,'right')}});
+  s.fan.forEach(l=>{if(!l.on)return;const p=P_(aa.x+w*Math.min(1,l.n/l.m),aa.y+h*Math.min(1,l.m/l.n));gl(aa,p,l,false);if(s.lab!==false)text(`${l.m}x${l.n}`,p.x+3,p.y,l.c)});
+  s.arc.forEach(l=>{if(!l.on)return;const R=Math.hypot(l.a,l.b)/n,pts=[];for(let k=0;k<=36;k++){const r=k/36*Math.PI/2;pts.push(P_(aa.x+w*R*Math.cos(r),aa.y+h*R*Math.sin(r)))}D(l);path(pts,false,null,l.c);style();if(s.lab!==false)text(`${l.a}x${l.b}`,pts[18].x+3,pts[18].y,l.c)});
+  break}
  case'xabcd':case'cypher':{if(P.length>2)path(P.slice(0,3),true,hex(col,fa),col,false);if(P.length>4)path(P.slice(2,5),true,hex(col,fa),col,false);waves(['X','A','B','C','D']);
   dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));dashed(2,4,t==='xabcd'?ratio(2,1,2,3)&&ratio(1,2,3,4):ratio(1,2,3,4));dashed(0,4,t==='xabcd'?ratio(0,1,1,4):ratio(0,3,3,4));break}
  case'abcd':waves(['A','B','C','D']);dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));break;
@@ -2231,7 +2257,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh','gnv','lv','fan','arc','lab'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis','rr','rrLock'):FIBKEYS;
@@ -2327,7 +2353,7 @@ const TPOS=[['tl','左上'],['tc','置頂'],['tr','右上'],['ml','靠左'],['mc
 function openProps(pane,s,keep){
  if(isPos(s))return openPosProps(pane,s);
  if(s.type==='table')return openTableProps(pane,s);
- if(s.type==='fib'||s.type==='fibext'||s.type==='gannbox'||s.type==='frvp'||s.type==='avp')return openFibProps(pane,s);
+ if(s.type==='fib'||s.type==='fibext'||s.type==='gannbox'||s.type==='frvp'||s.type==='avp'||GN_TYPES.includes(s.type))return openFibProps(pane,s);
  const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
  const input=(type,value,on,extra={})=>el('input',{type,value,...extra,oninput:e=>on(e.target.value,e.target)});
@@ -2401,7 +2427,7 @@ function openFibProps(pane,s,keep){
  const isV=s.type==='frvp'||s.type==='avp';let tab=openFibProps.tab||'st',done=false;if(isV&&!['in','st','xy','vis'].includes(tab))tab='in';if(!isV&&tab==='in')tab='st';
  const body=el('div',{className:'fibbody'}),tabs=el('div',{className:'tabs'});
  // 補上常用比例（預設不勾選），格子才和 TradingView 一樣可以直接勾
- const pad=()=>{if(s.type==='gannbox')return;for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
+ const pad=()=>{if(s.type==='gannbox'||GN_TYPES.includes(s.type))return;for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
  const row=(label,...n)=>body.append(el('div',{className:'prow'},typeof label==='string'?el('span',{textContent:label}):label,...n));
  const check=(value,label,on)=>el('label',{className:'chk'},el('input',{type:'checkbox',checked:value,onchange:e=>on(e.target.checked)}),label);
  const sel_=(value,opts,on,title='')=>el('select',{title,onchange:e=>on(e.target.value)},...opts.map(([v,t])=>el('option',{value:v,textContent:t,selected:String(v)===String(value)})));
@@ -2446,7 +2472,21 @@ function openFibProps(pane,s,keep){
    row(check(!!s.reverse,'反轉',v=>s.reverse=v));
    row('字型大小',sel_(s.size||12,[...new Set([8,10,11,12,13,14,16,20,s.size||12])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
   }
-  if(tab==='st'&&!isV&&s.type!=='gannbox'){
+  if(tab==='st'&&GN_TYPES.includes(s.type)){
+   gnCfg(s);const LN=[[0,'────'],[1,'– – –'],[2,'· · · ·']];
+   const grp=(title,arr,nm)=>{body.append(el('div',{className:'gnh',textContent:title}));const gr=el('div',{className:'fibgrid gn'});
+    for(const l of arr){const bx=el('div',{className:l.on?'':'off'});bx.append(el('input',{type:'checkbox',checked:l.on,onchange:e=>{l.on=e.target.checked;bx.classList.toggle('off',!l.on)}}),el('span',{className:'gnl',textContent:nm(l)}),el('div',{className:'gnc'},color(l.c,v=>l.c=v),sel_(l.d||0,LN,v=>l.d=+v)));gr.append(bx)}body.append(gr)};
+   if(s.type==='gannfan')grp('比例',s.fan,l=>`${l.m}x${l.n}`);
+   else{grp('水平',s.lv,l=>l.v);grp('扇形',s.fan,l=>`${l.m}x${l.n}`);grp('弧形',s.arc,l=>`${l.a}x${l.b}`)}
+   body.append(el('div',{className:'gnh',textContent:'全部'}));
+   row('線寬',sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
+   row('使用一個顏色',color(s.color,v=>{s.color=v;[s.lv,s.fan,s.arc].forEach(L=>L?.forEach(l=>l.c=v));draw()},'把所有線改成同一個顏色'));
+   row(check(s.fill!==false,'背景',v=>s.fill=v),el('input',{type:'range',min:0,max:.6,step:.02,value:s.bgA??(s.type==='gannfan'?.12:.05),title:'背景濃度',oninput:e=>s.bgA=+e.target.value}));
+   row(check(s.lab!==false,'標籤',v=>s.lab=v));
+   if(s.type!=='gannfan')row(check(!!s.reverse,'反轉',v=>s.reverse=v));
+   row('字型大小',sel_(s.size||13,[...new Set([8,10,11,12,13,14,16,20,24,s.size||13])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
+  }
+  if(tab==='st'&&!isV&&s.type!=='gannbox'&&!GN_TYPES.includes(s.type)){
    pad();
    row(check(s.trend!==false,'趨勢線',v=>s.trend=v),color(s.trendColor||'#787b86',v=>s.trendColor=v),sel_(s.trendDash??1,LINES,v=>s.trendDash=+v));
    row('水平線',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
