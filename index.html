@@ -314,7 +314,8 @@ dialog.pcenter{width:min(1000px,96vw);height:min(640px,90vh);padding:0;display:f
 .pd-f{display:flex;align-items:center;gap:8px;padding:12px 18px;border-top:1px solid #2a2e39}.pd-b{padding:7px 16px;border-radius:10px;border:1px solid #787b86;background:none;color:inherit;font-weight:700;cursor:pointer}.pd-ok{background:#e0e3eb;color:#131722;border-color:#e0e3eb}.pd-def{padding:7px 10px;border-radius:10px}
 /* ───── 視覺美化：彈窗／選單／模板 ───── */
 dialog{border:1px solid #2f3748;border-radius:14px;padding:20px 22px;background:linear-gradient(180deg,#1b2130,#141821);box-shadow:0 28px 70px #000c,0 0 0 1px #ffffff0a inset}
-dialog::backdrop{background:#04070dbd;backdrop-filter:blur(3px)}
+dialog::backdrop{background:#0000002e}
+#dlg.setdlg::backdrop{background:transparent}
 dialog>h4:first-child{margin:0 0 12px;font-size:16px;letter-spacing:.4px;color:#eef0f5;display:flex;align-items:center;gap:9px}
 dialog>h4:first-child::before{content:"";width:4px;height:17px;border-radius:2px;background:linear-gradient(#4f86ff,#2962ff)}
 dialog h4{color:#e3e6ee}
@@ -358,6 +359,28 @@ dialog hr{border:0;border-top:1px solid #262d3c}
 .cpop .plus{width:32px;height:32px;border-radius:7px;border:1px dashed #6b7387;background:none;color:#b2b5be;font-size:20px;line-height:1;cursor:pointer;padding:0}.cpop .plus:hover{border-color:#fff;color:#fff}
 .cpop .op{display:flex;align-items:center;gap:10px;margin-top:10px}.cpop .op span{color:#8b93a5;flex:none}.cpop .op input[type=range]{flex:1;accent-color:#2962ff}.cpop .op b{width:52px;text-align:right;background:#1d212b;border-radius:6px;padding:5px 8px;font-weight:400}
 .cpop .cust{display:flex;align-items:center;gap:10px}.cpop .cust small{color:#8b93a5}
+
+/* 交易日誌：新風格 */
+#dlg.jrdlg{width:min(980px,96vw);max-width:96vw;background:radial-gradient(900px 300px at 0 -80px,#23305a55,transparent),linear-gradient(180deg,#171c29,#10141c)}
+.jrdlg>h4:first-child{font-size:19px;margin-bottom:14px}
+.jrdlg .tl-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:10px;margin:4px 0 14px}
+.jrdlg .tl-cell{min-width:0;padding:11px 14px;border-radius:12px;background:linear-gradient(145deg,#1b2233,#131824);border:1px solid #262f44;position:relative;overflow:hidden}
+.jrdlg .tl-cell::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(#4f86ff,#8b5cf6)}
+.jrdlg .tl-cell div{font-size:11px;letter-spacing:.8px;color:#7d879c}
+.jrdlg .tl-cell b{display:block;margin-top:3px;font-size:21px;font-weight:700;letter-spacing:.3px;font-variant-numeric:tabular-nums}
+.jrdlg .tl-eq{max-width:none;width:100%;height:150px;padding:10px;box-sizing:border-box;border-radius:12px;background:#0e1219;border:1px solid #232b3d;margin:0 0 14px}
+.jrdlg .tl-form{padding:14px;border-radius:12px;background:#0f141d;border:1px solid #232b3d;gap:8px}
+.jrdlg .tl-form input,.jrdlg .tl-form select{background:#171d2a;border-color:#2b3550}
+.jrdlg .tl-note{padding:0 4px;color:#6f798f}
+.jrdlg .tl-scroll{border:1px solid #232b3d;border-radius:12px;background:#0f141d;max-height:44vh;overflow:auto}
+.jrdlg .tl-tab{border-collapse:separate;border-spacing:0}
+.jrdlg .tl-tab th{position:sticky;top:0;background:#171d2a;color:#8b95ab;font-size:11px;letter-spacing:.8px;font-weight:600;padding:9px 12px;border-bottom:1px solid #2b3550;z-index:1}
+.jrdlg .tl-tab td{padding:10px 12px;border-bottom:1px solid #1c2333;font-variant-numeric:tabular-nums}
+.jrdlg .tl-tab tbody tr{transition:background .12s}.jrdlg .tl-tab tbody tr:hover{background:#172033}
+.jrdlg .tl-tab tbody tr:last-child td{border-bottom:0}
+.jrdlg .chip{display:inline-block;min-width:30px;text-align:center;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}
+.jrdlg .chip.up{background:#26a69a26;color:#35c4b2}.jrdlg .chip.dn{background:#ef535026;color:#ff6b68}.jrdlg .chip.mid{background:#4aa3ff22;color:#6bb6ff}
+.jrdlg .tl-tab td button{padding:3px 9px;border-radius:7px;font-size:12px;margin-right:4px}
 
 </style></head><body>
 <header>
@@ -2637,7 +2660,8 @@ labels();
 $$('[data-ind]').forEach(b=>{const k=b.dataset.ind;b.classList.toggle('on',!!ind[k]);b.onclick=()=>{if(hideInd){hideInd=false;ind[k]=0;$('[data-act=hide]').classList.toggle('on',hidden)}ind[k]=ind[k]?0:1;b.classList.toggle('on',!!ind[k]);store.set('ind',ind);panes.forEach(p=>p.render())}});
 function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle('on',cfg.showGrid);panes.forEach(p=>{p.theme();p.render()})}
 function openSettings(){
- const d=$('#dlg'),c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
+ const d=$('#dlg');d.classList.add('setdlg');d.addEventListener('close',()=>d.classList.remove('setdlg'),{once:true});
+ const c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
  d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span>${bgData?`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" id="bgOn" ${cfg.bgOn!==false?'checked':''}>顯示</label>`:''}<button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
  <h4>操作</h4><label>趨勢線自動鎖角（水平／垂直／固定角度，按住 Shift 暫時解除）<input type="checkbox" name="angLockAuto" ${cfg.angLockAuto?'checked':''}></label><label>Shift＋左鍵：快速測量尺<input type="checkbox" name="shiftMeasure" ${cfg.shiftMeasure!==false?'checked':''}></label>
  <h4>繪圖十字輔助線</h4><label>畫圖時顯示十字線<input type="checkbox" name="xhOn" ${cfg.xhOn!==false?'checked':''}></label><label>使用實線<input type="checkbox" name="xhSolid" ${cfg.xhSolid?'checked':''}></label>${c('xhColor','十字線顏色')}${num(['xhW'],'十字線粗細（1～4）')}${num(['angDiag'],'鎖角：斜線角度（度）')}${num(['angTol'],'鎖角：水平／垂直吸附範圍（度）')}
@@ -4379,7 +4403,12 @@ function journalView(){
   const st=btStats(closed.map(c=>({r:c.r})));const pnl=closed.reduce((s,c)=>s+(c.pnl||0),0);
   const cell=(k,v,c)=>el('div',{className:'tl-cell'},el('div',{textContent:k}),el('b',{style:c?`color:${c}`:'',textContent:v}));
   d.append(el('div',{className:'tl-cells'},cell('已平倉',st.n),cell('勝率',st.n?(st.win*100).toFixed(1)+'%':'-'),cell('平均',st.n?fnum(st.avg)+' R':'-',st.avg>=0?cfg.up:cfg.dn),cell('累計',st.n?fnum(st.total)+' R':'-',st.total>=0?cfg.up:cfg.dn),cell('獲利因子',st.n?fnum(st.pf):'-'),cell('最大回撤',st.n?fnum(st.dd)+' R':'-'),cell('累計損益',pnl?(pnl>0?'+':'')+fnum(pnl)+' $':'-',pnl>=0?cfg.up:cfg.dn)));
-  if(st.n>1){const cv=el('canvas',{width:560,height:120,className:'tl-eq'});d.append(cv);const g=cv.getContext('2d'),c=st.curve,mn=Math.min(...c),mx=Math.max(...c),sp=(mx-mn)||1;g.strokeStyle='#787b86';g.lineWidth=1;const y0=110-(0-mn)/sp*100;g.beginPath();g.moveTo(0,y0);g.lineTo(560,y0);g.stroke();g.strokeStyle='#c792ea';g.lineWidth=2;g.beginPath();c.forEach((v,i)=>{const x=i/(c.length-1)*556+2,y=110-(v-mn)/sp*100;i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke()}
+  if(st.n>1){const cv=el('canvas',{width:1100,height:150,className:'tl-eq'});d.append(cv);const g=cv.getContext('2d'),c=st.curve,mn=Math.min(...c),mx=Math.max(...c),sp=(mx-mn)||1;const W=cv.width,H=cv.height,pad=12,Y=v=>H-pad-(v-mn)/sp*(H-2*pad),X=i=>pad+i/(c.length-1)*(W-2*pad),y0=Math.max(pad,Math.min(H-pad,Y(0))),up=c[c.length-1]>=0,col=up?'#26c6b0':'#ff6b68';
+   g.strokeStyle='#33405c';g.lineWidth=1;g.setLineDash([4,4]);g.beginPath();g.moveTo(pad,y0);g.lineTo(W-pad,y0);g.stroke();g.setLineDash([]);
+   const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,col+'55');gr.addColorStop(1,col+'00');
+   g.beginPath();c.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.lineTo(X(c.length-1),H-pad);g.lineTo(X(0),H-pad);g.closePath();g.fillStyle=gr;g.fill();
+   g.strokeStyle=col;g.lineWidth=2.5;g.lineJoin='round';g.beginPath();c.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();
+   g.fillStyle=col;g.beginPath();g.arc(X(c.length-1),Y(c[c.length-1]),4,0,7);g.fill()}
   // 表單
   const inp=(ph,v,w,type='number')=>el('input',{type,placeholder:ph,value:v??'',step:'any',style:`width:${w||84}px`,title:ph});
   const sym=inp('商品',p.sym,150,'text'),dir=el('select',{},el('option',{value:1,textContent:'多'}),el('option',{value:-1,textContent:'空'})),en=inp('進場價'),sl=inp('停損價'),ex=inp('出場價'),rk=inp('風險 $'),fe=inp('手續費 R'),nt=inp('備註',' ',180,'text');nt.value='';
@@ -4396,7 +4425,7 @@ function journalView(){
   d.append(el('div',{className:'tl-note',textContent:'R = 每筆的風險單位：(出場−進場)×方向 ÷ |進場−停損| 再扣手續費。填了「風險 $」才會算損益金額。'}));
   const tb=el('table',{className:'tl-tab'},el('thead',{},el('tr',{},...['時間','商品','方向','進場','停損','出場','R','損益','備註',''].map(t=>el('th',{textContent:t})))));const body=el('tbody');tb.append(body);
   for(const t of J.slice().reverse()){const c=calc(t);
-   const tr=el('tr',{},el('td',{textContent:new Date(t.time).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}),el('td',{textContent:t.sym}),el('td',{textContent:t.dir>0?'多':'空',style:`color:${t.dir>0?cfg.up:cfg.dn};font-weight:700`}),el('td',{textContent:String(t.entry)}),el('td',{textContent:String(t.sl)}),el('td',{textContent:t.exit==null?'未平倉':String(t.exit)}),el('td',{textContent:c?fnum(c.r):'-',style:c?`color:${c.r>=0?cfg.up:cfg.dn}`:''}),el('td',{textContent:c&&c.pnl!=null?fnum(c.pnl):'-'}),el('td',{textContent:t.note||''}));
+   const tr=el('tr',{},el('td',{textContent:new Date(t.time).toLocaleString('zh-TW',{hour12:false,month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'})}),el('td',{textContent:t.sym}),el('td',{},el('span',{className:'chip '+(t.dir>0?'up':'dn'),textContent:t.dir>0?'多':'空'})),el('td',{textContent:String(t.entry)}),el('td',{textContent:String(t.sl)}),el('td',t.exit==null?{}:{textContent:String(t.exit)},...(t.exit==null?[el('span',{className:'chip mid',textContent:'未平倉'})]:[])),el('td',{},c?el('span',{className:'chip '+(c.r>=0?'up':'dn'),textContent:(c.r>=0?'+':'')+fnum(c.r)+' R'}):'-'),el('td',{textContent:c&&c.pnl!=null?fnum(c.pnl):'-'}),el('td',{textContent:t.note||''}));
    const act=el('td',{});
    if(t.exit==null)act.append(el('button',{textContent:'平倉',onclick:()=>{const v=prompt('出場價',last());if(v&&+v>0){const pos=t.linked&&paper.pos.find(x=>x.id===t.id);if(pos){pClose(pos,+v,'日誌平倉');J=store.get('journal',[])}else{t.exit=+v;t.t1=Date.now();save()}draw()}}}));
    act.append(el('button',{textContent:'📍',title:'把這筆單的進場、停損、出場標到圖上',onclick:()=>jrMark(t,d)}));
