@@ -389,7 +389,7 @@ body.m #mMeas.on{background:#2962ff;border-color:#2962ff}
 
 .fibgrid.gn>div{justify-content:space-between}.fibgrid.gn .gnl{flex:1;min-width:34px;opacity:.9}.fibgrid.gn .gnc{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2d3340;border-radius:8px;background:#161a22}.fibgrid.gn .gnc select{padding:3px 2px;max-width:70px;border:0;background:transparent}.fibgrid.gn .gnc input[type=color]{width:28px;height:24px}
 .gnh{margin:16px 0 2px;font-size:12px;color:#8b93a5;letter-spacing:1px}
-
+.tgb{width:34px;height:32px;border-radius:8px;border:1px solid #2d3340;background:#161a22;color:#cfd4e0;cursor:pointer}.tgb.on{background:#2962ff;border-color:#2962ff;color:#fff}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -672,6 +672,7 @@ const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
 const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',1],[.618,'#1b8a78',0],[.705,'#8b2a35',0],[.75,'#2a4a9a',0],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',0],[.618,'#1b8a78',0],[.75,'#2a4a9a',0],[1,'#787b86',1]];
 
 // ───────── 江恩（固定江恩正方／江恩正方／江恩扇）預設：水平、扇形、弧形，各有勾選、顏色、線型 ─────────
+const PAT_TYPES=['tripattern'];
 const GN_COL=['#787b86','#ff9800','#00bcd4','#4caf50','#089981','#787b86'];
 const GN_FAN=[[8,1,'#6f6592',0],[5,1,'#a03a46',0],[4,1,'#555555',0],[3,1,'#a86a12',0],[2,1,'#00bcd4',1],[1,1,'#4caf50',1],[1,2,'#089981',1],[1,3,'#17695b',0],[1,4,'#2a46a0',0],[1,5,'#6f5aa0',0],[1,8,'#6f6592',0]];
 const GN_ARC=[[1,0,'#ff9800'],[1,1,'#ff9800'],[1.5,0,'#ff9800'],[2,0,'#00bcd4'],[2,1,'#00bcd4'],[3,0,'#4caf50'],[3,1,'#4caf50'],[4,0,'#089981'],[4,1,'#089981'],[5,0,'#2962ff'],[5,1,'#2962ff']];
@@ -863,7 +864,19 @@ function render(g,pane,s,z,pw,ph){
    g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,4):g.rect(x,y,w,h);g.fill();
    g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(str,p.x,y+h/2+.5);g.restore();z.box.push([x,y,w,h])});
   break}
- case'tripattern':waves(['A','B','C','D']);if(P[2])ray(a,P[2]);if(P[3])ray(P[1],P[3]);break;
+ case'tripattern':{
+  const A=P[0],B=P[1],C=P[2],D=P[3],fc=s.fillColor||col,fa=s.alpha??.15;
+  let X=null;
+  if(A&&B&&C&&D){const d1x=C.x-A.x,d1y=C.y-A.y,d2x=D.x-B.x,d2y=D.y-B.y,den=d1x*d2y-d1y*d2x;
+   if(Math.abs(den)>1e-6){const u=((B.x-A.x)*d2y-(B.y-A.y)*d2x)/den;if(u>1){X=P_(A.x+d1x*u,A.y+d1y*u);if(X.x<Math.max(C.x,D.x))X=null}}}
+  const fill=(pp)=>{if(s.fill===false)return;g.save();g.fillStyle=hex(fc.slice(0,7),fa);g.beginPath();pp.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.closePath();g.fill();g.restore()};
+  if(C&&D){if(X)fill([A,B,X]);else fill([A,B,D,C])}else if(C)fill([A,B,C]);
+  path(P);
+  const fnt=(s.italic?'italic ':'')+(s.bold?'bold ':'')+size+'px system-ui';
+  if(s.lab!==false){g.font=fnt;const tc=s.textColor||col;['A','B','C','D'].forEach((L,i)=>{const p=P[i];if(!p)return;const up=i?p.y<P[i-1].y:P[1]&&p.y<P[1].y;text(L,p.x,p.y+(up?-9:size+6),tc,'center')});g.font=size+'px system-ui'}
+  g.setLineDash([2,4]);
+  if(X){line(A,X);line(B,X)}else{if(C)ray(A,C);if(D)ray(B,D)}
+  style();break}
  case'threedrives':waves(['','1','A','2','B','3','']);dashed(1,3,ratio(0,1,2,3));dashed(3,5,ratio(2,3,4,5));break;
  case'ew5':waves(['(0)','(1)','(2)','(3)','(4)','(5)']);break;
  case'ewabc':waves(['(0)','(A)','(B)','(C)']);break;
@@ -2257,7 +2270,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh','gnv','lv','fan','arc','lab'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh','gnv','lv','fan','arc','lab','bold','italic'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis','rr','rrLock'):FIBKEYS;
@@ -2353,7 +2366,7 @@ const TPOS=[['tl','左上'],['tc','置頂'],['tr','右上'],['ml','靠左'],['mc
 function openProps(pane,s,keep){
  if(isPos(s))return openPosProps(pane,s);
  if(s.type==='table')return openTableProps(pane,s);
- if(s.type==='fib'||s.type==='fibext'||s.type==='gannbox'||s.type==='frvp'||s.type==='avp'||GN_TYPES.includes(s.type))return openFibProps(pane,s);
+ if(s.type==='fib'||s.type==='fibext'||s.type==='gannbox'||s.type==='frvp'||s.type==='avp'||GN_TYPES.includes(s.type)||PAT_TYPES.includes(s.type))return openFibProps(pane,s);
  const d=$('#dlg');if(d.open)d.close();d.textContent='';const before=keep?.before??JSON.stringify(s),all=keep?.all??JSON.stringify(drawings[pane.key()]||[]);
  const row=(label,node)=>d.append(el('label',{},el('span',{textContent:label}),node));
  const input=(type,value,on,extra={})=>el('input',{type,value,...extra,oninput:e=>on(e.target.value,e.target)});
@@ -2427,7 +2440,7 @@ function openFibProps(pane,s,keep){
  const isV=s.type==='frvp'||s.type==='avp';let tab=openFibProps.tab||'st',done=false;if(isV&&!['in','st','xy','vis'].includes(tab))tab='in';if(!isV&&tab==='in')tab='st';
  const body=el('div',{className:'fibbody'}),tabs=el('div',{className:'tabs'});
  // 補上常用比例（預設不勾選），格子才和 TradingView 一樣可以直接勾
- const pad=()=>{if(s.type==='gannbox'||GN_TYPES.includes(s.type))return;for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
+ const pad=()=>{if(s.type==='gannbox'||GN_TYPES.includes(s.type)||PAT_TYPES.includes(s.type))return;for(const v of FIB_MORE){if(s.levels.length>=12)break;if(!s.levels.some(l=>Math.abs(l.v-v)<1e-6))s.levels.push({v,c:FIBC[s.levels.length%FIBC.length],on:false})}};
  const row=(label,...n)=>body.append(el('div',{className:'prow'},typeof label==='string'?el('span',{textContent:label}):label,...n));
  const check=(value,label,on)=>el('label',{className:'chk'},el('input',{type:'checkbox',checked:value,onchange:e=>on(e.target.checked)}),label);
  const sel_=(value,opts,on,title='')=>el('select',{title,onchange:e=>on(e.target.value)},...opts.map(([v,t])=>el('option',{value:v,textContent:t,selected:String(v)===String(value)})));
@@ -2486,7 +2499,15 @@ function openFibProps(pane,s,keep){
    if(s.type!=='gannfan')row(check(!!s.reverse,'反轉',v=>s.reverse=v));
    row('字型大小',sel_(s.size||13,[...new Set([8,10,11,12,13,14,16,20,24,s.size||13])].sort((a,b)=>a-b).map(v=>[v,v]),v=>s.size=+v));
   }
-  if(tab==='st'&&!isV&&s.type!=='gannbox'&&!GN_TYPES.includes(s.type)){
+  if(tab==='st'&&PAT_TYPES.includes(s.type)){
+   const sz=[...new Set([8,10,11,12,13,14,16,20,24,28,s.size||13])].sort((a,b)=>a-b).map(v=>[v,v]);
+   const tg=(on,label,key,title)=>el('button',{type:'button',className:'tgb'+(on?' on':''),textContent:label,title,style:label==='B'?'font-weight:800':'font-style:italic',onclick:e=>{s[key]=!s[key];e.target.classList.toggle('on',!!s[key])}});
+   row('標籤',color(s.textColor||s.color,v=>s.textColor=v,'文字顏色'),sel_(s.size||13,sz,v=>s.size=+v,'字型大小'),tg(s.bold,'B','bold','粗體'),tg(s.italic,'I','italic','斜體'));
+   row(check(s.lab!==false,'顯示標籤',v=>s.lab=v));
+   row('框線',color(s.color,v=>s.color=v,'框線顏色'),sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v,'線寬'));
+   row(check(s.fill!==false,'背景',v=>s.fill=v),color(s.fillColor||s.color,v=>s.fillColor=v,'背景顏色'),el('input',{type:'range',min:0,max:.6,step:.02,value:s.alpha??.15,title:'背景濃度',oninput:e=>s.alpha=+e.target.value}));
+  }
+  if(tab==='st'&&!isV&&s.type!=='gannbox'&&!GN_TYPES.includes(s.type)&&!PAT_TYPES.includes(s.type)){
    pad();
    row(check(s.trend!==false,'趨勢線',v=>s.trend=v),color(s.trendColor||'#787b86',v=>s.trendColor=v),sel_(s.trendDash??1,LINES,v=>s.trendDash=+v));
    row('水平線',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
