@@ -672,7 +672,7 @@ const far=(a,b)=>{const d=sub(b,a),l=len(d);return l?add(a,mul(d,6000/l)):b};
 const GPL0=[[0,'#4caf50',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',1],[.618,'#1b8a78',0],[.705,'#8b2a35',0],[.75,'#2a4a9a',0],[.79,'#8b2a35',0],[1,'#f23645',1]],GTL0=[[0,'#787b86',1],[.25,'#a66a10',0],[.382,'#1a8fa0',0],[.5,'#4caf50',0],[.618,'#1b8a78',0],[.75,'#2a4a9a',0],[1,'#787b86',1]];
 
 // ───────── 江恩（固定江恩正方／江恩正方／江恩扇）預設：水平、扇形、弧形，各有勾選、顏色、線型 ─────────
-const PAT_TYPES=['tripattern'];
+const PAT_TYPES=['tripattern','xabcd','cypher','hs','abcd','threedrives','ew5','ewabc','ewtri','ewwxy','ewwxyxz'];
 const GN_COL=['#787b86','#ff9800','#00bcd4','#4caf50','#089981','#787b86'];
 const GN_FAN=[[8,1,'#6f6592',0],[5,1,'#a03a46',0],[4,1,'#555555',0],[3,1,'#a86a12',0],[2,1,'#00bcd4',1],[1,1,'#4caf50',1],[1,2,'#089981',1],[1,3,'#17695b',0],[1,4,'#2a46a0',0],[1,5,'#6f5aa0',0],[1,8,'#6f6592',0]];
 const GN_ARC=[[1,0,'#ff9800'],[1,1,'#ff9800'],[1.5,0,'#ff9800'],[2,0,'#00bcd4'],[2,1,'#00bcd4'],[3,0,'#4caf50'],[3,1,'#4caf50'],[4,0,'#089981'],[4,1,'#089981'],[5,0,'#2962ff'],[5,1,'#2962ff']];
@@ -771,7 +771,8 @@ function render(g,pane,s,z,pw,ph){
   const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
   put(s.text,ph_==='l'?x0+6:ph_==='r'?x1-w-6:(x0+x1-w)/2,pv==='t'?y0+4:pv==='b'?y1-h-4:(y0+y1-h)/2,txtCol);
  };
- const waves=labels=>{path(P);P.forEach((p,i)=>{const up=i?p.y<P[i-1].y:P[1]&&p.y<P[1].y;if(labels[i])text(labels[i],p.x,p.y+(up?-9:size+6),col,'center')})};
+ const FC=()=>s.fill===false?'rgba(0,0,0,0)':hex((s.fillColor||col).slice(0,7),fa);
+ const waves=labels=>{path(P);if(s.lab===false)return;g.save();g.font=(s.italic?'italic ':'')+(s.bold?'bold ':'')+size+'px system-ui';P.forEach((p,i)=>{const up=i?p.y<P[i-1].y:P[1]&&p.y<P[1].y;if(labels[i])text(labels[i],p.x,p.y+(up?-9:size+6),s.textColor||col,'center')});g.restore()};
  const ratio=(i,j,k,l)=>{const d=Math.abs(s.pts[j]?.p-s.pts[i]?.p);return d&&s.pts[l]?(Math.abs(s.pts[l].p-s.pts[k].p)/d).toFixed(3):''};
  const dashed=(i,j,label)=>{if(!P[i]||!P[j])return;g.setLineDash([3,3]);line(P[i],P[j]);style();const m=mid(P[i],P[j]);if(label)bubble(label,m.x-18,m.y-10,col)};
 
@@ -844,7 +845,7 @@ function render(g,pane,s,z,pw,ph){
   s.fan.forEach(l=>{if(!l.on)return;const p=P_(aa.x+w*Math.min(1,l.n/l.m),aa.y+h*Math.min(1,l.m/l.n));gl(aa,p,l,false);if(s.lab!==false)text(`${l.m}x${l.n}`,p.x+3,p.y,l.c)});
   s.arc.forEach(l=>{if(!l.on)return;const R=Math.hypot(l.a,l.b)/n,pts=[];for(let k=0;k<=36;k++){const r=k/36*Math.PI/2;pts.push(P_(aa.x+w*R*Math.cos(r),aa.y+h*R*Math.sin(r)))}D(l);path(pts,false,null,l.c);style();if(s.lab!==false)text(`${l.a}x${l.b}`,pts[18].x+3,pts[18].y,l.c)});
   break}
- case'xabcd':case'cypher':{if(P.length>2)path(P.slice(0,3),true,hex(col,fa),col,false);if(P.length>4)path(P.slice(2,5),true,hex(col,fa),col,false);waves(['X','A','B','C','D']);
+ case'xabcd':case'cypher':{if(P.length>2)path(P.slice(0,3),true,FC(),col,false);if(P.length>4)path(P.slice(2,5),true,FC(),col,false);waves(['X','A','B','C','D']);
   dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));dashed(2,4,t==='xabcd'?ratio(2,1,2,3)&&ratio(1,2,3,4):ratio(1,2,3,4));dashed(0,4,t==='xabcd'?ratio(0,1,1,4):ratio(0,3,3,4));break}
  case'abcd':waves(['A','B','C','D']);dashed(0,2,ratio(0,1,1,2));dashed(1,3,ratio(1,2,2,3));break;
  case'hs':{
@@ -854,7 +855,7 @@ function render(g,pane,s,z,pw,ph){
   if(P.length>4&&Math.abs(P[4].x-P[2].x)>1){
    const k=(P[4].y-P[2].y)/(P[4].x-P[2].x),on=x=>P_(x,P[2].y+k*(x-P[2].x));
    L=cut(P[0],P[1])||on(P[0].x);R=P[6]?cut(P[5],P[6])||on(P[6].x):P[4];
-   [[L,P[1],P[2]],[P[2],P[3],P[4]],P[6]?[P[4],P[5],R]:null].forEach(tri=>tri&&path(tri,true,hex(col,fa),col,false));
+   [[L,P[1],P[2]],[P[2],P[3],P[4]],P[6]?[P[4],P[5],R]:null].forEach(tri=>tri&&path(tri,true,FC(),col,false));
   }
   style();path(P);
   if(L){g.setLineDash([2,4]);line(L,R);style()}
