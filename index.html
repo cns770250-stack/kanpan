@@ -2725,7 +2725,31 @@ function trashMenu(b){
 function labels(){syncMA();for(const k in MA){const b=$(`[data-ind=${k}]`);b.textContent='MA'+MA[k][0];b.style.borderBottom='2px solid '+MA[k][1]}}
 labels();
 $$('[data-ind]').forEach(b=>{const k=b.dataset.ind;b.classList.toggle('on',!!ind[k]);b.onclick=()=>{if(hideInd){hideInd=false;ind[k]=0;$('[data-act=hide]').classList.toggle('on',hidden)}ind[k]=ind[k]?0:1;b.classList.toggle('on',!!ind[k]);store.set('ind',ind);panes.forEach(p=>p.render())}});
-function applyCfg(){store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle('on',cfg.showGrid);panes.forEach(p=>{p.theme();p.render()})}
+// ───────── 介面跟著背景變淺色：把 CSS 裡的灰階色反相（彩色/純白/純黑不動）─────────
+function uiTheme(){
+ const light=isLightBg();let el=document.getElementById('ltcss');
+ document.body.classList.toggle('lt',light);
+ if(!light){if(el)el.disabled=true;return}
+ if(el){el.disabled=false;return}
+ const conv=(r,g,b)=>{const mx=Math.max(r,g,b),mn=Math.min(r,g,b);if(mx-mn>42)return null;let l=(mx+mn)/510;const h=mx===mn?0:0;const L=1-l;const v=Math.round(Math.max(0,Math.min(1,L))*255);
+  // 保留一點點原本的冷色調
+  const t=(mx-mn)*.6;return[Math.min(255,Math.round(v-t*.2)),Math.min(255,Math.round(v)),Math.min(255,Math.round(v+t*.3))]};
+ const hx=n=>n.toString(16).padStart(2,'0');
+ const fix=css=>css
+  .replace(/#([0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b/g,(m,h)=>{
+   let a='';if(h.length===4){a=h[3]+h[3];h=h.slice(0,3)}else if(h.length===8){a=h.slice(6);h=h.slice(0,6)}
+   if(h.length===3)h=h.replace(/./g,'$&$&');
+   const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
+   if(!a&&(h.toLowerCase()==='ffffff'||h==='000000'))return m;
+   if(a&&r+g+b<90)return m;
+   const c=conv(r,g,b);return c?'#'+hx(c[0])+hx(c[1])+hx(c[2])+a:m})
+  .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(,\s*[\d.]+\s*)?\)/g,(m,r,g,b,a)=>{r=+r;g=+g;b=+b;if(a&&r+g+b<90)return m;if(!a&&(r+g+b===765||r+g+b===0))return m;const c=conv(r,g,b);return c?`rgb${a?'a':''}(${c[0]},${c[1]},${c[2]}${a||''})`:m});
+ const css=[...document.querySelectorAll('style')].filter(x=>x.id!=='ltcss').map(x=>x.textContent).join('\n');
+ el=document.createElement('style');el.id='ltcss';el.textContent=fix(css)+'\nbody.lt{color-scheme:light}body.lt ::-webkit-scrollbar-thumb{background:#c4c9d4}';
+ document.head.appendChild(el);
+}
+addEventListener('load',()=>{document.getElementById('ltcss')?.remove();uiTheme()});
+function applyCfg(){uiTheme();store.set('cfg',cfg);labels();$('#gridBtn').classList.toggle('on',cfg.showGrid);panes.forEach(p=>{p.theme();p.render()})}
 function openSettings(){
  const d=$('#dlg');d.classList.add('setdlg');d.addEventListener('close',()=>d.classList.remove('setdlg'),{once:true});
  const c=(k,n)=>`<label>${n}<input type="color" name="${k}" value="${cfg[k]}"></label>`,num=(ks,n)=>`<label>${n}<span>${ks.map(k=>`<input type="number" name="${k}" min="${k==='bk'?.1:1}" max="1000" step="${k==='bk'?.1:1}" value="${cfg[k]}">`).join(' ')}</span></label>`;
