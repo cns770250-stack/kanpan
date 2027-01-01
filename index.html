@@ -859,11 +859,11 @@ function render(g,pane,s,z,pw,ph){
   }
   style();path(P);
   if(L){g.setLineDash([2,4]);line(L,R);style()}
-  [[1,'左肩'],[3,'頭'],[5,'右肩']].forEach(([i,str])=>{const p=P[i];if(!p)return;
-   const up=p.y<=(P[i-1].y+(P[i+1]||P[i-1]).y)/2,fs=Math.max(11,size-1);g.save();g.setLineDash([]);g.font='bold '+fs+'px system-ui';
+  if(s.lab!==false)[[1,'左肩'],[3,'頭'],[5,'右肩']].forEach(([i,str])=>{const p=P[i];if(!p)return;
+   const up=p.y<=(P[i-1].y+(P[i+1]||P[i-1]).y)/2,fs=Math.max(11,size-1);g.save();g.setLineDash([]);g.font=(s.italic?'italic ':'')+'bold '+fs+'px system-ui';
    const w=g.measureText(str).width+10,h=fs+9,x=p.x-w/2,y=up?p.y-h-7:p.y+7;
    g.fillStyle=col;g.beginPath();g.roundRect?g.roundRect(x,y,w,h,4):g.rect(x,y,w,h);g.fill();
-   g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(str,p.x,y+h/2+.5);g.restore();z.box.push([x,y,w,h])});
+   g.fillStyle=s.textColor||'#fff';g.textAlign='center';g.textBaseline='middle';g.fillText(str,p.x,y+h/2+.5);g.restore();z.box.push([x,y,w,h])});
   break}
  case'tripattern':{
   const A=P[0],B=P[1],C=P[2],D=P[3],fc=s.fillColor||col,fa=s.alpha??.15;
