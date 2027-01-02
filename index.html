@@ -2007,6 +2007,7 @@ function axTags(s,k){
  else it=[[0,'Zero','#787b86'],[v[0],'Histogram',v[0]>=0?'#b2dfdb':'#ffcdd2','#333'],[v[1],'MACD','#2962ff'],[v[2],'Signal line','#ff6d00']];
  tagsRender(s,s.series[k==='rsi'?0:1],it);
 }
+function cvis(c){try{c=c||'#787b86';if(c.length<7||c[0]!=='#')return c;const L=h=>{const[a,b,d]=hexRgb(h);return(a*.3+b*.6+d*.1)/255},bg=L(cfg.bg);return Math.abs(L(c)-bg)<.3?(bg>.5?'#555555':'#cccccc'):c}catch{return c}}
 function tagsRender(s,ser,it){
  if(!s.ov){s.ov=document.createElement('div');s.ov.className='axtags';s.el.append(s.ov)}
  const pos=it.filter(x=>x[0]!=null).map(x=>({x,y:ser.priceToCoordinate(x[0])})).filter(p=>p.y!=null);
@@ -2017,8 +2018,8 @@ function tagsRender(s,ser,it){
  s.ov.textContent='';
  for(const{x,y}of pos){const d=document.createElement('div');d.className='axt';d.style.top=(y-10)+'px';
   const c=x[2],tc=x[3]||'#fff';
-  if(s.valOnly){const l=document.createElement('div');l.className='axl';l.textContent=x[1];l.style.top=(y-8)+'px';l.style.color=c;s.ov.append(l)}
-  for(const t of s.valOnly?[(+x[0]).toFixed(2)]:[x[1],(+x[0]).toFixed(2)]){const i=document.createElement('i');i.textContent=t;i.style.background=c;i.style.color=tc;d.append(i)}
+  if(s.valOnly){const l=document.createElement('div');l.className='axl';l.textContent=x[1];l.style.top=(y-8)+'px';const[cr,cg,cb]=hexRgb(c.length>=7?c:'#787b86'),lum=(cr*.3+cg*.6+cb*.1)/255,lt=isLightBg();l.style.color=(lt&&lum>.7)||(!lt&&lum<.3)?cfg.txt:c;l.style.opacity=1;s.ov.append(l)}
+  for(const t of s.valOnly?[(+x[0]).toFixed(2)]:[x[1],(+x[0]).toFixed(2)]){const i=document.createElement('i');i.textContent=t;i.style.background=c;i.style.color=tc;i.style.boxShadow='0 0 0 1px #8884';d.append(i)}
   s.ov.append(d)}
 }
 function subTitle(s,k,t){
@@ -3008,8 +3009,8 @@ function runScripts(pane,d){
    if(x.sub)x.sub.main=first;
    const target=r.overlay?pane.candle:first;
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
-   for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,...(x.sub?{axisLabelVisible:false}:{title:h.title,axisLabelTextColor:lblTxt(safeColor(h.color)||'#787b86')})})]);
-   if(x.sub){const bx=x.sub;bx.valOnly=true;bx.tgt=target;bx.its=[...r.hlines.values()].filter(h=>isFinite(h.price)).map(h=>[h.price,h.title||String(h.price),safeColor(h.color)||'#787b86',lblTxt(safeColor(h.color)||'#787b86')]);
+   for(const h of r.hlines.values())if(isFinite(h.price)){const hc=cvis(safeColor(h.color)||'#787b86');x.lines.push([target,target.createPriceLine({price:h.price,color:hc,lineWidth:1,lineStyle:2,...(x.sub?{axisLabelVisible:false}:{title:h.title,axisLabelTextColor:lblTxt(hc)})})])}
+   if(x.sub){const bx=x.sub;bx.valOnly=true;bx.tgt=target;bx.its=[...r.hlines.values()].filter(h=>isFinite(h.price)).map(h=>[h.price,h.title||String(h.price),cvis(safeColor(h.color)||'#787b86'),lblTxt(cvis(safeColor(h.color)||'#787b86'))]);
     if(!bx.iv)bx.iv=setInterval(()=>{if(!bx.el.isConnected)return clearInterval(bx.iv);if(bx.tgt)tagsRender(bx,bx.tgt,bx.its)},300);tagsRender(bx,target,bx.its)}
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
    if(!params[name]?.tblHide){if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables)}
