@@ -2007,7 +2007,8 @@ function axTags(s,k){
  else it=[[0,'Zero','#787b86'],[v[0],'Histogram',v[0]>=0?'#b2dfdb':'#ffcdd2','#333'],[v[1],'MACD','#2962ff'],[v[2],'Signal line','#ff6d00']];
  tagsRender(s,s.series[k==='rsi'?0:1],it);
 }
-function cvis(c){try{c=c||'#787b86';if(c.length<7||c[0]!=='#')return c;const L=h=>{const[a,b,d]=hexRgb(h);return(a*.3+b*.6+d*.1)/255},bg=L(cfg.bg);return Math.abs(L(c)-bg)<.3?(bg>.5?'#555555':'#cccccc'):c}catch{return c}}
+function cvis(c){try{c=c||'#787b86';if(c.length<7||c[0]!=='#')return c;const L=h=>{const[a,b,d]=hexRgb(h);return(a*.3+b*.6+d*.1)/255},bg=L(cfg.bg),al=c.slice(7);return Math.abs(L(c.slice(0,7))-bg)<.3?(bg>.5?'#555555':'#cccccc')+al:c}catch{return c}}
+const vc=c=>{const x=safeColor(c);return x?cvis(x):x};
 function tagsRender(s,ser,it){
  if(!s.ov){s.ov=document.createElement('div');s.ov.className='axtags';s.el.append(s.ov)}
  const pos=it.filter(x=>x[0]!=null).map(x=>({x,y:ser.priceToCoordinate(x[0])})).filter(p=>p.y!=null);
@@ -2927,10 +2928,10 @@ function drawPrimitive(chart,series,d,r){
  });
  const front=target=>target.useMediaCoordinateSpace(({context:g,mediaSize:m})=>{
   maxX=m.width;
-  for(const o of r.objs.line){let x1=X(o.x1),x2=X(o.x2),y1=Y(o.y1),y2=Y(o.y2);if(x1==null||x2==null||y1==null||y2==null||!safeColor(o.color))continue;
+  for(const o of r.objs.line){let x1=X(o.x1),x2=X(o.x2),y1=Y(o.y1),y2=Y(o.y2);if(x1==null||x2==null||y1==null||y2==null||!vc(o.color))continue;
    const ext=String(o.extend),left=/left|both/.test(ext),right=/right|both/.test(ext);
    if((left||right)&&x1!==x2){if(x1>x2){[x1,x2]=[x2,x1];[y1,y2]=[y2,y1]}const k=(y2-y1)/(x2-x1),a=y1,b=x1;if(left){x1=0;y1=a+k*(0-b)}if(right){x2=m.width;y2=a+k*(m.width-b)}}
-   g.strokeStyle=o.color;g.lineWidth=o.width;g.setLineDash(dash(o.style));g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
+   g.strokeStyle=vc(o.color);g.lineWidth=o.width;g.setLineDash(dash(o.style));g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
   g.setLineDash([]);
   for(const o of r.objs.label){const x=X(o.x);let y=Y(o.y),style=String(o.style);
    if(o.yloc==='yloc.abovebar'||o.yloc==='yloc.belowbar'){const b=d[o.x];if(!b)continue;y=Y(o.yloc==='yloc.abovebar'?b.high:b.low)}
@@ -2938,7 +2939,7 @@ function drawPrimitive(chart,series,d,r){
    bubble(g,x,y,o.text,style,o.color,o.textcolor,sizes[o.size]||12)}
   for(const s of r.shapes){if(s.value==null)continue;const x=X(s.i),y=Y(s.value);if(x==null||y==null||x<-100||x>m.width+100||!safeColor(s.color))continue;
    if(/label/.test(s.style)&&s.text)bubble(g,x,y,s.text,s.style,s.color,s.textcolor,10);
-   else{g.fillStyle=s.color;g.beginPath();g.arc(x,y,3,0,7);g.fill();if(s.text)bubble(g,x,y+(s.below?4:-4),s.text,s.below?'label_up':'label_down',null,s.color,10)}}
+   else{g.fillStyle=vc(s.color)||s.color;g.beginPath();g.arc(x,y,3,0,7);g.fill();if(s.text)bubble(g,x,y+(s.below?4:-4),s.text,s.below?'label_up':'label_down',null,s.color,10)}}
  });
  const views=[{zOrder:()=>'bottom',renderer:()=>({draw:back})},{zOrder:()=>'top',renderer:()=>({draw:front})}];
  return{paneViews:()=>views};
@@ -3003,7 +3004,7 @@ function runScripts(pane,d){
    for(const p of r.plots.values()){if(p.hidden)continue;
     if(p.scaleOnly){const q=p.data[d.length-1];if(q&&Number.isFinite(q.v)&&r.overlay)x.lines.push([pane.candle,pane.candle.createPriceLine({price:q.v,color:safeColor(q.color)||'#787b86',lineVisible:false,axisLabelVisible:true,axisLabelTextColor:lblTxt(safeColor(q.color)||'#787b86')})]);continue}const hist=/histogram|columns/.test(p.style),dots=/circles|cross/.test(p.style);
     const so={...o,...format,...(hist?{}:{lineWidth:Math.max(1,Math.min(4,p.width|0)),lineVisible:!dots,pointMarkersVisible:dots,lineType:/stepline/.test(p.style)?1:0})};let s=reuse(hist);if(s)s.applyOptions(so);else s=hist?chart.addHistogramSeries(so):chart.addLineSeries(so);s.kbHist=hist;
-    s.setData(d.map((b,i)=>{const q=p.data[i];return q&&typeof q.v==='number'&&isFinite(q.v)?{time:b.time,value:q.v,color:safeColor(q.color)||'#00000000'}:{time:b.time}}));s.kbName=p.title;x.series.push(s);first??=s}
+    s.setData(d.map((b,i)=>{const q=p.data[i];return q&&typeof q.v==='number'&&isFinite(q.v)?{time:b.time,value:q.v,color:vc(q.color)||'#00000000'}:{time:b.time}}));s.kbName=p.title;x.series.push(s);first??=s}
    if(!r.overlay&&!first){first=reuse(false)||chart.addLineSeries(o);first.kbHist=false;first.setData(d.map(b=>({time:b.time})));x.series.push(first)}
    if(x.sub&&old)old.series.forEach(s=>{if(!x.series.includes(s))chart.removeSeries(s)});
    if(x.sub)x.sub.main=first;
@@ -3014,7 +3015,7 @@ function runScripts(pane,d){
     if(!bx.iv)bx.iv=setInterval(()=>{if(!bx.el.isConnected)return clearInterval(bx.iv);if(bx.tgt)tagsRender(bx,bx.tgt,bx.its)},300);tagsRender(bx,target,bx.its)}
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
    if(!params[name]?.tblHide){if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables)}
-   markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:safeColor(m.color)||'#2962ff',text:m.text})));
+   markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:vc(m.color)||'#2962ff',text:m.text})));
    if(x.sub){const range=pane.chart.timeScale().getVisibleLogicalRange();if(range)chart.timeScale().setVisibleLogicalRange(range)}
    if(r.pending)errors.push(`${name}：多週期資料載入中`);
    if(r.warn.size)errors.push(`${name}：已略過 ${[...r.warn].join('、')}（不會發出通知）`);
