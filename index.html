@@ -389,7 +389,7 @@ body.m #mMeas.on{background:#2962ff;border-color:#2962ff}
 
 .fibgrid.gn>div{justify-content:space-between}.fibgrid.gn .gnl{flex:1;min-width:34px;opacity:.9}.fibgrid.gn .gnc{display:flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2d3340;border-radius:8px;background:#161a22}.fibgrid.gn .gnc select{padding:3px 2px;max-width:70px;border:0;background:transparent}.fibgrid.gn .gnc input[type=color]{width:28px;height:24px}
 .gnh{margin:16px 0 2px;font-size:12px;color:#8b93a5;letter-spacing:1px}
-.tgb{width:34px;height:32px;border-radius:8px;border:1px solid #2d3340;background:#161a22;color:#cfd4e0;cursor:pointer}.tgb.on{background:#2962ff;border-color:#2962ff;color:#fff}
+.tgb{width:34px;height:32px;border-radius:8px;border:1px solid #2d3340;background:#161a22;color:#cfd4e0;cursor:pointer}.tgb.on{background:#2962ff;border-color:#2962ff;color:#fff}.lnc{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2d3340;border-radius:8px;background:#161a22}.lnc select{border:0;background:transparent;padding:3px 2px}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -427,7 +427,7 @@ let angLock=false,tool='', history_=[], redo_=[], magnet=false, locked=false, hi
 const uid=()=>Math.random().toString(36).slice(2,9);
 for(const k in drawings)drawings[k]=drawings[k].map(s=>s.pts?s:{id:uid(),type:{h:'hline',t:'trend',f:'fib'}[s.type],pts:s.b?[s.a,s.b]:[s.a],color:{h:'#ffd54f',t:'#4fc3f7',f:'#90a4ae'}[s.type],width:1.5,text:''});
 const DARK={bg:'#0e1116',grid:'#1b202a',txt:'#9598a1',up:'#26a69a',dn:'#ef5350'},LIGHT={bg:'#ffffff',grid:'#eef0f3',txt:'#333333',up:'#089981',dn:'#f23645'};
-const DEF={...DARK,showGrid:true,shiftMeasure:true,angLockAuto:false,xhOn:true,xhSolid:false,angDiag:35,angTol:30,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
+const DEF={...DARK,showGrid:true,shiftMeasure:true,angLockAuto:false,xhOn:true,xhSolid:false,angDiag:35,angTol:30,xhColor:'#787b86',xhW:1,p1:7,p2:21,p3:60,p4:200,e1:12,e2:26,bn:20,bk:2,rn:14,rma:14,rh:70,rl:30,vn:20,mf:12,ms:26,mg:9};
 let cfg={...DEF,bgOp:60,bgFit:'cover',...store.get('cfg',{})};
 const idb={o(){return new Promise((ok,no)=>{const q=indexedDB.open('gz_kb',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>ok(q.result);q.onerror=()=>no()})},
  async get(k){try{const db=await this.o();return await new Promise(r=>{const t=db.transaction('s').objectStore('s').get(k);t.onsuccess=()=>r(t.result);t.onerror=()=>r()})}catch{}},
@@ -921,19 +921,21 @@ function render(g,pane,s,z,pw,ph){
   d.forEach(x=>feed(x,up,dn));
   const pct=Math.max(10,Math.min(100,s.va||70))/100,R=vaOf(up,dn,pct),{bin,pc:poc,l,h}=R;
   const mode=s.volMode||'ud',val=i=>mode==='delta'?up[i]-dn[i]:bin[i],mx2=Math.max(...bin.map((_,i)=>Math.abs(val(i))))||1;
-  const x0=pane.X(d[0].time),x1=pane.X(d.at(-1).time),W=Math.max(40,(x1-x0)*(s.wPct||40)/100),right=s.pos==='right',cw=pane.plot().w,xe=s.ext===false?x1:cw;
+  const x0=pane.X(d[0].time),x1=pane.X(d.at(-1).time),W=Math.max(40,(x1-x0)*(s.wPct||30)/100),right=s.pos==='right',cw=pane.plot().w,xe=s.ext===false?x1:cw;
   const aC=(k,def,al)=>hex(cL(k,def),al);
+  if(s.boxC&&s.boxOn!==false){const bx=right?x1-W:x0,by=pane.Y(hi),bh=pane.Y(lo)-by;g.fillStyle=s.boxC.length>7?s.boxC:hex(s.boxC,.12);g.fillRect(bx,by,W,bh);z.box.push([bx,by,W,bh])}
   if(s.show!==false)for(let i=0;i<N;i++){const y1=pane.Y(lo+step*(i+1)),y2=pane.Y(lo+step*i),H=Math.max(1,y2-y1-1),inVA=i>=l&&i<=h,uc=inVA?aC('upVA','#2962ff',.55):aC('upC','#2962ff',.28),dc=inVA?aC('dnVA','#fbc02d',.55):aC('dnC','#fbc02d',.28);
    const xs=right?x1:x0,dir=right?-1:1,rect=(a,w,c)=>{if(w<=0)return;g.fillStyle=c;const xx=dir>0?xs+a:xs-a-w;g.fillRect(xx,y1,w,H);z.box.push([xx,y1,w,H])};
    if(mode==='ud'){const wu=W*up[i]/mx2,wd=W*dn[i]/mx2;rect(0,wu,uc);rect(wu,wd,dc)}
    else if(mode==='total')rect(0,W*bin[i]/mx2,uc);
    else{const q=val(i);rect(0,W*Math.abs(q)/mx2,q>=0?uc:dc)}
    if(s.showNum){g.fillStyle=cL('numC',txtCol);g.font='10px system-ui';g.fillText(Math.round(bin[i]).toLocaleString(),(right?x1-W:x0+W)+(right?-4:4)-(right?g.measureText(Math.round(bin[i]).toLocaleString()).width:0),y1+H/2+3)}}
-  const L=(p,n,k,c,on)=>{if(on===false)return;const y=pane.Y(p),cc=cL(k,c);g.save();g.setLineDash([]);g.lineWidth=1;line(P_(x0,y),P_(xe,y),cc);if(s.showLbl!==false)text(`${n} ${f(p)}`,xe>=cw?cw-4:xe+4,y-3,cc,xe>=cw?'right':'left');g.restore()};
-  L(lo+step*(h+1),'VAH','vahC','#2962ff',s.vah);L(lo+step*l,'VAL','valC','#673ab7',s.valL);L(lo+step*(poc+.5),'POC','pocC','#f23645',s.pocOn);
+  const DS=k=>[[],[6,4],[2,3]][s[k]||0];
+  const L=(p,n,k,c,on,dk)=>{if(on===false)return;const y=pane.Y(p),cc=cL(k,c);g.save();g.setLineDash(DS(dk));g.lineWidth=1;line(P_(x0,y),P_(xe,y),cc);if(s.showLbl!==false)text(`${n} ${f(p)}`,xe>=cw?cw-4:xe+4,y-3,cc,xe>=cw?'right':'left');g.restore()};
+  L(lo+step*(h+1),'VAH','vahC','#2962ff',s.vah,'vahD');L(lo+step*l,'VAL','valC','#673ab7',s.valL,'valD');L(lo+step*(poc+.5),'POC','pocC','#f23645',s.pocOn,'pocD');
   if(s.devPoc||s.devVa){const U=Array(N).fill(0),D=Array(N).fill(0),P1=[],P2=[],P3=[];d.forEach(x=>{feed(x,U,D);const r=vaOf(U,D,pct),X=pane.X(x.time);P1.push(P_(X,pane.Y(lo+step*(r.pc+.5))));P2.push(P_(X,pane.Y(lo+step*(r.h+1))));P3.push(P_(X,pane.Y(lo+step*r.l)))});
-   g.save();g.setLineDash([]);g.lineWidth=1;const pl=(P,c)=>{g.strokeStyle=c;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke()};
-   if(s.devPoc)pl(P1,cL('devPocC','#fbc02d'));if(s.devVa){pl(P2,cL('devVaC','#2962ff'));pl(P3,cL('devVaC','#2962ff'))}g.restore()}
+   g.save();g.lineWidth=1;const pl=(P,c,dk)=>{g.setLineDash(DS(dk));g.strokeStyle=c;g.beginPath();P.forEach((p,i)=>i?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y));g.stroke()};
+   if(s.devPoc)pl(P1,cL('devPocC','#fbc02d'),'devPocD');if(s.devVa){pl(P2,cL('devVaC','#2962ff'),'devVaD');pl(P3,cL('devVaC','#2962ff'),'devVaD')}g.restore()}
   break}
  case'pricerange':case'daterange':case'dprange':case'measure':{const x=a.x,y=a.y,w=b.x-a.x,h=b.y-a.y;box(x,y,w,h,hex(col,fa));
   if(t!=='daterange'){const m=x+w/2;line(P_(x,y),P_(x+w,y));line(P_(x,b.y),P_(x+w,b.y));line(P_(m,y),P_(m,b.y));head(P_(m,y),P_(m,b.y))}
@@ -1641,8 +1643,10 @@ class Pane{
   wrapBg(el);const L=LightweightCharts,chart=L.createChart(el.firstChild,{autoSize:true,layout:{background:{color:chartBg()},textColor:cfg.txt},grid:{vertLines:{color:cfg.grid,visible:cfg.showGrid},horzLines:{color:cfg.grid,visible:cfg.showGrid}},timeScale:{visible:false,rightOffset:8},rightPriceScale:{minimumWidth:80},...SUB_OPTS});
   tzApply(chart,this);const auto=wireSub(this,chart,el,()=>XD[k]?xInfo(k):builtinInfo(k));
   const o={priceLineVisible:false,lastValueVisible:false,lineWidth:1};
-  const series=XD[k]?xSeries(chart,k):k==='rsi'?[chart.addLineSeries({...o,color:'#ab47bc'})]:[chart.addHistogramSeries(o),chart.addLineSeries({...o,color:'#29b6f6'}),chart.addLineSeries({...o,color:'#ff9800'})];
-  const levels=XD[k]?null:k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff'})):null;
+  const tv={...o,lastValueVisible:true},series=XD[k]?xSeries(chart,k):k==='rsi'?[chart.addLineSeries({...tv,color:'#7e57c2',title:'RSI'}),chart.addLineSeries({...tv,color:'#fbc02d',title:'RSI-based MA'}),chart.addBaselineSeries({...o,baseValue:{type:'price',price:30},topLineColor:'#0000',bottomLineColor:'#0000',topFillColor1:'#7e57c222',topFillColor2:'#7e57c222',bottomFillColor1:'#0000',bottomFillColor2:'#0000',crosshairMarkerVisible:false})]:[chart.addHistogramSeries({...tv,title:'Histogram'}),chart.addLineSeries({...tv,color:'#2962ff',title:'MACD'}),chart.addLineSeries({...tv,color:'#ff6d00',title:'Signal line'})];
+  const levels=XD[k]?null:k==='rsi'?['rl','rh'].map(n=>series[0].createPriceLine({price:cfg[n],color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff',title:n==='rh'?'RSI Upper Band':'RSI Lower Band'})):null;
+  if(k==='rsi')series[0].createPriceLine({price:50,color:'#787b8666',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff',title:'RSI Middle Band'});
+  if(k==='macd')series[1].createPriceLine({price:0,color:'#787b86',lineWidth:1,lineStyle:2,axisLabelVisible:true,axisLabelTextColor:'#ffffff',title:'Zero'});
   // 超買、超賣線一定要留在畫面內
   if(k==='rsi')series[0].applyOptions({autoscaleInfoProvider:orig=>{const r=orig();if(r?.priceRange){r.priceRange.minValue=Math.min(r.priceRange.minValue,cfg.rl,cfg.rh);r.priceRange.maxValue=Math.max(r.priceRange.maxValue,cfg.rl,cfg.rh)}return r}});
   const tag=el.querySelector('span');tag.style.cursor='pointer';tag.style.pointerEvents='auto';tag.title=XD[k]?'資料來源：Binance 公開資料':'點一下改參數';tag.onclick=()=>XD[k]?toast('資料來源：Binance 公開資料（'+XD[k].d+'）'):indSettings(k);
@@ -1663,10 +1667,15 @@ class Pane{
    if(!I[k]){this.dropSub(k);continue}
    const s=this.subs[k]||this.makeSub(k);
    {const key=this.sym+this.tf;if(s.key&&s.key!==key)s.auto();s.key=key}
-   s.el.querySelector('span').textContent=k==='rsi'?`RSI(${cfg.rn}) ${cfg.rh}/${cfg.rl} ⚙`:`MACD(${cfg.mf},${cfg.ms},${cfg.mg}) ⚙`;
-   if(k==='rsi'){s.levels[0].applyOptions({price:cfg.rl});s.levels[1].applyOptions({price:cfg.rh});s.series[0].setData(al(d,rsi(d,cfg.rn)))}
+   
+   if(k==='rsi'){s.levels[0].applyOptions({price:cfg.rl});s.levels[1].applyOptions({price:cfg.rh});const rv=rsi(d,cfg.rn),mv=rv.map((_,i)=>{let n=0,t=0;for(let j=i;j>=0&&n<cfg.rma;j--){if(rv[j]==null)return null;t+=rv[j];n++}return n<cfg.rma?null:t/cfg.rma});
+    s.series[0].setData(al(d,rv));s.series[1].setData(al(d,mv));s.series[2].setData(d.map(x=>({time:x.time,value:cfg.rh})));s.series[2].applyOptions({baseValue:{type:'price',price:cfg.rl}});
+    s.vals=new Map(d.map((x,i)=>[x.time,[rv[i],mv[i]]]));s.last=d.at(-1)?.time}
    else{const f=ema(close,cfg.mf),sl=ema(close,cfg.ms),m=f.map((v,i)=>v==null||sl[i]==null?null:v-sl[i]),sg=ema(m,cfg.mg),h=m.map((v,i)=>v==null||sg[i]==null?null:v-sg[i]);
-    s.series[0].setData(al(d,h,v=>({color:v>=0?cfg.up:cfg.dn})));s.series[1].setData(al(d,m));s.series[2].setData(al(d,sg))}
+    s.series[0].setData(al(d,h,(v,)=>({color:'#0000'})).map((p,i)=>p.value==null?p:{...p,color:h[i]>=0?((h[i-1]??-1e9)<h[i]?'#26a69a':'#b2dfdb'):((h[i-1]??1e9)>h[i]?'#ff5252':'#ffcdd2')}));s.series[1].setData(al(d,m));s.series[2].setData(al(d,sg));
+    s.vals=new Map(d.map((x,i)=>[x.time,[h[i],m[i],sg[i]]]));s.last=d.at(-1)?.time}
+   subTitle(s,k,s.last);
+   if(!s.hooked){s.hooked=1;s.chart.subscribeCrosshairMove(p=>subTitle(s,k,p.time||s.last))}
    const r=this.chart.timeScale().getVisibleLogicalRange();if(r)s.chart.timeScale().setVisibleLogicalRange(r);
   }
   xRender(this,d);
@@ -1987,6 +1996,10 @@ function zoneOffset(z){const now=Math.floor(Date.now()/1000)*1000,p=zoneParts(no
  return'UTC'+(m?(m>0?'+':'-')+Math.floor(a/60)+(a%60?':'+String(a%60).padStart(2,'0'):''):'')}
 // t 是圖表內部時間（UTC+8 秒）
 function zfmt(t){const p=zoneParts((t-28800)*1000);return`${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`}
+function subTitle(s,k,t){
+ const v=s.vals?.get(t)||[],f=(x,c)=>x==null?'':`<b style="color:${c};font-weight:500">${x.toFixed(2)}</b> `;
+ s.el.querySelector('span').innerHTML=(k==='rsi'?`相對強弱指標 RSI ${cfg.rn} close　${f(v[0],'#9575cd')}${f(v[1],'#fbc02d')}`:`平滑異同移動平均線(MACD) close ${cfg.mf} ${cfg.ms} ${cfg.mg}　${f(v[0],v[0]>=0?'#26a69a':'#ff5252')}${f(v[1],'#2962ff')}${f(v[2],'#ff6d00')}`)+'⚙';
+}
 function tzApply(chart,pane){
  tzCharts.set(chart,pane);const daily=()=>TF[pane.tf]>=86400,day=t=>new Date((t-28800)*1000).toISOString().slice(0,10);
  chart.applyOptions({localization:{timeFormatter:t=>daily()?day(t):zfmt(t).replace('T',' ')},timeScale:{tickMarkFormatter:(t,type)=>{
@@ -2271,7 +2284,7 @@ function openMenu(x,y,pane,s,at){
 }
 let fibsets=store.get('fibsets',{});
 var SUB_NO=new Set(['long','short','frvp','avp','avwap','regression','barspattern','ghost','airange']);
-const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh','gnv','lv','fan','arc','lab','bold','italic'];
+const FIBKEYS=['textColor','fillColor','mid','color','width','dash','alpha','size','levels','extL','extR','reverse','showV','showP','labelRight','fill','trend','tpos','bins','trendColor','trendDash','bgA','pd','pdUp','pdDn','plv','tlv','labL','labR','labT','labB','gAng','gAngC','vFmt','labH','labV','showT','vis','text','bg','bd','tc','fs','al','cw','rh','gnv','lv','fan','arc','lab','bold','italic','boxC','boxOn','vahD','valD','pocD','devPocD','devVaD','numC','showNum'];
 const lastTpl={};
 // 範本要記哪些屬性（倉位工具用自己的一組）
 const setKeys=t=>t==='long'||t==='short'?Object.keys(POS_DEF).concat('vis','rr','rrLock'):FIBKEYS;
@@ -2451,28 +2464,29 @@ function openFibProps(pane,s,keep){
  const draw=()=>{
   openFibProps.tab=tab;body.textContent='';[...tabs.children].forEach(b=>b.classList.toggle('on',b.dataset.k===tab));
   if(isV&&tab==='in'){
-   row('行版面',sel_(s.rowMode||'rows',[['rows','行數'],['ticks','Ticks 每行']],v=>{s.rowMode=v;draw()}));
-   if((s.rowMode||'rows')==='rows')row('行數',num(s.rows||s.bins||24,v=>s.rows=Math.max(2,Math.min(300,Math.round(v)))));
+   row('行的版面',sel_(s.rowMode||'rows',[['rows','行數'],['ticks','Ticks 每行']],v=>{s.rowMode=v;draw()}));
+   if((s.rowMode||'rows')==='rows')row('行大小',num(s.rows||s.bins||24,v=>s.rows=Math.max(2,Math.min(300,Math.round(v)))));
    else row('每行價格範圍',num(s.tickSz||0,v=>s.tickSz=Math.max(0,v),{min:0}),el('span',{textContent:'0 = 自動',style:'opacity:.6;font-size:12px'}));
-   row('成交量',sel_(s.volMode||'ud',[['ud','上漲/下跌'],['total','總計'],['delta','差額']],v=>s.volMode=v));
-   row('數值區成交量 %',num(s.va||70,v=>s.va=Math.max(10,Math.min(100,v))));
+   row('成交量',sel_(s.volMode||'ud',[['ud','上/下'],['total','總計'],['delta','差額']],v=>s.volMode=v));
+   row('數值區成交量',num(s.va||70,v=>s.va=Math.max(10,Math.min(100,v))));
    row(check(s.ext!==false,'向右延伸',v=>s.ext=v));
   }
   if(isV&&tab==='st'){
-   const cc=(k,def)=>color(s[k]||def,v=>s[k]=v);
-   row(check(s.show!==false,'成交量分佈',v=>s.show=v),sel_(s.pos||'left',[['left','靠左'],['right','靠右']],v=>s.pos=v));
-   row('寬度 %',num(s.wPct||40,v=>s.wPct=Math.max(5,Math.min(100,v))));
-   row('上漲量',cc('upC','#2962ff'),el('span',{textContent:'下跌量',style:'margin-left:8px'}),cc('dnC','#fbc02d'));
-   row('數值區 上漲',cc('upVA','#2962ff'),el('span',{textContent:'下跌',style:'margin-left:8px'}),cc('dnVA','#fbc02d'));
-   row(check(s.showNum||false,'顯示成交量數值',v=>s.showNum=v));
-   row(check(s.pocOn!==false,'POC',v=>s.pocOn=v),cc('pocC','#f23645'));
-   row(check(s.vah!==false,'VAH（數值區上緣）',v=>s.vah=v),cc('vahC','#2962ff'));
-   row(check(s.valL!==false,'VAL（數值區下緣）',v=>s.valL=v),cc('valC','#673ab7'));
-   row(check(s.showLbl!==false,'線的標籤',v=>s.showLbl=v));
-   row(check(!!s.devPoc,'發展中 POC',v=>s.devPoc=v),cc('devPocC','#fbc02d'));
-   row(check(!!s.devVa,'發展中 VA 上/下緣',v=>s.devVa=v),cc('devVaC','#2962ff'));
-  }
-  if(tab==='st'&&s.type==='gannbox'){
+    const cc=(k,def)=>color(s[k]||def,v=>s[k]=v),LN=[[0,'────'],[1,'– – –'],[2,'· · · ·']];
+    const ind=(l,...n)=>{row(l,...n);body.lastChild.style.paddingLeft='22px'};
+    row(check(s.show!==false,'成交量分佈',v=>s.show=v));
+    ind(check(!!s.showNum,'數值',v=>s.showNum=v),cc('numC','#787b86'));
+    ind('寬度(Box的%)',num(s.wPct||30,v=>s.wPct=Math.max(5,Math.min(100,v))));
+    ind('位置',sel_(s.pos||'left',[['left','左'],['right','右']],v=>s.pos=v));
+    ind('上漲成交量',cc('upC','#2962ff'));ind('下跌成交量',cc('dnC','#fbc02d'));
+    ind('上漲數值區',cc('upVA','#2962ff'));ind('下跌數值區',cc('dnVA','#fbc02d'));
+    const ln=(lab,k,ck,dk,def,dflt=true)=>row(check(dflt?s[k]!==false:!!s[k],lab,v=>s[k]=v),el('span',{className:'lnc'},cc(ck,def),sel_(s[dk]||0,LN,v=>s[dk]=+v)));
+    ln('VAH','vah','vahC','vahD','#2962ff');ln('VAL','valL','valC','valD','#673ab7');ln('POC','pocOn','pocC','pocD','#f23645');
+    ln('發展中POC','devPoc','devPocC','devPocD','#fbc02d',false);ln('發展數值區(VA)','devVa','devVaC','devVaD','#2962ff',false);
+    row('直方圖框底色',cc('boxC','#787b86'),check(s.boxOn!==false&&!!s.boxC,'啟用',v=>{s.boxOn=v;if(v&&!s.boxC)s.boxC='#787b86'}));
+    row(check(s.showLbl!==false,'線的標籤',v=>s.showLbl=v));
+   }
+   if(tab==='st'&&s.type==='gannbox'){
    const grid_=(title,key)=>{body.append(el('h4',{textContent:title}));const gr=el('div',{className:'fibgrid'});for(const l of gLv(s,key)){const bx=el('div',{className:l.on?'':'off'});bx.append(el('input',{type:'checkbox',checked:l.on,onchange:e=>{l.on=e.target.checked;bx.classList.toggle('off',!l.on)}}),num(l.v,v=>l.v=v),color(l.c,v=>l.c=v));gr.append(bx)}body.append(gr)};
    row('線型',sel_(s.dash||0,LINES,v=>s.dash=+v),sel_(s.width,[...new Set([1,1.5,2,3,4,s.width])].sort((a,b)=>a-b).map(v=>[v,v+'px']),v=>s.width=+v));
    grid_('價格水平','plv');
@@ -2741,11 +2755,11 @@ function uiTheme(){
    if(h.length===3)h=h.replace(/./g,'$&$&');
    const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);
    if(!a&&(h.toLowerCase()==='ffffff'||h==='000000'))return m;
-   if(a&&r+g+b<90)return m;
+   if(a&&r+g+b<40)return m;
    const c=conv(r,g,b);return c?'#'+hx(c[0])+hx(c[1])+hx(c[2])+a:m})
-  .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(,\s*[\d.]+\s*)?\)/g,(m,r,g,b,a)=>{r=+r;g=+g;b=+b;if(a&&r+g+b<90)return m;if(!a&&(r+g+b===765||r+g+b===0))return m;const c=conv(r,g,b);return c?`rgb${a?'a':''}(${c[0]},${c[1]},${c[2]}${a||''})`:m});
+  .replace(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(,\s*[\d.]+\s*)?\)/g,(m,r,g,b,a)=>{r=+r;g=+g;b=+b;if(a&&r+g+b<40)return m;if(!a&&(r+g+b===765||r+g+b===0))return m;const c=conv(r,g,b);return c?`rgb${a?'a':''}(${c[0]},${c[1]},${c[2]}${a||''})`:m});
  const css=[...document.querySelectorAll('style')].filter(x=>x.id!=='ltcss').map(x=>x.textContent).join('\n');
- el=document.createElement('style');el.id='ltcss';el.textContent=fix(css)+'\nbody.lt{color-scheme:light}body.lt ::-webkit-scrollbar-thumb{background:#c4c9d4}';
+ el=document.createElement('style');el.id='ltcss';el.textContent=fix(css)+'\nbody.lt #ed,body.lt #edCode{background:#fafbfd}body.lt #edCode{color:#1c2433}body.lt{color-scheme:light}body.lt ::-webkit-scrollbar-thumb{background:#c4c9d4}';
  document.head.appendChild(el);
 }
 addEventListener('load',()=>{document.getElementById('ltcss')?.remove();uiTheme()});
@@ -2756,7 +2770,7 @@ function openSettings(){
  d.innerHTML=`<form method="dialog"><h4>背景與顏色</h4><label>主題<span><button type="button" data-th="d">深色</button> <button type="button" data-th="l">淺色</button></span></label><label>顯示網格<input type="checkbox" name="showGrid" ${cfg.showGrid?'checked':''}></label>${c('bg','背景')}<label>背景圖片<span>${bgData?`<label style="display:inline-flex;gap:4px;align-items:center;margin-right:8px"><input type="checkbox" id="bgOn" ${cfg.bgOn!==false?'checked':''}>顯示</label>`:''}<button type="button" id="bgPick">${bgData?'更換':'選擇圖片'}</button> ${bgData?'<button type="button" id="bgDel">移除</button>':''}<input type="file" id="bgFile" accept="image/*" hidden></span></label>${bgData?`<label>圖片濃度<span><input type="range" name="bgOp" min="5" max="100" step="5" value="${bgOpNow()}"> <b id="bgPct" style="display:inline-block;min-width:3.2em;text-align:right">${bgOpNow()}%</b> <select id="bgFit"><option value="cover" ${cfg.bgFit==='cover'?'selected':''}>填滿</option><option value="contain" ${cfg.bgFit==='contain'?'selected':''}>完整顯示</option></select></span></label>`:''}${c('grid','格線')}${c('txt','文字')}${c('up','上漲K')}${c('dn','下跌K')}
  <h4>操作</h4><label>趨勢線自動鎖角（水平／垂直／固定角度，按住 Shift 暫時解除）<input type="checkbox" name="angLockAuto" ${cfg.angLockAuto?'checked':''}></label><label>Shift＋左鍵：快速測量尺<input type="checkbox" name="shiftMeasure" ${cfg.shiftMeasure!==false?'checked':''}></label>
  <h4>繪圖十字輔助線</h4><label>畫圖時顯示十字線<input type="checkbox" name="xhOn" ${cfg.xhOn!==false?'checked':''}></label><label>使用實線<input type="checkbox" name="xhSolid" ${cfg.xhSolid?'checked':''}></label>${c('xhColor','十字線顏色')}${num(['xhW'],'十字線粗細（1～4）')}${num(['angDiag'],'鎖角：斜線角度（度）')}${num(['angTol'],'鎖角：水平／垂直吸附範圍（度）')}
- <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn'],'RSI 週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
+ <h4>指標參數</h4>${num(['p1','p2'],'MA 1 / 2')}${num(['p3','p4'],'MA 3 / 4')}${num(['e1','e2'],'EMA')}${num(['bn','bk'],'布林 週期 / 倍數')}${num(['rn','rma'],'RSI 週期 / 均線週期')}${num(['rh','rl'],'RSI 超買 / 超賣')}${num(['vn'],'成交量均線')}${num(['mf','ms','mg'],'MACD')}
  <label><button type="button" data-th="r">全部還原預設</button><button>關閉</button></label></form>`;
  const read=()=>{d.querySelectorAll('input').forEach(i=>{if(i.type==='range'||i.type==='file')return;if(i.type==='checkbox')cfg[i.name]=i.checked;else if(i.type==='color')cfg[i.name]=i.value;else{const v=+i.value;if(v>0&&v<=1000)cfg[i.name]=i.name==='bk'?v:Math.max(1,Math.min(i.name==='rh'||i.name==='rl'?99:1000,Math.round(v)))}});applyCfg()};
  d.querySelectorAll('input').forEach(i=>i.onchange=read);
@@ -3108,7 +3122,7 @@ function openLayouts(){
 }
 // ───────── 指標範本 ─────────
 let indtpl=store.get('indtpl',{});
-const PER=['p1','p2','p3','p4','e1','e2','bn','bk','rn','rh','rl','vn','mf','ms','mg'];
+const PER=['p1','p2','p3','p4','e1','e2','bn','bk','rn','rma','rh','rl','vn','mf','ms','mg'];
 const saveIT=()=>{store.set('indtpl',indtpl);quickBar()};
 const hasIT=n=>Object.prototype.hasOwnProperty.call(indtpl,n);
 const snapIT=()=>clone({ind,per:Object.fromEntries(PER.map(k=>[k,cfg[k]])),onchart,params:Object.fromEntries(Object.keys(onchart).filter(n=>params[n]).map(n=>[n,params[n]]))});
