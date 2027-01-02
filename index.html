@@ -391,6 +391,7 @@ body.m #mMeas.on{background:#2962ff;border-color:#2962ff}
 .gnh{margin:16px 0 2px;font-size:12px;color:#8b93a5;letter-spacing:1px}
 .tgb{width:34px;height:32px;border-radius:8px;border:1px solid #2d3340;background:#161a22;color:#cfd4e0;cursor:pointer}.tgb.on{background:#2962ff;border-color:#2962ff;color:#fff}.lnc{display:inline-flex;align-items:center;gap:6px;padding:4px 8px;border:1px solid #2d3340;border-radius:8px;background:#161a22}.lnc select{border:0;background:transparent;padding:3px 2px}
 .sub{position:relative}.sub>.axtags{position:absolute;inset:auto;right:0;top:0;bottom:0;width:0;pointer-events:none;z-index:3}.axt{position:absolute;right:4px;display:flex;gap:2px;height:20px;line-height:20px;font:600 12px system-ui;white-space:nowrap}.axt i{font-style:normal;padding:0 6px;border-radius:4px}.axt i+i{min-width:62px;text-align:center}
+body.bgimg .wrap::before,body.bgimg .sub::before{content:'';position:absolute;top:0;bottom:0;right:0;width:84px;background:var(--axbg);pointer-events:none}
 </style></head><body>
 <header>
 <button id="topSym" title="搜尋商品" aria-label="搜尋商品">…</button><button id="plusBtn" title="加入觀察清單" aria-label="加入觀察清單" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg></button><span class="sp"></span><span id="topTf"></span><span class="sp"></span><button id="ctBtn" title="圖表類型" aria-label="圖表類型" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3v4M8 17v4M16 5v3M16 15v4"/><rect x="5.5" y="7" width="5" height="10"/><rect x="13.5" y="8" width="5" height="7"/></svg></button><span class="sp"></span><button id="indBtn" title="指標" aria-label="指標"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l5-6 4 3 6-8M4 21v-2M9 21v-5M14 21v-4M19 21v-7"/></svg>指標</button><button id="itBtn">指標範本 ▾</button><span id="quick"></span><span class="sp"></span><button id="toolsBtn" title="工具：多商品掃描、交易日誌、資金費率">🧰 工具</button><button id="btBtn" title="回測報告：用指標訊號跑歷史模擬">📊 回測</button><button id="aiLineBtn" title="AI 標線：自動畫支撐壓力區、趨勢線、關鍵價位" style="color:#c792ea">✦ AI 標線</button><button id="tradeBtn" title="開啟 OKX 該商品交易頁面（在交易所下單）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8"/><rect x="3" y="3" width="18" height="18" rx="3"/></svg>下單 ↗</button><button id="saxisBtn" title="開啟賽克斯策略平台（需與本頁放在同一資料夾，檔名 saxis.html）"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>賽克斯 ↗</button><button id="alBtn" title="快訊" aria-label="快訊"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M4 5l3-2M20 5l-3-2"/></svg>快訊</button><button id="aiBtn" title="AI 分析" aria-label="AI 分析"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM18 3v5M15.500 5.500h5"/></svg>AI 分析</button><button id="rpBtn" title="回放" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 6l-8 6 8 6zM21 6l-8 6 8 6z"/></svg>回放</button><span class="sp"></span><button id="undoBtn" title="復原 (Ctrl+Z)" aria-label="復原 (Ctrl+Z)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5L4 10l5 5M4 10h10a6 6 0 010 10h-3"/></svg></button><button id="redoBtn" title="重做 (Ctrl+Y)" aria-label="重做 (Ctrl+Y)" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a6 6 0 000 10h3"/></svg></button><span class="sp"></span><button id="dual" title="單窗／雙窗" aria-label="單窗／雙窗" class="icb on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="1"/><path d="M12 5v14"/></svg></button><button id="tplBtn" title="版面模板">版面模板</button><span class="grow"></span><button id="findBtn" title="搜尋商品" aria-label="搜尋商品" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.500L21 21"/></svg></button><span class="hright"><button id="devBtn" title="電腦版／手機版" aria-label="電腦版／手機版"></button><button id="setBtn" title="設定" aria-label="設定" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.500v-9z"/><circle cx="12" cy="12" r="3"/></svg></button><button id="fullBtn" title="全螢幕" aria-label="全螢幕" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="shotBtn" title="截圖下載" aria-label="截圖下載" class="icb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg></button></span>
@@ -440,7 +441,7 @@ const chartBg=()=>bgShow()?'rgba(0,0,0,0)':cfg.bg;
 const isLightBg=()=>{const[r,g,b]=hexRgb(cfg.bg);return r*.299+g*.587+b*.114>140};
 // 淺色底配深色圖片會看不到字，所以淺色另記一個較淡的濃度
 const bgOpKey=()=>isLightBg()?'bgOpL':'bgOp',bgOpNow=()=>cfg[bgOpKey()]??(isLightBg()?25:60);
-function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;
+function wrapBg(el){const[r,g,b]=hexRgb(cfg.bg);el.style.backgroundColor=cfg.bg;document.body.classList.toggle('bgimg',!!bgShow());document.documentElement.style.setProperty('--axbg',`rgba(${r},${g},${b},.9)`);
  if(bgShow()){const a=(1-bgOpNow()/100).toFixed(2);el.style.backgroundImage=`linear-gradient(rgba(${r},${g},${b},${a}),rgba(${r},${g},${b},${a})),url(${bgData})`;el.style.backgroundSize=`100% 100%,${cfg.bgFit}`;el.style.backgroundPosition='center';el.style.backgroundRepeat='no-repeat'}else el.style.backgroundImage='none'}
 let bgImgEl=null;function bgLoad(){if(!bgData){bgImgEl=null;return}const i=new Image();i.onload=()=>{bgImgEl=i};i.src=bgData}bgLoad();
 try{navigator.storage?.persist?.()}catch{}
@@ -2003,15 +2004,19 @@ function axTags(s,k){
  const v=s.vals?.get(s.last)||[];let it=[];
  if(k==='rsi')it=[[cfg.rh,'RSI Upper Band','#787b86'],[50,'RSI Middle Band','#787b86'],[cfg.rl,'RSI Lower Band','#787b86'],[v[1],'RSI-based MA','#fbc02d','#000'],[v[0],'RSI','#7e57c2']];
  else it=[[0,'Zero','#787b86'],[v[0],'Histogram',v[0]>=0?'#b2dfdb':'#ffcdd2','#333'],[v[1],'MACD','#2962ff'],[v[2],'Signal line','#ff6d00']];
- const ser=s.series[k==='rsi'?0:1],pos=it.filter(x=>x[0]!=null).map(x=>({x,y:ser.priceToCoordinate(x[0])})).filter(p=>p.y!=null);
+ tagsRender(s,s.series[k==='rsi'?0:1],it);
+}
+function tagsRender(s,ser,it){
+ if(!s.ov){s.ov=document.createElement('div');s.ov.className='axtags';s.el.append(s.ov)}
+ const pos=it.filter(x=>x[0]!=null).map(x=>({x,y:ser.priceToCoordinate(x[0])})).filter(p=>p.y!=null);
  const H=s.el.clientHeight;pos.sort((a,b)=>a.y-b.y);
  for(let i=0;i<pos.length;i++){pos[i].y=Math.max(pos[i].y,i?pos[i-1].y+21:10)}
  for(let i=pos.length-1;i>=0;i--){const mx=i<pos.length-1?pos[i+1].y-21:H-11;if(pos[i].y>mx)pos[i].y=mx}
- const sig=pos.map(p=>p.x[1]+Math.round(p.y)+p.x[0].toFixed(2)).join('|');if(sig===s.sig)return;s.sig=sig;
+ const sig=pos.map(p=>p.x[1]+Math.round(p.y)+(+p.x[0]).toFixed(2)).join('|');if(sig===s.sig)return;s.sig=sig;
  s.ov.textContent='';
  for(const{x,y}of pos){const d=document.createElement('div');d.className='axt';d.style.top=(y-10)+'px';
   const c=x[2],tc=x[3]||'#fff';
-  for(const t of[x[1],x[0].toFixed(2)]){const i=document.createElement('i');i.textContent=t;i.style.background=c;i.style.color=tc;d.append(i)}
+  for(const t of[x[1],(+x[0]).toFixed(2)]){const i=document.createElement('i');i.textContent=t;i.style.background=c;i.style.color=tc;d.append(i)}
   s.ov.append(d)}
 }
 function subTitle(s,k,t){
@@ -3001,7 +3006,9 @@ function runScripts(pane,d){
    if(x.sub)x.sub.main=first;
    const target=r.overlay?pane.candle:first;
    if(target)for(const q of r.fills.values()){if(params[name]?.st?.[q.title]?.hidden)continue;const pr=fillPrimitive(chart,target,d,q);target.attachPrimitive(pr);x.prims.push([target,pr])}
-   for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,title:h.title,axisLabelTextColor:lblTxt(safeColor(h.color)||'#787b86')})]);
+   for(const h of r.hlines.values())if(isFinite(h.price))x.lines.push([target,target.createPriceLine({price:h.price,color:safeColor(h.color)||'#787b86',lineWidth:1,lineStyle:2,...(x.sub?{axisLabelVisible:false}:{title:h.title,axisLabelTextColor:lblTxt(safeColor(h.color)||'#787b86')})})]);
+   if(x.sub){const bx=x.sub;bx.tgt=target;bx.its=[...r.hlines.values()].filter(h=>isFinite(h.price)).map(h=>[h.price,h.title||String(h.price),safeColor(h.color)||'#787b86',lblTxt(safeColor(h.color)||'#787b86')]);
+    if(!bx.iv)bx.iv=setInterval(()=>{if(!bx.el.isConnected)return clearInterval(bx.iv);if(bx.tgt)tagsRender(bx,bx.tgt,bx.its)},300);tagsRender(bx,target,bx.its)}
    if(target){const pr=drawPrimitive(chart,target,d,r);target.attachPrimitive(pr);x.prims.push([target,pr])}
    if(!params[name]?.tblHide){if(x.sub)subT.push([x.sub.el,r.tables]);else tables.push(...r.tables)}
    markers.push(...r.shapes.filter(m=>m.value==null&&safeColor(m.color)!==undefined).map(m=>({time:d[m.i].time,position:m.below?'belowBar':'aboveBar',shape:m.shape,color:safeColor(m.color)||'#2962ff',text:m.text})));
