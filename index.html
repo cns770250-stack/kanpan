@@ -2007,7 +2007,7 @@ function axTags(s,k){
  else it=[[0,'Zero','#787b86'],[v[0],'Histogram',v[0]>=0?'#b2dfdb':'#ffcdd2','#333'],[v[1],'MACD','#2962ff'],[v[2],'Signal line','#ff6d00']];
  tagsRender(s,s.series[k==='rsi'?0:1],it);
 }
-function cvis(c){try{c=c||'#787b86';if(c.length<7||c[0]!=='#')return c;const L=h=>{const[a,b,d]=hexRgb(h);return(a*.3+b*.6+d*.1)/255},bg=L(cfg.bg),al=c.slice(7);return Math.abs(L(c.slice(0,7))-bg)<.3?(bg>.5?'#555555':'#cccccc')+al:c}catch{return c}}
+function cvis(c){try{c=c||'#787b86';if(c.length<7||c[0]!=='#')return c;const Lm=h=>{const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)},[a,b,d]=hexRgb(h);return .2126*f(a)+.7152*f(b)+.0722*f(d)},lb=Lm(cfg.bg),lc=Lm(c.slice(0,7)),cr=(Math.max(lb,lc)+.05)/(Math.min(lb,lc)+.05);return cr<1.8?(lb>.4?'#555555':'#cccccc')+c.slice(7):c}catch{return c}}
 const vc=c=>{const x=safeColor(c);return x?cvis(x):x};
 function tagsRender(s,ser,it){
  if(!s.ov){s.ov=document.createElement('div');s.ov.className='axtags';s.el.append(s.ov)}
